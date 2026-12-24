@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8080:80"
+  test:
+    image: node:20
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: bash scripts/test-with-coverage.sh
+    profiles:
+      - test

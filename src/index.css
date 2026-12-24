@@ -1,0 +1,252 @@
+:root {
+  --paper: #f5efe0;
+  --ink: #1e2421;
+  --sage: #7d9a78;
+  --river: #4d6d82;
+  --seal: #b83b2e;
+  --panel: rgba(255, 250, 240, 0.92);
+  --shadow: 0 10px 30px rgba(30, 36, 33, 0.12);
+  font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(125, 154, 120, 0.16), transparent 32%),
+    radial-gradient(circle at 80% 0%, rgba(184, 59, 46, 0.08), transparent 28%),
+    var(--paper);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid rgba(30, 36, 33, 0.2);
+  background: #fffaf0;
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--seal);
+  color: #fff8f0;
+  border-color: #8e2c22;
+}
+
+button.ghost {
+  background: transparent;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  padding:
+    calc(12px + env(safe-area-inset-top))
+    calc(12px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom))
+    calc(12px + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.top-bar,
+.hud-row,
+.controls-row,
+.ticket-tray,
+.player-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid rgba(30, 36, 33, 0.12);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 12px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  letter-spacing: 0.12em;
+}
+
+.seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--seal);
+  color: var(--seal);
+  border-radius: 6px;
+  transform: rotate(-8deg);
+  font-weight: 700;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr);
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+.map-panel {
+  min-height: 420px;
+  overflow: auto;
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+}
+
+.ticket-card {
+  min-width: 72px;
+  min-height: 88px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.ticket-card small {
+  font-weight: 500;
+}
+
+.piece-chip,
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.player-card.active {
+  outline: 2px solid var(--seal);
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 6px;
+  justify-content: center;
+}
+
+.dpad button {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 36, 33, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 20;
+}
+
+.modal {
+  width: min(520px, 100%);
+  background: #fffaf0;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.fact-popup {
+  position: fixed;
+  left: 50%;
+  top: calc(78px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  z-index: 15;
+}
+
+.setup-screen,
+.settlement-screen {
+  max-width: 980px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.piece-grid,
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.route-pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.slide-piece {
+  transition: transform 0.45s ease;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .side-panel {
+    max-height: none;
+  }
+}

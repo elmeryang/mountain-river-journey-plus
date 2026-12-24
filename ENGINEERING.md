@@ -49,6 +49,9 @@ synced-from: elmeryang/engineering-standards@aecf595 (2026-12-24)
 
 - **行覆盖率（line coverage）门槛：≥ 80%。** 低于 80%，CI（`.github/workflows/ci.yml` → `scripts/test-with-coverage.sh`）必须失败。
 - 可排除的范围：类型声明（`*.d.ts`）、构建配置与纯入口引导文件（`src/main.tsx`）；具体排除清单见测试配置（`vitest.config.ts`）。
+- 当前 `vitest.config.ts` 排除：`src/**/*.d.ts`、`src/vite-env.d.ts`、`src/main.tsx`、`vite.config.ts`、`vitest.config.ts`。
+- 本地与 CI 统一执行：`bash scripts/test-with-coverage.sh`（可用环境变量 `MIN_COVERAGE`，默认 `80`）。
+- Docker 测试：`docker compose --profile test run --rm test`；预览：`docker compose up --build`（<http://localhost:8080/mountain-river-journey-plus/>）。
 
 ---
 

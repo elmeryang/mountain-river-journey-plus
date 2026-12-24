@@ -1,0 +1,24 @@
+import { useEffect } from 'react';
+import { cityById } from '../data/cities';
+import type { InfoPopup as InfoPopupState } from '../game/types';
+
+interface Props {
+  popup: InfoPopupState;
+  onClose: () => void;
+}
+
+export function InfoPopup({ popup, onClose }: Props) {
+  useEffect(() => {
+    const timer = window.setTimeout(onClose, 4500);
+    return () => window.clearTimeout(timer);
+  }, [popup, onClose]);
+
+  return (
+    <button type="button" className="panel fact-popup" onClick={onClose} aria-label="城市见闻">
+      <strong>
+        {cityById(popup.cityId).name} · {popup.fact.category}
+      </strong>
+      <p>{popup.fact.text}</p>
+    </button>
+  );
+}

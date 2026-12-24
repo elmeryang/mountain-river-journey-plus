@@ -1,0 +1,112 @@
+import { CITY_IDS, START_CITY_ID } from '../data/cities';
+import { PIECES } from '../data/pieces';
+import { SCORING_CARDS } from '../data/scoringCards';
+import { emptyShownFacts } from './facts';
+import { hopsFromBeijing } from './graph';
+import { shuffle } from './rng';
+import { dealInitialHand } from './tickets';
+import type { CityId, GameState, PlayerState, Rng } from './types';
+
+export const PLAYER_COUNT = 6;
+
+const PLAYER_NAMES = ['旅人一', '旅人二', '旅人三', '旅人四', '旅人五', '旅人六'];
+
+export function destinationPool(): CityId[] {
+  return CITY_IDS.filter((id) => id !== START_CITY_ID);
+}
+
+export function pickDestinations(rng: Rng): CityId[] {
+  const pool = destinationPool();
+  const near = shuffle(
+    rng,
+    pool.filter((id) => hopsFromBeijing(id) <= 2),
+  );
+  const far = shuffle(
+    rng,
+    pool.filter((id) => hopsFromBeijing(id) >= 4),
+  );
+  const mid = shuffle(
+    rng,
+    pool.filter((id) => {
+      const hops = hopsFromBeijing(id);
+      return hops === 3;
+    }),
+  );
+  const picked: CityId[] = [];
+  const take = (source: CityId[]) => {
+    const next = source.find((id) => !picked.includes(id));
+    if (next) {
+      picked.push(next);
+    }
+  };
+  take(near);
+  take(near);
+  take(far);
+  take(far);
+  take(mid);
+  take(mid);
+  const rest = shuffle(
+    rng,
+    pool.filter((id) => !picked.includes(id)),
+  );
+  while (picked.length < PLAYER_COUNT && rest.length > 0) {
+    picked.push(rest.shift() as CityId);
+  }
+  return shuffle(rng, picked).slice(0, PLAYER_COUNT);
+}
+
+export function createPlayers(rng: Rng): PlayerState[] {
+  const destinations = pickDestinations(rng);
+  return PIECES.map((piece, index) => ({
+    id: index,
+    name: PLAYER_NAMES[index] ?? `旅人${index + 1}`,
+    pieceId: piece.id,
+    cityId: START_CITY_ID,
+    previousCityId: START_CITY_ID,
+    destinationId: destinations[index] as CityId,
+    hand: dealInitialHand(rng, 3),
+    scoringCards: [],
+    skipNextTurn: false,
+    frozenNextTurn: false,
+    frozenThisTurn: false,
+    halfStepEdgeId: null,
+  }));
+}
+
+export function createInitialState(): GameState {
+  return {
+    phase: 'setup',
+    players: [],
+    currentPlayerIndex: 0,
+    scoringFaceUp: [],
+    scoringDeck: [],
+    shownFactIds: emptyShownFacts(CITY_IDS),
+    dice: null,
+    pendingGoIndex: null,
+    selectedPath: null,
+    reachableCityIds: [],
+    notices: [],
+    infoPopup: null,
+    scoringOverlay: null,
+    settlement: null,
+    winnerIds: [],
+    turnSerial: 0,
+    log: [],
+  };
+}
+
+export function startGame(rng: Rng): GameState {
+  const players = createPlayers(rng);
+  const scoringOrder = shuffle(
+    rng,
+    SCORING_CARDS.map((card) => card.cityId),
+  );
+  return {
+    ...createInitialState(),
+    phase: 'awaitRoll',
+    players,
+    scoringFaceUp: scoringOrder.slice(0, 3),
+    scoringDeck: scoringOrder.slice(3),
+    log: ['六位旅人齐聚北京，山河之旅开始。'],
+  };
+}
