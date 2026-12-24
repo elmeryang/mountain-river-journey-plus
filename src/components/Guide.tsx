@@ -1,0 +1,42 @@
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { TicketTray } from './TicketTray';
+
+export function Dialog({ title, children, close }: {
+  title: string; children: ReactNode; close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = ref.current!;
+    if (element.showModal) element.showModal();
+    else element.open = true;
+    return () => element.close?.();
+  }, []);
+  return (
+    <dialog ref={ref} className="modal guide" aria-label={title} onCancel={close}
+      onClick={event => { if (event.target === ref.current) close(); }}>
+      <article>
+        <button className="close" aria-label="关闭" onClick={close}>×</button>
+        <h2>{title}</h2>
+        {children}
+      </article>
+    </dialog>
+  );
+}
+
+export function Guide({ volume, onVolume }: { volume: number; onVolume: (value: number) => void }) {
+  return (
+    <>
+      <ol>
+        <li><b>从北京出发</b>六人轮流行动。点「查看我的卡牌」查看秘密目的地。每回合掷两枚骰，按颜色拿车票。掷到 GO 可任选一色。</li>
+        <li><b>沿同色线路走</b>点亮起的城市预览路线，再确认前行。每段用一张同色票，可连续走多段，也可以留票停留。用完会自动补一张。</li>
+        <li><b>收集风物卡</b>路过或到达带分值的城市即可收卡。有人抵达自己的目的地时，合计风物卡、余票和近京补偿，最高分获胜。</li>
+      </ol>
+      <TicketTray />
+      <p>要投屏，请用「大屏」单独打开公共地图。直接镜像 iPad 会让大家看到你的手牌。</p>
+      <p>方向键切换路线，回车键掷骰或确认前行。</p>
+      <label>音量 <input type="range" min="0" max="1" step="0.05" value={volume}
+        onChange={event => onVolume(Number(event.target.value))} /></label>
+    </>
+  );
+}

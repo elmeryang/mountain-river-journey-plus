@@ -1,36 +1,36 @@
 import { PIECES } from '../data/pieces';
 import { PieceIcon } from './PieceIcon';
-import { TicketTray } from './TicketTray';
 
-interface Props {
-  onStart: () => void;
+export function Title() {
+  return <h1 className="title" aria-label="山河之旅 Plus">山河之旅 <i>Plus</i></h1>;
 }
 
-export function SetupScreen({ onStart }: Props) {
+function Cloud() {
   return (
-    <section className="panel setup-screen">
-      <div className="hud-row">
-        <span className="seal">启程</span>
-        <div className="brand">
-          <h1>山河之旅 Plus</h1>
-          <p>六人同游 · 北京出发 · 传机共玩 · 投屏可观</p>
-        </div>
+    <svg viewBox="0 0 92 22" width="92" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d="M0 13h21q-4-3 0-6q4-3 8 1C33-3 51 0 51 9q10-3 10 4h31M12 16h58m-45 3h15c7 0 9-9 2-11-5-2-8 3-4 5h5"/>
+    </svg>
+  );
+}
+
+export function SetupScreen({ onStart }: { onStart: () => void }) {
+  return (
+    <main className="setup-screen">
+      <div className="cover-copy">
+        <Title />
+        <p><Cloud />六人同游 · 北京出发<Cloud /></p>
       </div>
-      <p>
-        掷出两枚彩骰领取车票，沿同色路线行走。路过风物城可收得分卡，抵达自己的目的地即结算。城市事件固定发生，没有交易。
-      </p>
-      <div className="piece-grid">
+      <div className="lineup">
         {PIECES.map((piece) => (
-          <div key={piece.id} className="piece-chip">
-            <PieceIcon pieceId={piece.id} />
-            <span>{piece.name}</span>
-          </div>
+          <figure key={piece.id}>
+            <PieceIcon pieceId={piece.id} size="100%" />
+            <figcaption>{piece.name}</figcaption>
+          </figure>
         ))}
       </div>
-      <TicketTray />
-      <button type="button" className="primary" onClick={onStart} style={{ marginTop: 16 }}>
-        开始旅程
+      <button type="button" className="primary start" onClick={onStart}>
+        <span>开始旅程</span>
       </button>
-    </section>
+    </main>
   );
 }

@@ -1,25 +1,14 @@
-import { TICKET_COLORS } from '../data/tickets';
+import { handScore, TICKET_COLORS } from '../data/tickets';
 import type { TicketColor } from '../game/types';
 import { TicketCard } from './TicketCard';
 
-interface Props {
-  hand?: TicketColor[];
-  onPick?: (color: TicketColor) => void;
-  title?: string;
-}
-
-export function TicketTray({ hand, onPick, title = '车票原色' }: Props) {
+export function TicketTray({ hand }: { hand?: TicketColor[] }) {
   return (
-    <section className="panel" aria-label={title}>
-      <strong>{title}</strong>
-      <div className="ticket-tray" style={{ marginTop: 8 }}>
+    <section aria-label="车票">
+      {hand && <h3>我的车票 <small>{hand.length} 张 · {handScore(hand)} 分</small></h3>}
+      <div className="ticket-tray">
         {TICKET_COLORS.map((color) => (
-          <TicketCard
-            key={color}
-            color={color}
-            count={hand ? hand.filter((item) => item === color).length : undefined}
-            onClick={onPick ? () => onPick(color) : undefined}
-          />
+          <TicketCard key={color} color={color} count={hand?.filter((item) => item === color).length} />
         ))}
       </div>
     </section>

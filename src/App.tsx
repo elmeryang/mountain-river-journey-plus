@@ -7,14 +7,20 @@ import { InfoPopup } from './components/InfoPopup';
 import { MapBoard } from './components/MapBoard';
 import { PlayerHud } from './components/PlayerHud';
 import { ScoringOverlay } from './components/ScoringOverlay';
-import { SetupScreen } from './components/SetupScreen';
+import { Dialog, Guide } from './components/Guide';
+import { PrivateCards } from './components/PrivateCards';
+import { PublicCards } from './components/PublicCards';
+import { useProjection } from './components/Projection';
+import { publicBoard } from './game/publicBoard';
+import { PieceIcon } from './components/PieceIcon';
+import { pieceById } from './data/pieces';
+import { SetupScreen, Title } from './components/SetupScreen';
 import { SettlementScreen } from './components/SettlementScreen';
-import { TicketTray } from './components/TicketTray';
 import { sharedAudio } from './audio/AudioManager';
 import { cityById } from './data/cities';
 import { createInitialState, reduceGame } from './game/reducer';
 import { defaultRng } from './game/rng';
-import type { CityId, GameAction, GameState, Rng, TicketColor } from './game/types';
+import type { GameAction, GameState, Rng } from './game/types';
 
 const fallbackRng = defaultRng();
 
@@ -23,9 +29,21 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.7);
 
+  const [panel, setPanel] = useState<'guide' | 'log' | 'cards' | 'display' | null>(null);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const projection = useProjection(useMemo(() => publicBoard(state), [state]));
+  const current = state.players[state.currentPlayerIndex];
+  const eventOpen = Boolean(state.scoringOverlay) ||
+    ['chooseGo', 'shanghaiBonus', 'guangzhouFreeMove', 'xianSteal'].includes(state.phase);
+  const playing = state.phase !== 'setup' && state.phase !== 'settlement';
+  const blocked = panel || state.scoringOverlay ||
+    (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
+
   const dispatch = useCallback((action: GameAction) => {
     setState((current) => reduceGame(current, action, rng));
-  }, []);
+  }, [rng]);
+
+  const closeFact = useCallback(() => dispatch({ type: 'DISMISS_INFO' }), [dispatch]);
 
   const unlockAudio = useCallback(async () => {
     await sharedAudio.unlock();
@@ -68,17 +86,11 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
     }
   }, [state.selectedPath]);
 
-  const confirmLabel = useMemo(() => {
-    if (state.phase === 'awaitRoll') return '掷骰';
-    if (state.phase === 'awaitMove') return '确认前行';
-    if (state.phase === 'guangzhouFreeMove') return '确认免费一步';
-    return '确认';
-  }, [state.phase]);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (state.phase === 'setup' || state.phase === 'settlement') {
-        return;
+      if (blocked || event.repeat) return;
+      if (event.key.startsWith('Arrow') && event.target instanceof HTMLButtonElement) {
+        event.target.blur();
       }
       if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault();
@@ -87,121 +99,103 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         event.preventDefault();
         dispatch({ type: 'CYCLE_OPTION', direction: -1 });
       } else if (event.key === 'Enter' || event.key === ' ') {
+        if (event.target instanceof HTMLButtonElement &&
+            !event.target.matches('.city[aria-pressed=true], .route-picker button')) return;
         event.preventDefault();
         dispatch({ type: 'CONFIRM' });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dispatch, state.phase]);
-
-  const onSelectCity = (cityId: CityId) => {
-    dispatch({ type: 'SELECT_CITY', cityId });
-  };
+  }, [blocked, dispatch]);
 
   return (
-    <div className="app-shell">
-      <header className="top-bar panel">
-        <span className="seal">山河</span>
-        <div className="brand">
-          <h1>山河之旅 Plus</h1>
-          <small>iPad 传机 · AirPlay 投屏友好</small>
-        </div>
-        <AudioControls
-          muted={muted}
-          volume={volume}
-          onToggleMute={() => {
+    <div className={state.phase === 'setup' ? 'cover' : 'app-shell'}>
+      <header className="top-bar" inert={eventOpen}>
+        {state.phase !== 'setup' && <Title />}
+        {playing && <span className="turn">第 {state.turnSerial + 1} 回合</span>}
+        <nav aria-label="游戏菜单">
+          <button className="tool" aria-label="大屏" onClick={() => setPanel('display')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 17H3V4h18v13h-5M7 21l5-6 5 6z" />
+            </svg>
+            大屏
+          </button>
+          {playing && (
+            <button className="tool" aria-label="旅途记录" onClick={() => setPanel('log')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 3h14v18H5zM9 3v18m3-13h4m-4 4h4M3 8h3m-3 8h3" />
+              </svg>
+              记录{state.notices.length > 0 && <b>{state.notices.length}</b>}
+            </button>
+          )}
+          <button className="tool" aria-label="玩法指南" onClick={() => setPanel('guide')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+            </svg>
+            玩法
+          </button>
+          <AudioControls muted={muted} onToggleMute={() => {
             void unlockAudio();
-            setMuted((value) => !value);
-          }}
-          onVolume={(value) => {
-            void unlockAudio();
-            setVolume(value);
-          }}
-        />
+            setMuted(value => !value);
+          }} />
+        </nav>
       </header>
 
-      {state.phase === 'setup' ? <SetupScreen onStart={() => void startGame()} /> : null}
-
-      {state.phase === 'settlement' ? (
+      {panel === 'display' && <Dialog title="大屏" close={closePanel}>{projection}</Dialog>}
+      {panel === 'cards' && current && <PrivateCards player={current} close={closePanel} />}
+      {panel === 'guide' && (
+        <Dialog title="玩法指南" close={() => setPanel(null)}>
+          <Guide volume={volume} onVolume={setVolume} />
+        </Dialog>
+      )}
+      {panel === 'log' && (
+        <Dialog title="旅途记录" close={() => setPanel(null)}>
+          {state.notices.map(notice => (
+            <p className="notice" key={notice.id}>
+              {notice.text}
+              <button onClick={() => dispatch({ type: 'DISMISS_NOTICE', id: notice.id })}>知道了</button>
+            </p>
+          ))}
+          <ul>{state.log.filter(line => !line.includes('掷骰获得')).reverse().map((line, i) => <li key={i}>{line}</li>)}</ul>
+        </Dialog>
+      )}
+      {state.phase === 'setup' && <SetupScreen onStart={() => void startGame()} />}
+      {state.phase === 'settlement' && (
         <SettlementScreen state={state} onRestart={() => dispatch({ type: 'RESTART' })} />
-      ) : null}
-
-      {state.phase !== 'setup' && state.phase !== 'settlement' ? (
-        <>
-          <PlayerHud state={state} />
-          <div className="layout">
-            <section className="panel map-panel">
-              <MapBoard state={state} onSelectCity={onSelectCity} />
-            </section>
-            <aside className="side-panel">
-              <DiceRoller
-                dice={state.dice}
-                canRoll={state.phase === 'awaitRoll'}
-                onRoll={() => dispatch({ type: 'ROLL_DICE' })}
-              />
-              <TicketTray
-                hand={state.players[state.currentPlayerIndex]?.hand}
-                title="当前手牌原色"
-                onPick={
-                  state.phase === 'chooseGo'
-                    ? (color: TicketColor) => dispatch({ type: 'CHOOSE_GO_COLOR', color })
-                    : undefined
-                }
-              />
-              <section className="panel">
-                <strong>公示得分城</strong>
-                <p>
-                  {state.scoringFaceUp.map((cityId) => cityById(cityId).name).join(' · ') ||
-                    '已收齐'}
-                </p>
-                {state.players[state.currentPlayerIndex]?.frozenThisTurn ? (
-                  <p>冰冻中：每走一格需 2 张同色票，本回合结束后解冻。</p>
-                ) : null}
-                {state.selectedPath ? (
-                  <p>
-                    已选路线：
-                    {state.selectedPath.map((cityId) => cityById(cityId).name).join(' → ')}
-                  </p>
-                ) : (
-                  <p>点选高亮城市，或用方向键切换可达路线。</p>
-                )}
-              </section>
-              <DPad
-                onCycle={(direction) => dispatch({ type: 'CYCLE_OPTION', direction })}
-                onConfirm={() => dispatch({ type: 'CONFIRM' })}
-                onStay={
-                  state.phase === 'awaitMove'
-                    ? () => dispatch({ type: 'STAY' })
-                    : undefined
-                }
-                confirmLabel={confirmLabel}
-              />
-              <section className="panel" aria-label="旅途记录">
-                <strong>旅途记录</strong>
-                <ul>
-                  {state.log.slice(-6).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-                {state.notices.map((notice) => (
-                  <p key={notice.id}>
-                    {notice.text}{' '}
-                    <button
-                      type="button"
-                      onClick={() => dispatch({ type: 'DISMISS_NOTICE', id: notice.id })}
-                    >
-                      知道了
-                    </button>
-                  </p>
-                ))}
-              </section>
-            </aside>
+      )}
+      {playing && current && (
+        <main className="layout" inert={eventOpen}>
+          <div className="board-frame">
+            <MapBoard state={state} onSelectCity={cityId => dispatch({ type: 'SELECT_CITY', cityId })} />
           </div>
-        </>
-      ) : null}
+          <PlayerHud state={state} />
+          <aside className="tray">
+            <div className="turn-area">
+              <section className="current" aria-label="当前旅人">
+                <PieceIcon pieceId={current.pieceId} size={62} />
+                <div>
+                  <strong>{pieceById(current.pieceId).name}</strong> <small>{current.name}</small>
+                  <div>当前在{cityById(current.cityId).name}</div>
+                </div>
+              </section>
+              {current.frozenThisTurn && <p>本回合冰冻，每段需两张同色票。</p>}
+              <DiceRoller dice={state.dice} canRoll={state.phase === 'awaitRoll'}
+                onRoll={() => dispatch({ type: 'ROLL_DICE' })} />
+              <DPad state={state} dispatch={dispatch} />
+            </div>
+            <button className="hand-button" onClick={() => setPanel('cards')}>
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z" />
+              </svg>
+              查看我的卡牌
+            </button>
+            <PublicCards cities={state.scoringFaceUp} />
+          </aside>
+        </main>
+      )}
 
-      <EventModals
+      {!state.scoringOverlay && <EventModals
         state={state}
         onGoColor={(color) => dispatch({ type: 'CHOOSE_GO_COLOR', color })}
         onBonusColor={(color) => dispatch({ type: 'CHOOSE_BONUS_COLOR', color })}
@@ -210,15 +204,15 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         onSteal={(opponentId, mostExpensive) =>
           dispatch({ type: 'STEAL', opponentId, mostExpensive })
         }
-      />
+      />}
       {state.scoringOverlay ? (
         <ScoringOverlay
           overlay={state.scoringOverlay}
           onClose={() => dispatch({ type: 'DISMISS_SCORING' })}
         />
       ) : null}
-      {state.infoPopup ? (
-        <InfoPopup popup={state.infoPopup} onClose={() => dispatch({ type: 'DISMISS_INFO' })} />
+      {state.infoPopup && !blocked ? (
+        <InfoPopup popup={state.infoPopup} onClose={closeFact} />
       ) : null}
     </div>
   );

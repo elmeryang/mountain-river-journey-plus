@@ -4,42 +4,23 @@ import type { TicketColor } from '../game/types';
 interface Props {
   color: TicketColor;
   count?: number;
-  selected?: boolean;
   onClick?: () => void;
-  compact?: boolean;
 }
 
-export function TicketCard({ color, count, selected, onClick, compact }: Props) {
+export function TicketCard({ color, count, onClick }: Props) {
   const ticket = TICKETS[color];
   const content = (
     <>
-      <span>{ticket.label}</span>
-      <small>{ticket.value} 分</small>
-      {typeof count === 'number' ? <small>×{count}</small> : null}
+      <span>{ticket.label}<small>{ticket.value}分</small></span>
+      {count !== undefined && <b>×{count}</b>}
     </>
   );
-  const style = {
-    background: ticket.hex,
-    color: ticket.ink,
-    outline: selected ? '3px solid #1E2421' : undefined,
-    minHeight: compact ? 64 : 88,
+  const props = {
+    className: 'ticket' + (count === 0 ? ' empty' : ''),
+    style: { backgroundColor: ticket.hex, color: ticket.ink },
+    'aria-label': `${ticket.label}票 ${ticket.value}分` + (count !== undefined && !onClick ? `，${count}张` : ''),
   };
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        className="ticket-card"
-        style={style}
-        onClick={onClick}
-        aria-label={`${ticket.label}票 ${ticket.value}分`}
-      >
-        {content}
-      </button>
-    );
-  }
-  return (
-    <div className="ticket-card" style={style} aria-label={`${ticket.label}票 ${ticket.value}分`}>
-      {content}
-    </div>
-  );
+  return onClick
+    ? <button type="button" {...props} onClick={onClick}>{content}</button>
+    : <div {...props}>{content}</div>;
 }

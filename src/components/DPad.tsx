@@ -1,45 +1,44 @@
+import { cityById } from '../data/cities';
+import { TICKETS } from '../data/tickets';
+import { pathEdges } from '../game/graph';
+import { stepCost } from '../game/movement';
+import type { GameAction, GameState } from '../game/types';
+
 interface Props {
-  onCycle: (direction: 1 | -1) => void;
-  onConfirm: () => void;
-  onStay?: () => void;
-  confirmLabel?: string;
+  state: GameState;
+  dispatch: (action: GameAction) => void;
 }
 
-export function DPad({ onCycle, onConfirm, onStay, confirmLabel = '确认' }: Props) {
+export function DPad({ state, dispatch }: Props) {
+  const path = state.selectedPath;
+  const cost = stepCost(state.players[state.currentPlayerIndex]!);
+  const canMove = state.reachableCityIds.length > 0;
   return (
-    <section className="panel" aria-label="方向键控制">
-      <strong>触控方向键</strong>
-      <div className="dpad" style={{ marginTop: 8 }}>
-        <span />
-        <button type="button" aria-label="上一项" onClick={() => onCycle(-1)}>
-          ↑
-        </button>
-        <span />
-        <button type="button" aria-label="上一项左" onClick={() => onCycle(-1)}>
-          ←
-        </button>
-        <button type="button" className="primary" aria-label={confirmLabel} onClick={onConfirm}>
-          定
-        </button>
-        <button type="button" aria-label="下一项" onClick={() => onCycle(1)}>
-          →
-        </button>
-        <span />
-        <button type="button" aria-label="下一项下" onClick={() => onCycle(1)}>
-          ↓
-        </button>
-        <span />
-      </div>
-      <div className="controls-row" style={{ marginTop: 8 }}>
-        <button type="button" className="primary" onClick={onConfirm}>
-          {confirmLabel}
-        </button>
-        {onStay ? (
-          <button type="button" onClick={onStay}>
-            留票停留
-          </button>
-        ) : null}
-      </div>
+    <section className="route-controls" aria-label="方向键控制">
+      {state.phase === 'awaitMove' ? (
+        <>
+          <div className="route-picker">
+            <button aria-label="上一项" disabled={!canMove}
+              onClick={() => dispatch({ type: 'CYCLE_OPTION', direction: -1 })}>‹</button>
+            <div aria-live="polite">
+              {path ? (
+                <>
+                  <strong>{path.map(id => cityById(id).name).join(' → ')}</strong>
+                  <small>支付 {pathEdges(path).map(edge => TICKETS[edge.color].label + '×' + cost).join(' · ')}</small>
+                </>
+              ) : canMove ? '点选亮起的城市' : '车票不足，请留票停留'}
+            </div>
+            <button aria-label="下一项" disabled={!canMove}
+              onClick={() => dispatch({ type: 'CYCLE_OPTION', direction: 1 })}>›</button>
+          </div>
+          <div className="move-actions">
+            <button onClick={() => dispatch({ type: 'STAY' })}>留票停留</button>
+            <button className="primary" disabled={!path} onClick={() => dispatch({ type: 'CONFIRM' })}>
+              确认前行
+            </button>
+          </div>
+        </>
+      ) : <p>掷两枚彩骰，领取同色车票</p>}
     </section>
   );
 }

@@ -1,0 +1,33 @@
+.display { display: grid; align-items: center }
+.connect { margin: auto }
+.guide h3 { margin-top: 20px }
+.guide a { color: var(--seal); display: inline-flex; align-items: center; min-height: 44px }
+.projected-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 19vw, 450px);
+  gap: 16px;
+  margin: auto;
+  width: min(100%, calc(150svh + clamp(240px, 19vw, 450px) - 40px));
+  grid-template-areas: "map actions";
+}
+.projected-table .players { grid-template-columns: repeat(2, 1fr); row-gap: 10px }
+.projected-table .player { flex-direction: column; text-align: center; font-size: clamp(14px, 1.15vw, 30px) }
+.projected-table .player .piece { width: min(60%, 6svh); max-width: none }
+.projected-table .tray { padding: 14px; gap: 10px }
+.projected-table .turn { text-align: center; font-size: clamp(20px, 1.45vw, 34px) }
+.projected-table .title { justify-content: center; font-size: clamp(30px, 3vw, 72px) }
+.projected-table .map-board { min-width: 0 }
+.projected-table .city { min-width: 0; min-height: 0 }
+@media (max-width: 940px) {
+  .projected-table { grid-template-areas: "map" "actions"; grid-template-columns: 100% }
+  .projected-table .tray { display: flex; align-items: stretch }
+  .projected-table .players { grid-template-columns: repeat(3, 1fr) }
+}
+@media (max-height: 740px) and (min-width: 941px) {
+  .projected-table .player { flex-direction: row; font-size: 13px }
+  .projected-table .postcard svg { width: 43px }
+}
+
+.pair-panel { display: grid; gap: 12px; margin-top: 14px; color: var(--ink) }
+.pair-panel input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #ae8049; border-radius: 7px; padding: 8px; font-size: 16px; background: #fffaf0 }
+.pair-panel small { color: var(--seal) }

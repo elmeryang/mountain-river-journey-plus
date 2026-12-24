@@ -8,6 +8,7 @@ services:
     working_dir: /app
     volumes:
       - .:/app
-    command: bash scripts/test-with-coverage.sh
+      - /app/node_modules
+    command: bash -c "npm ci --no-fund --no-audit && bash scripts/test-with-coverage.sh"
     profiles:
       - test

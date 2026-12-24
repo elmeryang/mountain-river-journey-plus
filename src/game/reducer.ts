@@ -128,7 +128,6 @@ function advanceTurn(state: GameState): GameState {
     pendingGoIndex: null,
     selectedPath: null,
     reachableCityIds: [],
-    scoringOverlay: null,
     notices,
     turnSerial: state.turnSerial + 1,
   };

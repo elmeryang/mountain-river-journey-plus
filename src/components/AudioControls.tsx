@@ -1,27 +1,16 @@
 interface Props {
   muted: boolean;
-  volume: number;
   onToggleMute: () => void;
-  onVolume: (value: number) => void;
 }
 
-export function AudioControls({ muted, volume, onToggleMute, onVolume }: Props) {
+export function AudioControls({ muted, onToggleMute }: Props) {
+  const label = muted ? '取消静音' : '静音';
   return (
-    <div className="hud-row" aria-label="音频控制">
-      <button type="button" onClick={onToggleMute}>
-        {muted ? '取消静音' : '静音'}
-      </button>
-      <label>
-        音量
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={volume}
-          onChange={(event) => onVolume(Number(event.target.value))}
-        />
-      </label>
-    </div>
+    <button type="button" className="tool" onClick={onToggleMute} aria-label={label} title={label}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path d={muted ? 'M16 9l6 6m0-6l-6 6' : 'M16 8q4 4 0 8m3-11q7 7 0 14'} />
+      </svg>
+    </button>
   );
 }

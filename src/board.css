@@ -1,0 +1,291 @@
+/* Table and controller */
+.app-shell {
+  min-height: 100svh;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 48% 37%, #20483def, #082525fa),
+    url('/art/atlas.webp') center / cover fixed;
+  color: var(--paper);
+  --tray: clamp(294px, 23vw, 360px);
+  --table: clamp(930px, calc(148svh - 240px + var(--tray)), 1780px);
+}
+.app-shell .top-bar, .layout { width: min(100%, var(--table)); margin: auto }
+.app-shell .top-bar { margin-bottom: 12px }
+.app-shell:has(.layout) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.app-shell:has(.layout) > .top-bar { margin-top: 0 }
+.app-shell .layout { margin-block: 0 }
+.turn { color: var(--gold); font-weight: 700; letter-spacing: .12em }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--tray);
+  grid-template-areas: "map actions" "players actions";
+  gap: 14px;
+  align-items: stretch;
+}
+.board-frame {
+  grid-area: map;
+  align-self: center;
+  padding: 7px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #5c321e, #b86e39, #733c1e 40%, #995326 65%, #6b331b);
+  border: 1px solid #f2c269;
+  box-shadow: 0 3px 0 #673217, 0 5px 0 #3d2513, 0 10px 18px #07100d99,
+    inset 0 0 0 2px #6f401b, inset 0 0 0 3px #f1bf73;
+}
+.viewport { overflow: auto; border-radius: 5px; scrollbar-width: thin; scrollbar-color: #d19453 #492712 }
+.map-board {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  aspect-ratio: 1000 / 660;
+  min-width: 630px;
+  background: #f6eac8 url('/art/atlas.webp') center / 100% 100%;
+}
+.map-board canvas, .routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.map-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 18px #66451b5c, inset 0 0 0 1px #6b4015;
+  pointer-events: none;
+}
+.chosen { filter: drop-shadow(0 0 4px #ffae00) }
+.chosen path:first-child { stroke: #ffbe18; stroke-width: 20; opacity: 1 }
+.chosen path:last-child { stroke-width: 3; stroke-dasharray: 9 5; animation: way 1.25s infinite linear }
+@keyframes way { to { stroke-dashoffset: -28 } }
+.map-board .city {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  width: 7.2%;
+  height: 7cqw;
+  padding: 0;
+  opacity: 1;
+  font-size: clamp(13px, 1.72cqw, 32px);
+  color: #2a2114;
+  overflow: visible;
+  border-radius: 35%;
+  -webkit-tap-highlight-color: transparent;
+}
+.city > * { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none }
+.plinth {
+  width: 76%;
+  height: 39%;
+  top: 24%;
+  background: linear-gradient(#fff3ba,#dfb468);
+  border: .12em solid #855427;
+  border-radius: 50%;
+  box-shadow: 0 .2em #a06b33, 0 .3em .25em #401e15a6, inset 0 0 0 1px #fff0ac;
+}
+.model { width: 85%; bottom: 42%; filter: drop-shadow(1px 2px 1px #60280054) }
+.model svg { display: block; width: 100%; height: auto }
+.place {
+  white-space: nowrap;
+  top: 54%;
+  font-weight: 900;
+  line-height: 1.22;
+  padding: .06em .42em;
+  border-radius: .31em;
+  background: linear-gradient(#fffdf0, #ffe7a7);
+  border: 1px solid #785529;
+  box-shadow: 0 2px #866136, 0 3px 3px #402c1980;
+}
+.reachable .place, .here .place, .selected .place {
+  background: #006953;
+  border-color: #fff7cd;
+  color: #fffae2;
+  box-shadow: 0 0 0 2px #184f40, 0 3px 6px #123e3977;
+}
+.reachable .plinth {
+  background: #9afacc;
+  box-shadow: 0 0 0 .25em #0c765e, 0 0 0 .42em #fff, 0 0 1em .5em #2cb192;
+}
+.here .place, .selected .place { background: #b9391e; box-shadow: 0 0 0 2px #82320e, 0 3px 6px #3a170988 }
+.selected .plinth { box-shadow: 0 0 0 .28em #e3531c, 0 0 0 .45em #ffd565, 0 0 .9em .45em #ffca32 }
+.pawn {
+  position: absolute;
+  width: 4.1%;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  transition: top .5s ease, left .5s ease, width .3s;
+  filter: drop-shadow(0 1px 1px #53260c);
+}
+.pawn.active { z-index: 1; width: 6.1%; filter: drop-shadow(0 0 2px #fff8c8) drop-shadow(0 1px 2px #6b2809) }
+.pawn .piece { height: auto }
+.coin, .legend b {
+  display: inline-grid;
+  place-items: center;
+  color: #693406;
+  background: radial-gradient(circle at 28% 20%, #fff1a8, #f3b832 75%);
+  border: 1.5px solid #915114;
+  border-radius: 50%;
+  font: 900 1em/1 Georgia, serif;
+  width: 1.45em;
+  height: 1.45em;
+  box-shadow: inset 0 0 0 1px #ffec99, 0 2px 2px #3c190861;
+}
+.city .coin { left: 86%; top: 4% }
+.legend {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  border-radius: 20px;
+  border: 1px solid #dfb66e;
+  background: #153d35e6;
+  font-size: max(13px, 1.5cqw);
+  padding: .24em .65em .24em .3em;
+  color: var(--paper);
+}
+.players { grid-area: players; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px }
+.player, .tray {
+  background: linear-gradient(145deg, #205249, #0f3934);
+  border: 1px solid #af8a51;
+  box-shadow: inset 0 0 0 3px #0d302e, inset 0 0 0 4px #b9965755, 0 4px 10px #02131177;
+  border-radius: 10px;
+}
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 3px;
+  gap: 2%;
+  font-size: clamp(13px, 1.14vw, 19px);
+}
+.player .piece { width: 39%; height: auto; max-width: 62px }
+.player[aria-current=true] {
+  background: linear-gradient(135deg, #ffe9ae, #d79a48);
+  color: #491d0c;
+  border-color: #ffe9ae;
+  box-shadow: inset 0 0 0 3px #ce8b37, inset 0 0 0 4px #ffe1a2, 0 2px 0 #714a26;
+}
+.player small { display: block; font-size: .9em; padding-top: .26em; opacity: .87 }
+.tray {
+  grid-area: actions;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: clamp(14px, 1.3vw, 24px);
+  gap: 15px;
+  border-radius: 13px;
+}
+.turn-area { display: grid; gap: 12px }
+.current { gap: 12px }
+.current strong { font-size: 23px }
+.current small, .route-controls p, .route-picker small, h3 small { color: var(--gold) }
+.current small { margin-left: 6px; font-size: 15px }
+.current div div { margin-top: 5px }
+.route-controls { text-align: center; font-size: 15px }
+.route-picker { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px }
+.route-picker small { display: block; padding-top: 4px }
+.route-picker button { font: 28px/1 Georgia, serif; color: var(--gold); background: #0a302e; border-radius: 100%; padding: 0 }
+.move-actions { justify-content: center; gap: 8px; margin-top: 12px }
+.move-actions button { flex: 1; padding-inline: 4px }
+.hand-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  min-height: 53px;
+}
+.hand-button svg { width: 27px; fill: none; stroke: currentColor; stroke-width: 1.6 }
+h3 { display: flex; justify-content: space-between; align-items: center; font-size: 19px; letter-spacing: .06em; margin-bottom: 10px }
+h3 small { font-size: 14px; font-weight: normal; letter-spacing: 0 }
+.postcards { border-top: 1px solid #b18c52a1; padding-top: 17px }
+.postcards > div { display: flex; justify-content: center; gap: 4% }
+.postcard {
+  width: 30.6%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  justify-content: flex-end;
+  padding: 14px 0 9px;
+  border: 2px solid #ffde95;
+  border-radius: 6px;
+  background: linear-gradient(#ffefc79e, #fff0c7b8), url('/art/atlas.webp') left center / cover;
+  box-shadow: 0 3px 0 #936333, 0 6px 7px #041a1580, inset 0 0 0 1px #9c6d38;
+  color: var(--ink);
+  font-size: clamp(15px, 1.15vw, 19px);
+}
+.postcard svg { width: 76%; height: auto; filter: drop-shadow(0 2px 2px #4a270b6b) }
+.postcard .coin { position: absolute; left: -5px; top: -4px; z-index: 1 }
+.postcard:nth-child(2) { background-position: center }
+.postcard:nth-child(3) { background-position: right }
+.private-cards { text-align: center }
+.private-cards h3 { margin-top: 18px }
+.private-cards h3 small { color: var(--ink) }
+.private-cards > small { display: block; margin-top: 15px }
+.destination {
+  margin: 14px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(#fff0c75c,#fff1cb91), url('/art/atlas.webp') center / cover;
+  border: 2px solid #bd8c41;
+  box-shadow: inset 0 0 0 3px #fff1cd;
+  padding: 10px;
+  border-radius: 8px;
+}
+.destination strong { display: block; font-size: 30px; color: var(--seal) }
+.ticket-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px }
+.ticket {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-evenly;
+  background-image: linear-gradient(145deg,#fff2,transparent 46%,#08051b25);
+  border: 1px solid #78512699;
+  box-shadow: inset 0 0 0 2px #fff3, inset 0 0 0 3px #fff7;
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-weight: bold;
+  min-height: 46px;
+  mask: radial-gradient(circle 4px at 0 50%, transparent 95%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 4px at 100% 50%, transparent 95%, #000) right / 51% 100% no-repeat;
+}
+.ticket span { font-size: 18px }
+.ticket small { font-size: 13px; font-weight: 500; margin-left: 5px }
+.ticket b { border-left: 1px dashed currentColor; padding-left: .5em }
+.ticket.empty { opacity: .65 }
+@media (max-width: 1130px) {
+  .layout { gap: 10px }
+  .player { gap: 0; font-size: 13px }
+  .player .piece { width: 32% }
+  .turn-area { gap: 7px }
+}
+@media (max-width: 950px) {
+  .layout { grid-template-areas: "map" "actions" "players"; grid-template-columns: 100% }
+  .tray { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center }
+  .turn-area { grid-row: span 2 }
+  .postcards { padding-top: 9px }
+  .player { flex-direction: column; gap: 3px; text-align: center }
+  .player .piece { width: 47% }
+}
+@media (max-width: 645px) {
+  .app-shell { padding-inline: max(7px, env(safe-area-inset-left)) max(7px, env(safe-area-inset-right)) }
+  .app-shell .top-bar { gap: 5px }
+  .app-shell nav { gap: 5px }
+  .app-shell .tool { font-size: 0; padding: 0; gap: 0 }
+  .app-shell .tool b { font-size: 11px; padding: 1px 3px }
+  .app-shell .title { font-size: min(26px, 7.4vw) }
+  .top-bar .turn { display: none }
+  .tray { display: flex; align-items: stretch; gap: 14px }
+  .players { grid-template-columns: repeat(3, 1fr) }
+  .player { flex-direction: row }
+  .player .piece { width: 36% }
+  .current { justify-content: center }
+  .postcard svg { max-width: 66px }
+  .private-cards .ticket { padding-inline: 4px; gap: 1px }
+  .private-cards .ticket span { font-size: 15px }
+  .private-cards .ticket small { display: none }
+  .app-shell .top-bar { flex-wrap: wrap }
+}
