@@ -22,6 +22,8 @@ describe('pass and play and projection', () => {
     await click('沈阳');
     expect(screen.getByLabelText('方向键控制')).toHaveTextContent('北京 → 沈阳');
     await click('留票停留');
+    expect(screen.getByRole('dialog', { name: '传递手机' })).toHaveTextContent('旅人二');
+    await click('接过手机');
     expect(screen.queryByText('秘密目的地')).not.toBeInTheDocument();
     await click('查看我的卡牌');
     expect(screen.getByRole('dialog')).toHaveTextContent('旅人二');
@@ -29,6 +31,26 @@ describe('pass and play and projection', () => {
     await click('旅途记录');
     expect(screen.getByRole('dialog')).toHaveTextContent('保留车票');
     expect(screen.getByRole('dialog')).not.toHaveTextContent('掷骰获得');
+  });
+
+  it('selects the travelers in order and hands over between them', async () => {
+    const user = userEvent.setup();
+    render(<App rng={() => 0} />);
+    const click = (name: string) => user.click(screen.getByRole('button', { name }));
+    await click('醒狮');
+    expect(screen.getByRole('button', { name: '开始旅程' })).toBeDisabled();
+    await click('仙鹤');
+    await click('仙鹤');
+    await click('熊猫');
+    await click('开始旅程');
+    expect(screen.getByLabelText('当前旅人')).toHaveTextContent('醒狮');
+    await click('掷骰');
+    await click('留票停留');
+    expect(screen.getByRole('dialog')).toHaveTextContent('熊猫');
+    await click('接过手机');
+    await click('掷骰');
+    await click('留票停留');
+    expect(screen.getByRole('dialog')).toHaveTextContent('醒狮');
   });
 
   it('updates the spectator board without private cards or move options', async () => {
@@ -67,6 +89,9 @@ describe('pass and play and projection', () => {
       await click('掷骰');
       expect(controls.getByRole('button', { name: '沈阳' })).toBeEnabled();
       expect(audience.getByRole('button', { name: '沈阳' })).toBeDisabled();
+      expect(audience.getByLabelText('车票')).toHaveTextContent('兵马俑的车票');
+      expect(audience.getByLabelText('骰子')).toBeInTheDocument();
+      expect(audience.queryByRole('button', { name: '掷骰' })).toBeNull();
       await click('留票停留');
       await waitFor(() => expect(audience.getByText('第 2 回合')).toBeInTheDocument());
     } finally {

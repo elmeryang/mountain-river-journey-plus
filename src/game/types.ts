@@ -171,11 +171,18 @@ export interface GameState {
   settlement: ScoreBreakdown[] | null;
   winnerIds: number[];
   turnSerial: number;
+  journey?: Journey;
   log: string[];
 }
 
+export interface Journey {
+  serial: number;
+  playerId: number;
+  path: CityId[];
+}
+
 export type GameAction =
-  | { type: 'START_GAME' }
+  | { type: 'START_GAME'; pieces?: PieceId[] }
   | { type: 'ROLL_DICE' }
   | { type: 'CHOOSE_GO_COLOR'; color: TicketColor }
   | { type: 'SELECT_CITY'; cityId: CityId }

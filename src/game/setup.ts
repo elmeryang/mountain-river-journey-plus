@@ -5,7 +5,7 @@ import { emptyShownFacts } from './facts';
 import { hopsFromBeijing } from './graph';
 import { shuffle } from './rng';
 import { dealInitialHand } from './tickets';
-import type { CityId, GameState, PlayerState, Rng } from './types';
+import type { CityId, GameState, PieceId, PlayerState, Rng } from './types';
 
 export const PLAYER_COUNT = 6;
 
@@ -55,12 +55,15 @@ export function pickDestinations(rng: Rng): CityId[] {
   return shuffle(rng, picked).slice(0, PLAYER_COUNT);
 }
 
-export function createPlayers(rng: Rng): PlayerState[] {
+export function createPlayers(rng: Rng, pieces?: PieceId[]): PlayerState[] {
+  const lineup = pieces ?? PIECES.map(p => p.id);
+  if (lineup.length < 2 || lineup.length > PLAYER_COUNT || new Set(lineup).size !== lineup.length ||
+      lineup.some(id => !PIECES.some(p => p.id === id))) throw new Error('Invalid lineup');
   const destinations = pickDestinations(rng);
-  return PIECES.map((piece, index) => ({
+  return lineup.map((pieceId, index) => ({
     id: index,
     name: PLAYER_NAMES[index] ?? `旅人${index + 1}`,
-    pieceId: piece.id,
+    pieceId,
     cityId: START_CITY_ID,
     previousCityId: START_CITY_ID,
     destinationId: destinations[index] as CityId,
@@ -95,8 +98,8 @@ export function createInitialState(): GameState {
   };
 }
 
-export function startGame(rng: Rng): GameState {
-  const players = createPlayers(rng);
+export function startGame(rng: Rng, pieces?: PieceId[]): GameState {
+  const players = createPlayers(rng, pieces);
   const scoringOrder = shuffle(
     rng,
     SCORING_CARDS.map((card) => card.cityId),
@@ -107,6 +110,6 @@ export function startGame(rng: Rng): GameState {
     players,
     scoringFaceUp: scoringOrder.slice(0, 3),
     scoringDeck: scoringOrder.slice(3),
-    log: ['六位旅人齐聚北京，山河之旅开始。'],
+    log: ['旅人齐聚北京，山河之旅开始。'],
   };
 }

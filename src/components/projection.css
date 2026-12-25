@@ -4,10 +4,10 @@
 .guide a { color: var(--seal); display: inline-flex; align-items: center; min-height: 44px }
 .projected-table {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(240px, 19vw, 450px);
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 21vw, 450px);
   gap: 16px;
   margin: auto;
-  width: min(100%, calc(150svh + clamp(240px, 19vw, 450px) - 40px));
+  width: min(100%, calc(150svh + clamp(270px, 21vw, 450px) - 58px));
   grid-template-areas: "map actions";
 }
 .projected-table .players { grid-template-columns: repeat(2, 1fr); row-gap: 10px }
@@ -31,3 +31,55 @@
 .pair-panel { display: grid; gap: 12px; margin-top: 14px; color: var(--ink) }
 .pair-panel input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #ae8049; border-radius: 7px; padding: 8px; font-size: 16px; background: #fffaf0 }
 .pair-panel small { color: var(--seal) }
+
+.display:has(.connect) {
+  background: linear-gradient(#fff5d2a8, transparent 38%,#542b1399), url('/art/journey.webp') center / cover;
+}
+.connect {
+  background: linear-gradient(156deg,#174e43f5,#062825f7);
+  padding: clamp(22px,4svh,58px) clamp(20px,5vw,96px);
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 12px 38px #3a100883, inset 0 0 0 4px #0a342c, inset 0 0 0 5px #d9b975;
+  border: 2px solid #ffe0a1;
+  display: grid;
+  justify-items: center;
+  gap: 2svh;
+}
+.connect .title { font-size: clamp(38px, 7svh, 90px) }
+.connect h2 { margin: 0; font-size: clamp(20px, 3.2svh, 42px) }
+.connect p { font-size: clamp(14px,2.2svh,32px) }
+.invite { width: min(68vw,45svh); height: auto; border-radius: 12px; border: 4px solid #ecc987 }
+.connect details { width: min(100%, 420px); color: var(--gold) }
+.connect summary { cursor: pointer; padding: 8px }
+.connect .pair-panel, .connect .pair-panel small { color: var(--paper) }
+.projected-table .tray { align-self: stretch; gap: 1svh; min-width: 0 }
+.projected-table .players { gap: 5px }
+.projected-table .player { flex-direction: row; padding: .68svh 0; font-size: clamp(13px,1.65svh,32px); gap: 3% }
+.projected-table .player .piece { width: min(30%, 5svh) }
+.projected-table .ticket-tray { gap: 5px }
+.projected-table .ticket { padding: 4px; min-height: 4.7svh; font-size: clamp(14px, 1.9svh, 32px) }
+.projected-table .ticket span { font-size: inherit }
+.projected-table .ticket small { display: none }
+.projected-table .board-frame { position: relative }
+.projected-table .title { font-size: clamp(26px, 4.4svh, 66px) }
+.projected-table h3 { font-size: clamp(15px,2.1svh,32px) }
+.projected-table h3 small { font-size: .78em }
+.casting {
+  position: absolute;
+  bottom: 5%;
+  left: 4%;
+  width: 24%;
+  padding: 5px;
+  background: linear-gradient(145deg,#205249,#0f3934);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 6px 12px #0d2c2cb0;
+  font-size: clamp(14px,1.4vw,32px);
+  animation: reveal 1.45s ease both;
+}
+@keyframes reveal {
+  0%, 50% { transform: translate(145%,-165%) scale(1.55) }
+  100% { transform: translate(0,0) scale(1) }
+}
+@media (prefers-reduced-motion: reduce) { .casting { animation: none } }

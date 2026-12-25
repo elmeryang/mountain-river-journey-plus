@@ -1,110 +1,144 @@
-import { memo, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CITIES, cityById } from '../data/cities';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { scoringCard } from '../data/scoringCards';
 import { pathEdges } from '../game/graph';
-import type { PublicBoardState } from '../game/publicBoard';
-import type { CityId, EdgeDef, GameState } from '../game/types';
+import { coast } from '../data/coast';
+import { track, type Table } from './travel';
+import type { tableScene } from './tableScene';
+import type { CityId, GameState } from '../game/types';
 import { LandmarkIcon } from './landmarks/LandmarkIcon';
 import { PieceIcon } from './PieceIcon';
 
-const Landscape = memo(function Landscape() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (!window.WebGL2RenderingContext) return;
-    let stopped = false;
-    const image = new Image();
-    image.src = `${import.meta.env.BASE_URL}art/atlas.webp`;
-    void Promise.all([import('./terrain'), image.decode()]).then(([{ paintRelief }]) => {
-      if (!stopped && ref.current) paintRelief(ref.current, image);
-    }).catch(() => {
-      // The same artwork is always present as a CSS underlay without WebGL.
-    });
-    return () => { stopped = true; };
-  }, []);
-  return <canvas width="1600" height="1056" aria-hidden="true" ref={ref} />;
-});
-
-function route(edge: EdgeDef) {
-  const a = cityById(edge.from);
-  const b = cityById(edge.to);
-  const bend = edge.from === 'haikou' ? 82 : edge.to === 'harbin' ? -46 : 10;
-  const distance = Math.hypot(b.x - a.x, b.y - a.y);
-  const midX = (a.x + b.x) / 2 - (b.y - a.y) * bend / distance;
-  const midY = (a.y + b.y) / 2 + (b.x - a.x) * bend / distance;
-  return `M${a.x} ${a.y} Q${midX} ${midY} ${b.x} ${b.y}`;
-}
-
-const tracks = EDGES.map(edge => ({ ...edge, d: route(edge) }));
+const tracks = EDGES.map(edge => ({ ...edge, d: track(edge.from, edge.to).d }));
+const outline = coast.map(loop => 'M' + loop.join('L') + 'Z').join(' ');
 
 interface Props {
-  state: Pick<PublicBoardState, 'players' | 'currentPlayerIndex' | 'scoringFaceUp'> &
-    Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
+  state: Table & Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
+  moving?: boolean;
   onSelectCity?: (cityId: CityId) => void;
 }
 
-export function MapBoard({ state, onSelectCity }: Props) {
-  const player = state.players[state.currentPlayerIndex]!;
+export function MapBoard({ state, moving, onSelectCity }: Props) {
+  const player = state.players[moving && state.journey ? state.journey.playerId : state.currentPlayerIndex]!;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<ReturnType<typeof tableScene>>(undefined);
+  const latest = useRef(state);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    latest.current = state;
+    scene.current?.update(state);
+  }, [state]);
+  useEffect(() => {
+    if (!window.WebGL2RenderingContext) return;
+    let stopped = false;
+    const surface = canvas.current!;
+    const image = new Image();
+    image.src = import.meta.env.BASE_URL + 'art/land.webp';
+    const fallback = () => {
+      scene.current?.dispose();
+      scene.current = undefined;
+      surface.parentElement!.style.transform = '';
+      setReady(false);
+    };
+    surface.addEventListener('webglcontextlost', fallback);
+    void Promise.all([import('./tableScene'), image.decode()]).then(([{ tableScene }]) => {
+      if (stopped) return;
+      scene.current = tableScene(surface, image, latest.current);
+      setReady(true);
+    }).catch(() => { /* SVG routes and touch targets work without a GPU. */ });
+    return () => {
+      stopped = true;
+      surface.removeEventListener('webglcontextlost', fallback);
+      scene.current?.dispose();
+    };
+  }, []);
   const target = state.selectedPath?.at(-1);
   const selected = new Set(pathEdges(state.selectedPath ?? []).map(edge => edge.id));
   const viewport = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = viewport.current;
-    if (!el) return;
+    if (!el || moving) return;
     const center = () => {
       el.scrollLeft = cityById(target ?? player.cityId).x / 1000 * el.scrollWidth - el.clientWidth / 2;
     };
     center();
     window.addEventListener('resize', center);
     return () => window.removeEventListener('resize', center);
-  }, [player.id, player.cityId, target]);
+  }, [player.id, player.cityId, target, moving]);
 
   return (
     <div ref={viewport} className="viewport" role="region" aria-label="山河地图">
       <div className="map-board">
-        <Landscape />
-        <svg className="routes" viewBox="0 0 1000 660" fill="none" aria-hidden="true">
-          {tracks.map(edge => (
-            <g key={edge.id} className={selected.has(edge.id) ? 'chosen' : undefined}>
-              <path d={edge.d} stroke="#704323" strokeWidth="11" opacity=".62" />
-              <path d={edge.d} stroke="#fff4d8" strokeWidth="9" />
-              <path d={edge.d} stroke={TICKETS[edge.color].hex} strokeWidth="6.5" />
-              <path d={edge.d} stroke="#fff9e7" strokeWidth="2" strokeDasharray="7 6" opacity=".87" />
+        <div className={ready ? 'world rendered' : 'world'}>
+          <svg className="sea" viewBox="0 0 1000 660" aria-hidden="true">
+            <defs>
+              <pattern id="waves" patternUnits="userSpaceOnUse" width="32" height="16">
+                <path d="M0 0Q8 8 16 0T32 0 M0 8Q8 16 16 8T32 8" stroke="#e7fff8" opacity=".14" fill="none" />
+              </pattern>
+              <clipPath id="land"><path d={outline} /></clipPath>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#waves)" />
+            <g fill="none" stroke="#fff9d2" opacity=".65">
+              <g transform="translate(70 68)">
+                <circle r="36" strokeWidth="2" /><circle r="32" /><circle r="19" />
+                {Array.from({ length: 16 }, (_,i) => <path key={i} d="M0 -26v-5" transform={'rotate(' + i*22.5 + ')'} />)}
+                <path d="M0 -43L7 -7 43 0 7 7 0 43 -7 7 -43 0 -7 -7Z" fill="#166576" />
+                <path d="M0 -43V0L-7 -7ZM43 0H0L7 -7ZM0 43V0L7 7ZM-43 0H0L-7 7Z" fill="#ffefb7" />
+              </g>
+              {[[359,93],[395,115],[920,333],[146,535],[382,586]].map(([x,y]) =>
+                <path key={x} transform={'translate(' + x + ' ' + y + ')'} strokeWidth="2.2" strokeLinecap="round"
+                  d="M0 0q8 -2 14 5q4 -9 14 -10 M-16 14q6 -1 10 3q3 -6 9 -7" />)}
             </g>
-          ))}
-        </svg>
-        {CITIES.map(city => {
-          const canSelect = state.reachableCityIds?.includes(city.id);
-          const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
-          const here = player.cityId === city.id;
-          const className = ['city', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
-            .filter(Boolean).join(' ');
-          return (
-            <button type="button" key={city.id} className={className}
-              style={{ left: city.x / 10 + '%', top: city.y / 6.6 + '%' }}
-              disabled={!canSelect} aria-label={city.name} aria-pressed={target === city.id}
-              onClick={() => onSelectCity?.(city.id)}>
-              <span className="plinth" />
-              <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>
-              <span className="place">{city.name}</span>
-              {points && <span className="coin">{points}</span>}
-            </button>
-          );
-        })}
-        {state.players.map(p => {
-          const city = cityById(p.cityId);
-          const group = state.players.filter(other => other.cityId === city.id);
-          const active = player.id === p.id;
-          const offset = (group.indexOf(p) - (group.length - 1) / 2) * 24;
-          return (
-            <span key={p.id} className={active ? 'pawn active' : 'pawn'}
-              style={{ left: (city.x + offset) / 10 + '%', top: Math.max(65, city.y - 40) / 6.6 + '%' }}>
-              <PieceIcon pieceId={p.pieceId} size="100%" />
-            </span>
-          );
-        })}
+            {[50,34,21].map(w => <path d={outline} key={w} transform="translate(0,9)" strokeLinejoin="round"
+              stroke="#abffe7" strokeWidth={w} opacity=".25" fill="#347f79" />)}
+            <path d={outline} transform="translate(0,14)" fill="#155769" stroke="#f4ffe4" strokeWidth="2" />
+            {!ready && <image clipPath="url(#land)" width="1000" height="660" href={import.meta.env.BASE_URL + 'art/land.webp'} />}
+          </svg>
+          <canvas ref={canvas} aria-hidden="true" />
+          <svg className="routes" viewBox="0 0 1000 660" fill="none" aria-hidden="true">
+            {tracks.map(edge => (
+              <g key={edge.id} className={selected.has(edge.id) ? 'chosen' : undefined}>
+                <path d={edge.d} stroke="#704323" strokeWidth="11" opacity=".62" />
+                <path d={edge.d} stroke="#fff4d8" strokeWidth="9" />
+                <path d={edge.d} stroke={TICKETS[edge.color].hex} strokeWidth="6.5" />
+                <path d={edge.d} stroke="#fff9e7" strokeWidth="2" strokeDasharray="7 6" opacity=".87" />
+              </g>
+            ))}
+          </svg>
+          {CITIES.map(city => {
+            const canSelect = state.reachableCityIds?.includes(city.id);
+            const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
+            const here = player.cityId === city.id;
+            const className = ['city', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
+              .filter(Boolean).join(' ');
+            return (
+              <button type="button" key={city.id} className={className}
+                style={{ left: city.x / 10 + '%', top: city.y / 6.6 + '%' }}
+                disabled={!canSelect} aria-label={city.name} aria-pressed={target === city.id}
+                onClick={() => onSelectCity?.(city.id)}>
+                <span className="plinth" />
+                <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>
+                <span className="place">{city.name}</span>
+                {points && <span className="coin">{points}</span>}
+              </button>
+            );
+          })}
+          {state.players.map(p => {
+            const city = cityById(p.cityId);
+            const group = state.players.filter(other => other.cityId === city.id);
+            const active = player.id === p.id;
+            const offset = (group.indexOf(p) - (group.length - 1) / 2) * 24;
+            return (
+              <span key={p.id} className={active ? 'pawn active' : 'pawn'}
+                style={{ left: (city.x + offset) / 10 + '%', top: Math.max(65, city.y - 40) / 6.6 + '%' }}>
+                <PieceIcon pieceId={p.pieceId} size="100%" />
+              </span>
+            );
+          })}
+        </div>
         <div className="legend"><b>分</b> 风物城</div>
       </div>
     </div>

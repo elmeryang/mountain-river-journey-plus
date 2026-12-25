@@ -193,6 +193,22 @@ function afterLanding(
   return advanceTurn(next);
 }
 
+// Keep the actual journey separate from a tentative route. Turn changes,
+// settlement and the Dunhuang return trip can all clear the selection.
+function landed(state: GameState, path: CityId[], rng: Rng): GameState {
+  const playerId = currentPlayer(state).id;
+  const end = path.at(-1)!;
+  const next = afterLanding(state, end, rng, true);
+  const last = next.players[playerId]!.cityId;
+  return {
+    ...next,
+    journey: {
+      serial: (state.journey?.serial ?? 0) + 1, playerId,
+      path: last === end ? path : [...path, last],
+    },
+  };
+}
+
 function applyMove(state: GameState, path: CityId[], rng: Rng): GameState {
   const player = currentPlayer(state);
   const paidHand = payPath(player, path);
@@ -225,7 +241,7 @@ function applyMove(state: GameState, path: CityId[], rng: Rng): GameState {
     next,
     `${player.name} 前往 ${cityById(destination).name}。`,
   );
-  return afterLanding(next, destination, rng, true);
+  return landed(next, path, rng);
 }
 
 function grantRolledTickets(state: GameState, rng: Rng): GameState {
@@ -253,7 +269,7 @@ export function reduceGame(
 ): GameState {
   switch (action.type) {
     case 'START_GAME':
-      return startGame(rng);
+      return startGame(rng, action.pieces);
     case 'RESTART':
       return createInitialState();
     case 'DISMISS_INFO':
@@ -417,7 +433,7 @@ export function reduceGame(
         notices,
         selectedPath: [player.cityId, action.cityId],
       };
-      return afterLanding(next, action.cityId, rng, true);
+      return landed(next, [player.cityId, action.cityId], rng);
     }
     case 'SKIP_FREE_MOVE': {
       if (state.phase !== 'guangzhouFreeMove') {

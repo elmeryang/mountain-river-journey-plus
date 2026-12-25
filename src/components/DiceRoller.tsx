@@ -34,9 +34,11 @@ export function DiceRoller({ dice, canRoll, onRoll }: Props) {
       resource?.dispose();
     };
   }, []);
+  const [left, right] = faces;
+  const rolled = faces !== waiting;
   useEffect(() => {
-    scene?.show(faces, faces !== waiting && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, [scene, faces]);
+    scene?.show([left, right], rolled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, [scene, left, right, rolled]);
 
   return (
     <section className="dice" aria-label="骰子">

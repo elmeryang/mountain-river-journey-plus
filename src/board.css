@@ -44,7 +44,7 @@
   container-type: inline-size;
   aspect-ratio: 1000 / 660;
   min-width: 630px;
-  background: #f6eac8 url('/art/atlas.webp') center / 100% 100%;
+  background: radial-gradient(ellipse at 50% 40%, #bcf6d6, #41b4b4 62%, #13728b 100%);
 }
 .map-board canvas, .routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 .map-board::after {
@@ -288,4 +288,54 @@ h3 small { font-size: 14px; font-weight: normal; letter-spacing: 0 }
   .private-cards .ticket span { font-size: 15px }
   .private-cards .ticket small { display: none }
   .app-shell .top-bar { flex-wrap: wrap }
+}
+
+.world, .sea { position: absolute; inset: 0; width: 100%; height: 100% }
+.world { overflow: hidden }
+.rendered .model, .rendered .plinth, .rendered .pawn, .rendered .routes g:not(.chosen) { display: none }
+.rendered .city.reachable::before, .rendered .city.selected::before {
+  content: '';
+  position: absolute;
+  inset: 21% 9%;
+  border-radius: 55%;
+  box-shadow: 0 0 0 2px #fffde6, 0 0 0 .33em #00a876, 0 0 .9em .42em #74ffcb;
+}
+.rendered .city.selected::before {
+  box-shadow: 0 0 0 .21em #fffde6, 0 0 0 .4em #e5461a, 0 0 1em .5em #ffd659;
+}
+.rendered .chosen { opacity: .84 }
+.rendered .chosen path:first-child { stroke-width: 14 }
+.layout .players { grid-template-columns: repeat(auto-fit, minmax(min(100% / 6 - 6px, 165px), 1fr)) }
+@media (max-width: 645px) {
+  .app-shell:has(.layout) { justify-content: start; padding-top: max(6px,env(safe-area-inset-top)) }
+  .app-shell .top-bar { margin-bottom: 7px }
+  .layout .players { grid-template-columns: repeat(auto-fit, minmax(30%, 1fr)) }
+  .layout .tray { padding: 12px; gap: 10px }
+  .layout .turn-area { grid-template-columns: 1fr 1.35fr; gap: 10px 4px }
+  .layout .current { gap: 3px; font-size: 13px }
+  .layout .current .piece { width: 39px; height: auto }
+  .layout .current strong { display: block; font-size: 16px }
+  .layout .current small { margin-left: 0; font-size: 13px }
+  .layout .current div div { margin: 0 }
+  .layout .dice { padding-right: 4px; gap: 4px; grid-template-columns: 56% 1fr; font-size: 14px }
+  .layout .dice .primary { font-size: 20px }
+  .layout .turn-area > p, .layout .route-controls { grid-column: span 2 }
+  .layout .route-controls p { font-size: 13px }
+  .layout .move-actions { margin-top: 7px }
+  .layout .hand-button { min-height: 44px }
+  .layout .map-board { min-width: clamp(564px, 76svh, 690px) }
+  .layout .board-frame { padding: 5px }
+  .app-shell [data-link] { position: relative }
+  [data-link="已连大屏"]::after, [data-link="连接中断"]::after {
+    content: '';
+    position: absolute;
+    right: 2px;
+    top: 1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #4bf5b4;
+    border: 1px solid #153f34;
+  }
+  [data-link="连接中断"]::after { background: #ff483e }
 }

@@ -10,7 +10,7 @@ it('sends only the public table, even while viewing cards or choosing a route', 
   const board = publicBoard(state);
   expect(isPublicBoardState(board)).toBe(true);
   expect(Object.keys(board).sort()).toEqual([
-    'currentPlayerIndex', 'players', 'scoringFaceUp', 'stage', 'turnSerial', 'winnerIds',
+    'currentPlayerIndex', 'dice', 'journey', 'players', 'scoringFaceUp', 'stage', 'tickets', 'turnSerial', 'winnerIds',
   ]);
   for (const player of board.players) {
     expect(Object.keys(player).sort()).toEqual(['cityId', 'id', 'pieceId']);
@@ -20,8 +20,13 @@ it('sends only the public table, even while viewing cards or choosing a route', 
   expect(isPublicBoardState({ ...board, scoringFaceUp: ['unknown'] })).toBe(false);
   expect(isPublicBoardState({ ...board, currentPlayerIndex: 6 })).toBe(false);
   const roll = reduceGame(state, { type: 'ROLL_DICE' }, () => 0);
-  expect(publicBoard(roll)).toEqual(board);
-  expect(publicBoard(reduceGame(roll, { type: 'SELECT_CITY', cityId: 'shenyang' }, () => 0))).toEqual(board);
+  const rolled = publicBoard(roll);
+  expect(isPublicBoardState(rolled)).toBe(true);
+  expect(rolled.dice).toEqual(roll.dice);
+  expect(rolled.tickets).toEqual(roll.players[0]?.hand);
+  expect(isPublicBoardState({ ...rolled, tickets: ['unknown'] })).toBe(false);
+  expect(isPublicBoardState({ ...rolled, dice: { ...rolled.dice, destinationId: 'xian' } })).toBe(false);
+  expect(publicBoard(reduceGame(roll, { type: 'SELECT_CITY', cityId: 'shenyang' }, () => 0))).toEqual(rolled);
 });
 
 it('keeps the scoring card on screen through a turn change until collected', () => {
@@ -33,6 +38,8 @@ it('keeps the scoring card on screen through a turn change until collected', () 
   state.scoringDeck = ['xian'];
   const landed = reduceGame({ ...state, phase: 'awaitMove', selectedPath: ['beijing', 'zhengzhou'] },
     { type: 'CONFIRM' }, rng);
+  expect(landed.journey).toEqual({ serial: 1, playerId: 0, path: ['beijing','zhengzhou'] });
+  expect(isPublicBoardState(publicBoard(landed))).toBe(true);
   expect(landed.currentPlayerIndex).toBe(1);
   expect(landed.scoringOverlay?.cityId).toBe('zhengzhou');
   expect(landed.scoringFaceUp).toContain('xian');

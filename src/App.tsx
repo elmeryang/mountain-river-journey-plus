@@ -20,7 +20,8 @@ import { sharedAudio } from './audio/AudioManager';
 import { cityById } from './data/cities';
 import { createInitialState, reduceGame } from './game/reducer';
 import { defaultRng } from './game/rng';
-import type { GameAction, GameState, Rng } from './game/types';
+import { useJourney, useSettled } from './components/useJourney';
+import type { GameAction, GameState, PieceId, Rng } from './game/types';
 
 const fallbackRng = defaultRng();
 
@@ -32,11 +33,15 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const [panel, setPanel] = useState<'guide' | 'log' | 'cards' | 'display' | null>(null);
   const closePanel = useCallback(() => setPanel(null), []);
   const projection = useProjection(useMemo(() => publicBoard(state), [state]));
-  const current = state.players[state.currentPlayerIndex];
-  const eventOpen = Boolean(state.scoringOverlay) ||
+  const moving = useJourney(state.journey);
+  const hud = useSettled(state, moving);
+  const current = hud.players[hud.currentPlayerIndex];
+  const [accepted, accept] = useState(0);
+  const passing = !moving && state.phase === 'awaitRoll' && accepted !== state.turnSerial && !state.scoringOverlay;
+  const eventOpen = moving || passing || Boolean(state.scoringOverlay) ||
     ['chooseGo', 'shanghaiBonus', 'guangzhouFreeMove', 'xianSteal'].includes(state.phase);
-  const playing = state.phase !== 'setup' && state.phase !== 'settlement';
-  const blocked = panel || state.scoringOverlay ||
+  const playing = state.phase !== 'setup' && (moving || state.phase !== 'settlement');
+  const blocked = eventOpen || panel || state.scoringOverlay ||
     (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
 
   const dispatch = useCallback((action: GameAction) => {
@@ -49,9 +54,10 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
     await sharedAudio.unlock();
   }, []);
 
-  const startGame = useCallback(async () => {
+  const startGame = useCallback(async (pieces?: PieceId[]) => {
+    accept(0);
     await unlockAudio();
-    dispatch({ type: 'START_GAME' });
+    dispatch({ type: 'START_GAME', pieces });
   }, [dispatch, unlockAudio]);
 
   useEffect(() => {
@@ -113,13 +119,13 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
     <div className={state.phase === 'setup' ? 'cover' : 'app-shell'}>
       <header className="top-bar" inert={eventOpen}>
         {state.phase !== 'setup' && <Title />}
-        {playing && <span className="turn">第 {state.turnSerial + 1} 回合</span>}
+        {playing && <span className="turn">第 {hud.turnSerial + 1} 回合</span>}
         <nav aria-label="游戏菜单">
-          <button className="tool" aria-label="大屏" onClick={() => setPanel('display')}>
+          <button className="tool" aria-label="大屏" data-link={projection.label} onClick={() => setPanel('display')}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 17H3V4h18v13h-5M7 21l5-6 5 6z" />
             </svg>
-            大屏
+            {projection.label}
           </button>
           {playing && (
             <button className="tool" aria-label="旅途记录" onClick={() => setPanel('log')}>
@@ -142,7 +148,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         </nav>
       </header>
 
-      {panel === 'display' && <Dialog title="大屏" close={closePanel}>{projection}</Dialog>}
+      {panel === 'display' && <Dialog title="大屏" close={closePanel}>{projection.panel}</Dialog>}
       {panel === 'cards' && current && <PrivateCards player={current} close={closePanel} />}
       {panel === 'guide' && (
         <Dialog title="玩法指南" close={() => setPanel(null)}>
@@ -160,16 +166,16 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
           <ul>{state.log.filter(line => !line.includes('掷骰获得')).reverse().map((line, i) => <li key={i}>{line}</li>)}</ul>
         </Dialog>
       )}
-      {state.phase === 'setup' && <SetupScreen onStart={() => void startGame()} />}
-      {state.phase === 'settlement' && (
+      {state.phase === 'setup' && <SetupScreen onStart={startGame} />}
+      {!moving && state.phase === 'settlement' && (
         <SettlementScreen state={state} onRestart={() => dispatch({ type: 'RESTART' })} />
       )}
       {playing && current && (
         <main className="layout" inert={eventOpen}>
           <div className="board-frame">
-            <MapBoard state={state} onSelectCity={cityId => dispatch({ type: 'SELECT_CITY', cityId })} />
+            <MapBoard state={state} moving={moving} onSelectCity={cityId => dispatch({ type: 'SELECT_CITY', cityId })} />
           </div>
-          <PlayerHud state={state} />
+          <PlayerHud state={hud} />
           <aside className="tray">
             <div className="turn-area">
               <section className="current" aria-label="当前旅人">
@@ -180,9 +186,11 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
                 </div>
               </section>
               {current.frozenThisTurn && <p>本回合冰冻，每段需两张同色票。</p>}
-              <DiceRoller dice={state.dice} canRoll={state.phase === 'awaitRoll'}
+              <DiceRoller dice={hud.dice} canRoll={!moving && state.phase === 'awaitRoll'}
                 onRoll={() => dispatch({ type: 'ROLL_DICE' })} />
-              <DPad state={state} dispatch={dispatch} />
+              {moving && state.journey
+                ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
+                : <DPad state={state} dispatch={dispatch} />}
             </div>
             <button className="hand-button" onClick={() => setPanel('cards')}>
               <svg viewBox="0 0 28 28" aria-hidden="true">
@@ -190,12 +198,22 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
               </svg>
               查看我的卡牌
             </button>
-            <PublicCards cities={state.scoringFaceUp} />
+            <PublicCards cities={hud.scoringFaceUp} />
           </aside>
         </main>
       )}
 
-      {!state.scoringOverlay && <EventModals
+      {passing && current && (
+        <div className="overlay handoff" role="dialog" aria-label="传递手机">
+          <div className="modal">
+            <PieceIcon pieceId={current.pieceId} size={108} />
+            <h2>请把手机交给{current.name}</h2>
+            <p>{pieceById(current.pieceId).name} · {cityById(current.cityId).name}</p>
+            <button className="primary" onClick={() => accept(state.turnSerial)}>接过手机</button>
+          </div>
+        </div>
+      )}
+      {!moving && !state.scoringOverlay && <EventModals
         state={state}
         onGoColor={(color) => dispatch({ type: 'CHOOSE_GO_COLOR', color })}
         onBonusColor={(color) => dispatch({ type: 'CHOOSE_BONUS_COLOR', color })}
@@ -205,7 +223,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
           dispatch({ type: 'STEAL', opponentId, mostExpensive })
         }
       />}
-      {state.scoringOverlay ? (
+      {!moving && state.scoringOverlay ? (
         <ScoringOverlay
           overlay={state.scoringOverlay}
           onClose={() => dispatch({ type: 'DISMISS_SCORING' })}

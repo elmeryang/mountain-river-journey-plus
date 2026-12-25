@@ -287,3 +287,27 @@ nav { margin-left: auto; gap: 10px }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
+
+.pick { width: 100%; display: block; padding: 0; border: 0; background: none; box-shadow: none; position: relative }
+.pick b {
+  position: absolute;
+  z-index: 1;
+  right: 7%;
+  top: 0;
+  font: bold clamp(17px,2vw,32px) Georgia,serif;
+  background: linear-gradient(#e25425,#a8200d);
+  width: 1.7em;
+  height: 1.7em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff3ca;
+  border: 2px solid #ffeab0;
+  box-shadow: 0 2px 3px #491f0a;
+}
+.pick[aria-pressed=true] .piece { filter: drop-shadow(0 0 7px #ffcd50) }
+.pick[aria-pressed=true] + figcaption { background: #a42b19 }
+.lineup figcaption { pointer-events: none }
+.handoff .piece { margin: auto auto 12px }
+.handoff .primary { width: 70% }
+.handoff { background: #0a2e2ce6 }

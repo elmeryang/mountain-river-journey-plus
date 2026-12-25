@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { PieceId } from '../game/types';
 import { PIECES } from '../data/pieces';
 import { PieceIcon } from './PieceIcon';
 
@@ -13,22 +15,28 @@ function Cloud() {
   );
 }
 
-export function SetupScreen({ onStart }: { onStart: () => void }) {
+export function SetupScreen({ onStart }: { onStart: (pieces?: PieceId[]) => void }) {
+  const [chosen, choose] = useState<PieceId[]>([]);
   return (
     <main className="setup-screen">
       <div className="cover-copy">
         <Title />
-        <p><Cloud />六人同游 · 北京出发<Cloud /></p>
+        <p><Cloud />{chosen.length === 0 ? '依次选角 · 默认六人' : chosen.length === 1 ? '请下一位旅人选角' : chosen.length + ' 人同游 · 北京出发'}<Cloud /></p>
       </div>
       <div className="lineup">
         {PIECES.map((piece) => (
           <figure key={piece.id}>
-            <PieceIcon pieceId={piece.id} size="100%" />
+            <button className="pick" aria-label={piece.name} aria-pressed={chosen.includes(piece.id)}
+              onClick={() => choose(chosen.includes(piece.id) ? chosen.filter(id => id !== piece.id) : [...chosen, piece.id])}>
+              {chosen.includes(piece.id) && <b>{chosen.indexOf(piece.id)+1}</b>}
+              <PieceIcon pieceId={piece.id} size="100%" />
+            </button>
             <figcaption>{piece.name}</figcaption>
           </figure>
         ))}
       </div>
-      <button type="button" className="primary start" onClick={onStart}>
+      <button type="button" className="primary start" disabled={chosen.length === 1}
+        onClick={() => onStart(chosen.length ? chosen : undefined)}>
         <span>开始旅程</span>
       </button>
     </main>
