@@ -1,14 +1,14 @@
 import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
-  SRGBColorSpace, Texture,
+  SRGBColorSpace,
 } from 'three';
 import { CITIES } from '../data/cities';
-import { coast } from '../data/coast';
+import { shore, shorePath } from './shore';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import type { CityId } from '../game/types';
 import { Towns, districts } from './districts';
-import { ground, makePlate } from './terrain';
+import { ground, makePlate, page } from './terrain';
 import { track } from './travel';
 
 const ivory = 0xfff5d4, white = 0xfffdf4, gold = 0xffae23, red = 0xc5381c, jade = 0x166354;
@@ -16,10 +16,10 @@ const dark = 0x56250f, blue = 0x244d63;
 
 export function cliffs() {
   const positions: number[] = [], colors: number[] = [];
-  for (const loop of coast) {
+  for (const loop of shore) {
     loop.forEach(([x,y], i) => {
       const a = ground(x, y), b = ground(...loop[(i+1) % loop.length]!);
-      const stack = [[1, 0xffde81], [-3, 0xa55523], [-12, 0xf7a945], [-15, 0x704326], [-21, 0x125358]];
+      const stack = [[.4, 0xe7c785], [-1, 0xb09968], [-2, 0x98855c], [-4, 0x598878], [-7, 0x377264]];
       stack.slice(0, -1).forEach(([top, hex], j) => {
         const bottom = stack[j+1]![0];
         const color = new Color(hex);
@@ -38,25 +38,47 @@ export function cliffs() {
   return new Mesh(geometry, new MeshStandardMaterial({ side: DoubleSide, vertexColors: true }));
 }
 
-export function continent(image: HTMLImageElement) {
-  const mask = document.createElement('canvas');
-  mask.width = 2500;
-  mask.height = 1650;
-  const ctx = mask.getContext('2d')!;
-  ctx.scale(2.5, 2.5);
-  ctx.fillStyle = 'white';
-  for (const loop of coast) {
-    ctx.beginPath();
-    loop.forEach(([x,y]) => ctx.lineTo(x, y));
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'white';
-    ctx.stroke();
+export function continent(image: HTMLImageElement, greenery: HTMLImageElement) {
+  const sheet = document.createElement('canvas');
+  const scale = 1.2;
+  sheet.width = page.width*scale;
+  sheet.height = page.height*scale;
+  const ctx = sheet.getContext('2d')!;
+  ctx.scale(scale,scale);
+  ctx.translate(-page.x,-page.y);
+  const waterline = new Path2D(shorePath);
+  ctx.clip(waterline);
+  // Mirror the margins of the scroll beyond the camera's usual range.
+  for (const x of [-1,0,1]) for (const y of [-1,0,1]) {
+    ctx.save();
+    ctx.translate(-137 + Math.max(0,2*x)*1260, -68 + Math.max(0,2*y)*840);
+    ctx.scale(x ? -1 : 1, y ? -1 : 1);
+    ctx.drawImage(image,0,0,1260,840);
+    ctx.globalAlpha = .19;
+    ctx.drawImage(greenery,0,0,1260,840);
+    ctx.restore();
   }
-  const texture = new Texture(image);
+  // Fine ink outlines, mineral washes and glints along the two great rivers.
+  const streams = [
+    'M311 306 Q358 322 367 303 T405 294 Q447 304 445 276 T491 258 C515 255 478 208 537 209 S595 218 582 272 S608 320 631 305 S641 285 668 287 S699 268 721 286',
+    'M264 343 C277 380 349 350 348 387 S369 453 383 417 Q390 397 408 416 T438 421 C482 388 485 406 509 391 S563 391 588 404 S605 381 637 393 S686 410 693 381 S743 378 762 389',
+    'M630 123 C684 178 770 93 803 120 S867 160 893 135 S948 152 980 144',
+  ];
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (const d of streams) {
+    for (const [w,color] of [[6.2,'#b79c647d'],[5,'#fff0c1'],[3.8,'#78b7ad'],[.7,'#c5e7d2']] as const) {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = color;
+      ctx.stroke(new Path2D(d));
+    }
+  }
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#edcf8a';
+  ctx.stroke(waterline);
+  const texture = new CanvasTexture(sheet);
   texture.colorSpace = SRGBColorSpace;
-  texture.needsUpdate = true;
-  const alphaMap = new CanvasTexture(mask);
+  texture.anisotropy = 4;
   const surface = makePlate();
   const points = surface.attributes.position!;
   for (let i = 0; i < points.count; i++) {
@@ -65,10 +87,10 @@ export function continent(image: HTMLImageElement) {
   }
   surface.computeVertexNormals();
   const land = new Group();
-  const top = new Mesh(surface, new MeshStandardMaterial({ map: texture, alphaMap, alphaTest: .45 }));
+  const top = new Mesh(surface, new MeshStandardMaterial({ map: texture, color:0xf2eee4, alphaTest: .45 }));
   top.receiveShadow = true;
   land.add(top, cliffs());
-  return { land, dispose() { texture.dispose(); alphaMap.dispose(); } };
+  return { land, dispose() { texture.dispose(); } };
 }
 
 function landmark(c: Towns, id: CityId) {
@@ -194,7 +216,7 @@ export function scenery() {
     for (let i = 1; i < count; i++) {
       const { x,y } = point(i/count);
       c.base = ground(x, y);
-      if (bridge) add('post', 0x864024, 0,-12,0,2.65,26);
+      if (bridge) add('post', 0x864024, 0,-3,0,2.65,8);
       add('post', dark, 0,1,0,6.6,3.5);
       add('post', ivory, 0,3,0,6.5,2);
       add('post', TICKETS[edge.color].hex, 0,4.4,0,5.2,1);
@@ -212,31 +234,9 @@ export function scenery() {
     landmark(c, city.id);
     c.heading = 0;
   }
-  // Small groups of pines, snow caps and junks break up the open parts of the board.
-  for (const [x,y] of [[112,280],[184,337],[243,384],[844,103],[791,123]]) {
-    for (let i = -1; i <= 1; i++) {
-      const h = i === 0 ? 32 : 20;
-      c.base = ground(x+i*20,y+i*5);
-      add('peak', i === 0 ? 0x3c8792 : 0x7caca2, 0,h*.44,0,h*.68,h);
-      add('peak', white, 0,h*.755,0,h*.28,h*.4);
-      for (const side of [-1,1]) {
-        add('peak', 0x477d86, side*h*.22,h*.34,6,h*.4,h*.76,h*.3,side*.16);
-        add('peak', ivory, side*h*.17,h*.61,6,h*.16,h*.26,h*.12,side*.16);
-      }
-    }
-  }
-  for (const [x,y] of [[372,380],[405,415],[431,446],[507,456],[571,349],[595,296],
-    [633,199],[534,244],[768,184],[895,152],[835,182],[739,252],[284,285],[221,350],[473,237],[510,376]]) {
-    for (let i = 0; i < 7; i++) {
-      c.base = ground(x+Math.sin(i*4)*i*3, y+Math.cos(i*4)*i*2);
-      add('post', dark, 0,4,0,1.4,9);
-      add('peak', i%2 ? 0x0a6854 : 0x509f49, 0,9,0,6,14);
-      add('peak', i%2 ? 0x41a052 : 0x9bbb45, 0,15,0,4,10);
-    }
-  }
   for (const [x,y] of [[895,436],[820,564],[725,607],[846,319]]) {
-    c.base = ground(x,y-15);
-    c.base.y = -23.8;
+    c.base = ground(x,y-4);
+    c.base.y = -5.8;
     c.heading = y > 440 ? -.24 : .32;
     add('ball', 0xb9f5eb, 0,0,0,23,1,6);
     add('ball', 0x85371e, 0,4,0,19,5,6);

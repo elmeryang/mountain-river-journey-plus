@@ -1,0 +1,68 @@
+.journey-intro {
+  position:fixed; inset:0; z-index:6; display:flex; overflow:auto; overscroll-behavior:contain;
+  background:radial-gradient(ellipse,#142c2454,#071e1de8); color:var(--ink); text-align:center;
+  font-size:clamp(16px,min(2.5vw,3.8svh),46px);
+  padding:max(16px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+}
+.journey-intro[role=region] {pointer-events:none}
+.journey-scroll {
+  width:min(100%,29em); margin:auto; padding:1.5em .9em 1.3em; position:relative;
+  background:linear-gradient(#fff3d5ee,#fff1cb7a 42%,#fff1cfe6 68%,#f8ddabf0),url('/art/atlas.webp') center / cover;
+  border-block:solid .24em #215648;
+  box-shadow:inset 0 0 0 .13em #a67231,inset 0 0 0 .27em #ffeab5,inset 0 0 0 .34em #be8c4f,0 .7em 2em #041b19c9;
+  animation:intro-unfold .48s ease-out both;
+}
+.journey-scroll::before,.journey-scroll::after {
+  content:''; position:absolute; top:-.84em; bottom:-.84em; left:-.4em; width:.82em; border-radius:.3em;
+  background:linear-gradient(90deg,#321706a1,#ffe2a293 34%,transparent 58%,#281005aa),linear-gradient(#76451b 2%,#f1b84d 2% 5%,#174f3e 5% 95%,#f1b84d 95% 98%,#76451b 98%);
+  box-shadow:.1em .12em .22em #2b17088c;
+}
+.journey-scroll::after {left:auto;right:-.4em}
+.intro-page {animation:arrive .34s both}
+.intro-page h2 {display:flex; align-items:center; justify-content:center; gap:.4em; font:800 1.57em/1.2 'Songti SC',STSong,serif}
+.intro-page h2 span {font-size:.67em; background:var(--seal);color:#ffefc5; padding:.17em .25em; border-radius:.2em; transform:rotate(-5deg); box-shadow:inset 0 0 0 1px #942c17,inset 0 0 0 2px #ffd7a8}
+.intro-page p {display:grid; align-content:center; min-height:5.1em; line-height:1.65; font-weight:700; text-wrap:balance}
+.intro-controls {display:flex; justify-content:space-between;align-items:center;max-width:20em;margin:.9em auto 0}
+.intro-controls button {width:6.4em; padding:.52em 0; min-height:44px}
+.intro-controls button:first-child {background:none;box-shadow:none;border:0;color:#704622}
+.intro-controls span {display:flex; gap:.6em}
+.intro-controls i {width:.44em; height:.44em; transform:rotate(45deg); background:#bc925a}
+.intro-controls .active {background:var(--seal); box-shadow:0 0 0 .09em #ffebbe,0 0 0 .15em var(--seal)}
+.intro-scene {display:flex;justify-content:center;align-items:center;position:relative;height:8.8em;perspective:40em}
+.intro-die {font-size:3.2em;position:relative;width:1em;height:1em;transform-style:preserve-3d;transform:rotateX(-22deg) rotateY(-26deg); animation:intro-throw 1.1s ease-out both}
+.intro-die i {position:absolute;inset:0;border-radius:.1em;display:grid;place-items:center;background:#fff2cc;box-shadow:inset 0 0 .05em #9b6631;backface-visibility:hidden}
+.intro-die b {display:grid; place-items:center;width:1.42em;aspect-ratio:1;border-radius:100%;box-shadow:0 0 0 .08em #cf953e;font:700 .48em/1 serif}
+.intro-arrow {width:3.6em; margin:0 1.4em;color:#94622a;animation:intro-pop .4s .7s both}
+.intro-ticket {position:relative;padding:.48em .9em; font-size:1.36em; color:#fff1d1; background:#cf371e; border:.13em solid #ffffe1; box-shadow:inset 0 0 0 .07em #f1aa60,0 .12em 0 #88400e,0 .3em .5em #47271477;transform:rotate(8deg);animation:intro-pop .6s 1s both}
+.intro-ticket::before,.intro-ticket::after {content:'';position:absolute;inset:0 auto 0 .5em;border-left:.06em dashed #ffe3a9}
+.intro-ticket::after {right:.5em;left:auto}
+.intro-piece {width:6.5em;height:6.5em; margin-right:4.6em;animation:intro-hop 1.4s ease-in-out both}
+.intro-steps {position:absolute;display:flex;gap:.32em;top:70%}
+.intro-steps i {width:1.06em;height:.66em;border-radius:50%;background:#b4271c;border:.1em solid #fff3bf;box-shadow:0 .14em #974624; animation:intro-light .58s both}
+.intro-postcard {padding:.48em;background:linear-gradient(#fff0c8af,#fff0c8e0),url('/art/atlas.webp') center/cover;position:relative;border-radius:.4em;border:.18em double #926025;box-shadow:0 .22em .3em #37200675;transform:rotate(7deg);font-weight:800;animation:intro-pop .48s both}
+.intro-postcard svg {display:block;height:3.85em;width:3.85em}
+.intro-postcard b {position:absolute;right:-.7em;top:-.5em;background:linear-gradient(#fffed3,#f3af32);color:#582009;border:.12em solid #9e5925;width:2em;line-height:1.8em;border-radius:50%;font-size:1.45em;animation:intro-pop .58s 1.28s both}
+.intro-sum {display:flex;align-items:center;gap:.45em;font-weight:bold;color:#974225;white-space:nowrap;font-size:.92em}
+.intro-sum b {padding:1em .65em;border:.18em double #c18a3d;border-radius:.5em;background:#fff4ce;color:#18382f;box-shadow:0 .24em .44em #56341455;animation:intro-pop .45s both}
+.intro-sum b:nth-child(2){background:#10483e;color:#ffe7a3;animation-delay:.5s}
+.intro-sum b:last-child{background:#ab311d;color:#fff0c3;font-size:1.25em;transform:rotate(6deg);animation-delay:1s}
+@keyframes intro-unfold {from {clip-path:inset(0 42%)} to {clip-path:inset(-16%)}}
+@keyframes intro-pop {from {opacity:0;scale:.4} 76% {scale:1.08} to {opacity:1;scale:1}}
+@keyframes intro-light {50% {background:#ffc33a;box-shadow:0 0 .7em #ed6a11}}
+@keyframes intro-hop {0% {translate:-10% 0} 24% {translate:17% -12%} 49% {translate:32% 0} 74% {translate:50% -12%} 100% {translate:67% 0}}
+@keyframes intro-throw {from {transform:translateY(-40%) rotateX(-380deg) rotateY(236deg)} 60% {transform:translateY(16%) rotateX(-12deg) rotateY(-8deg)} 80% {transform:translateY(-8%) rotateX(-29deg) rotateY(-32deg)}}
+@media (max-width:410px) {
+  .intro-page h2{font-size:1.32em}
+  .intro-scene{font-size:4.35vw}
+  .intro-page p{font-size:clamp(14px,4.15vw,16px)}
+  .intro-controls button{width:5.3em}
+}
+@media (max-height:475px) and (orientation:landscape) {
+  .journey-scroll{width:min(100%,42em);padding:.86em 1em}
+  .intro-page{display:grid;grid-template-columns:44% 56%;align-items:center}
+  .intro-page h2{font-size:1.35em;grid-column:1/-1}
+  .intro-scene{font-size:min(2vw,16px)}
+  .intro-page p{font-size:min(2.5vw,16px)}
+  .intro-controls{margin-top:.4em}
+}
+@media (prefers-reduced-motion: reduce) { .journey-intro * { animation:none } }

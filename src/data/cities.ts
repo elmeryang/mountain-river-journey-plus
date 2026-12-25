@@ -136,7 +136,6 @@ export const CITIES: CityDef[] = [
     elevation: 400,
     band: 'highland',
     landmark: 'terracotta',
-    event: 'xianSteal',
     facts: [
       { id: 'xian-food', category: '美食', text: '肉夹馍、羊肉泡馍和凉皮，构成了关中最扎实的三件套。' },
       { id: 'xian-land', category: '地貌', text: '关中平原开阔，秦岭在城南如一道青色屏障。' },

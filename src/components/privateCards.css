@@ -80,3 +80,7 @@
   .guide:has(.private-cards) .private-cards { grid-template-columns:.9fr 1.1fr; gap:18px }
   .private-cards .destination-card { width:min(90%,clamp(158px,64svh - 62px,282px)) }
 }
+
+.card-obverse strong { top:60%; font-size:14cqw }
+.card-obverse .card-caption { bottom:19%; font-size:7.2cqw; font-weight:700 }
+.personal-goal { position:absolute; inset:auto 0 11%; font-size:max(11px,5.9cqw); color:#1c5243 }

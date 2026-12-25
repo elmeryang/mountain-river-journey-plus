@@ -3,7 +3,9 @@ import { pieceById } from '../data/pieces';
 import type { PublicBoardState } from '../game/publicBoard';
 import { PieceIcon } from './PieceIcon';
 
-export function PlayerHud({ state }: { state: Pick<PublicBoardState, 'players' | 'currentPlayerIndex'> }) {
+type Roster = Pick<PublicBoardState, 'players' | 'currentPlayerIndex' | 'scores'>;
+
+export function PlayerHud({ state }: { state: Roster }) {
   return (
     <section className="players" aria-label="玩家状态">
       {state.players.map((player, index) => (
@@ -13,6 +15,7 @@ export function PlayerHud({ state }: { state: Pick<PublicBoardState, 'players' |
             <b>{pieceById(player.pieceId).name}</b>
             <small>{cityById(player.cityId).name}</small>
           </div>
+          <span className="score-medal">{state.scores[index]} 分</span>
         </div>
       ))}
     </section>

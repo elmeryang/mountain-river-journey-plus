@@ -6,11 +6,10 @@ import {
   resolveHarbin,
   resolveLhasa,
   shanghaiBonusTicket,
-  stealTicket,
 } from '../../src/game/events';
 import { selectLocalFact, emptyShownFacts } from '../../src/game/facts';
 import { collectScoringCardsAlongPath } from '../../src/game/scoring';
-import { destinationBonus, settleGame } from '../../src/game/settlement';
+import { WIN_SCORE, scorePlayer, hasWon, settleGame } from '../../src/game/settlement';
 import { CITY_IDS } from '../../src/data/cities';
 import type { PlayerState } from '../../src/game/types';
 
@@ -64,15 +63,6 @@ describe('movement events facts scoring settlement', () => {
     );
     expect(sand.cityId).toBe('lanzhou');
     expect(shanghaiBonusTicket(player(), 'green', notices).hand).toContain('green');
-    const stolen = stealTicket(
-      player({ id: 0, hand: ['red'] }),
-      player({ id: 1, name: '旅人二', hand: ['black', 'blue'] }),
-      true,
-      () => 0,
-      notices,
-    );
-    expect(stolen.thief.hand).toContain('black');
-    expect(stolen.victim.hand.length).toBeGreaterThan(0);
   });
 
   it('does not repeat city facts until exhausted', () => {
@@ -98,13 +88,16 @@ describe('movement events facts scoring settlement', () => {
     expect(result.overlays).toHaveLength(1);
   });
 
-  it('gives closer destinations a higher Beijing bonus', () => {
-    expect(destinationBonus('zhengzhou')).toBeGreaterThan(destinationBonus('lhasa'));
-    const settled = settleGame([
-      player({ id: 0, destinationId: 'zhengzhou', hand: ['black'] }),
-      player({ id: 1, destinationId: 'lhasa', hand: ['red'] }),
-    ]);
-    expect(settled.settlement).toHaveLength(2);
-    expect(settled.winnerIds.length).toBeGreaterThan(0);
+  it('requires arrival and the point target even if a rival has a higher score', () => {
+    const almost = player({cityId:'shanghai',scoringCards:['urumqi','lhasa','xian']});
+    expect(scorePlayer(almost).total).toBe(WIN_SCORE-1);
+    expect(hasWon(almost)).toBe(false);
+    const winner = {...almost, scoringCards:[...almost.scoringCards, 'nanjing' as const]};
+    const rival = player({id:1, scoringCards:['urumqi','lhasa','xian','dunhuang']});
+    expect(scorePlayer(winner).total).toBe(WIN_SCORE);
+    expect(scorePlayer(rival).total).toBeGreaterThan(WIN_SCORE);
+    expect(hasWon(rival)).toBe(false);
+    expect(settleGame([rival, winner]).winnerIds).toEqual([winner.id]);
+    expect(scorePlayer({...almost, hand:[]})).toEqual(scorePlayer(almost));
   });
 });

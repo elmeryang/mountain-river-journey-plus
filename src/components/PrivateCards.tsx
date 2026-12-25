@@ -3,8 +3,8 @@ import { cityById } from '../data/cities';
 import { pieceById } from '../data/pieces';
 import { scoringPoints } from '../game/scoring';
 import './privateCards.css';
-import { destinationBonus } from '../game/settlement';
-import type { CityId, PlayerState } from '../game/types';
+import { WIN_SCORE, pointsAtDestination } from '../game/settlement';
+import type { PlayerState } from '../game/types';
 import { Dialog } from './Guide';
 import { LandmarkIcon } from './landmarks/LandmarkIcon';
 import { TicketTray } from './TicketTray';
@@ -24,7 +24,10 @@ function GiltFrame() {
   </svg>;
 }
 
-function DestinationCard({cityId}: {cityId:CityId}) {
+function DestinationCard({player}: {player:PlayerState}) {
+  const cityId = player.destinationId;
+  const value = pointsAtDestination(player);
+  const remaining = WIN_SCORE - scoringPoints(player) - value;
   const [revealed, reveal] = useState(false);
   const description = useId();
   return <button type="button" className="destination-card" aria-pressed={revealed}
@@ -53,7 +56,9 @@ function DestinationCard({cityId}: {cityId:CityId}) {
           <span className="card-heading">秘密目的地</span>
           <LandmarkIcon cityId={cityId} size={116} />
           <strong>{cityById(cityId).name}</strong>
-          <span className="card-caption">近京补偿 ＋{destinationBonus(cityId)} 分</span>
+          <span className="card-caption">到站 ＋{value} 分</span>
+          <span className="personal-goal">{remaining > 0
+            ? '还需收集 ' + remaining + ' 分' : '分数已够，抵达即胜'}</span>
         </>}
       </span>
     </span>
@@ -77,7 +82,7 @@ export function PrivateCards({ player, close }: { player: PlayerState; close: ()
   return (
     <Dialog title={player.name + ' · ' + pieceById(player.pieceId).name} close={close}>
       <div className="private-cards">
-        <DestinationCard key={player.id} cityId={player.destinationId} />
+        <DestinationCard key={player.id} player={player} />
         <div className="travel-wallet">
         <TicketTray hand={player.hand} />
         <h3>我的风物卡 <small>{scoringPoints(player)} 分</small></h3>

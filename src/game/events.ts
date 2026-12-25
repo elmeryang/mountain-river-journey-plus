@@ -1,12 +1,10 @@
 import { cityById } from '../data/cities';
 import { TICKETS } from '../data/tickets';
 import { adjacentCities } from './movement';
-import { pickOne } from './rng';
 import {
   applyZeroHandSafetyNet,
-  discardCheapestAtRandom,
+  discardRandomTicket,
   drawRandomTicket,
-  mostExpensiveTickets,
 } from './tickets';
 import type {
   CityEventKind,
@@ -94,14 +92,14 @@ export function resolveChongqing(
   rng: Rng,
   notices: Notice[],
 ): PlayerState {
-  const result = discardCheapestAtRandom(player.hand, rng);
+  const result = discardRandomTicket(player.hand, rng);
   if (!result.discarded) {
     notices.push(makeNotice(`${player.name} 在重庆无票可丢。`));
     return player;
   }
   notices.push(
     makeNotice(
-      `${player.name} 在重庆随机丢弃一张最便宜的${TICKETS[result.discarded].label}票。`,
+      `${player.name} 在重庆随机丢弃一张${TICKETS[result.discarded].label}票。`,
     ),
   );
   return applySafetyNetToPlayer({ ...player, hand: result.hand }, rng, notices);
@@ -134,38 +132,6 @@ export function resolveDunhuang(
   return {
     ...grantTicket(player, drawn),
     cityId: player.previousCityId,
-  };
-}
-
-export function stealTicket(
-  thief: PlayerState,
-  victim: PlayerState,
-  mostExpensive: boolean,
-  rng: Rng,
-  notices: Notice[],
-): { thief: PlayerState; victim: PlayerState } {
-  if (victim.hand.length === 0) {
-    notices.push(makeNotice(`${victim.name} 没有可偷的车票。`));
-    return { thief, victim };
-  }
-  const pool = mostExpensive ? mostExpensiveTickets(victim.hand) : victim.hand;
-  const stolen = pickOne(rng, pool);
-  const nextVictimHand = [...victim.hand];
-  const index = nextVictimHand.indexOf(stolen);
-  nextVictimHand.splice(index, 1);
-  notices.push(
-    makeNotice(
-      `${thief.name} 从 ${victim.name} 手中偷走一张${TICKETS[stolen].label}票${mostExpensive ? '（最贵）' : ''}。`,
-    ),
-  );
-  const nextVictim = applySafetyNetToPlayer(
-    { ...victim, hand: nextVictimHand },
-    rng,
-    notices,
-  );
-  return {
-    thief: grantTicket(thief, stolen),
-    victim: nextVictim,
   };
 }
 

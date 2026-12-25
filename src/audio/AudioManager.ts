@@ -3,7 +3,6 @@ import {
   playEvent,
   playFootstep,
   playScore,
-  playSteal,
   scheduleBgmLoop,
   type AudioContextLike,
 } from './synth';
@@ -83,10 +82,6 @@ export class AudioManager {
 
   playScore(): void {
     this.withContext((ctx) => playScore(ctx, this.effectiveVolume()));
-  }
-
-  playSteal(): void {
-    this.withContext((ctx) => playSteal(ctx, this.effectiveVolume()));
   }
 
   startBgm(): void {

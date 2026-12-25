@@ -1,3 +1,4 @@
+import { scoringPoints } from './scoring';
 import { findEdge } from '../data/edges';
 import { CITY_IDS } from '../data/cities';
 import { PIECE_IDS } from '../data/pieces';
@@ -8,6 +9,8 @@ export interface PublicBoardState {
   stage: 'setup' | 'playing' | 'settlement';
   players: { id: number; pieceId: PieceId; cityId: CityId }[];
   currentPlayerIndex: number;
+  scores: number[];
+  introStep: number | null;
   scoringFaceUp: CityId[];
   turnSerial: number;
   winnerIds: number[];
@@ -21,9 +24,14 @@ export interface PublicBoardState {
 
 // Mirror the pointer and the route deliberately selected on the handset.
 // Never serialize a PlayerState, a destination card or a settlement breakdown.
-export function publicBoard(state: GameState, overview = false): PublicBoardState {
+export function publicBoard(state: GameState, overview = false, introStep: number | null = null): PublicBoardState {
   return {
     overview,
+    introStep,
+    // While playing, even the value of a private destination stays on the handset.
+    scores: state.players.map(p => state.phase === 'settlement'
+      ? state.settlement?.find(row => row.playerId === p.id)?.total ?? scoringPoints(p)
+      : scoringPoints(p)),
     aim: state.phase === 'awaitMove' ? [...state.reachableCityIds] : [],
     preview: state.phase === 'awaitMove' && state.selectedPath ? [...state.selectedPath] : [],
     stage: state.phase === 'setup' || state.phase === 'settlement' ? state.phase : 'playing',
@@ -49,7 +57,9 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
   const cities = (ids: CityId[]) => Array.isArray(ids) && ids.every(id => CITY_IDS.includes(id));
   const dice = b.dice;
   const move = b.journey;
-  return Object.keys(b).length === 12 && typeof b.overview === 'boolean' &&
+  return Object.keys(b).length === 14 && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
+    Array.isArray(b.scores) && b.scores.length === count &&
+    b.scores.every(n => Number.isSafeInteger(n) && n >= 0) && typeof b.overview === 'boolean' &&
     cities(b.aim) && b.aim.length <= CITY_IDS.length &&
     cities(b.preview) && b.preview.length <= CITY_IDS.length &&
     (!b.preview.length || (b.preview.length > 1 && b.aim.includes(b.preview.at(-1)!) &&

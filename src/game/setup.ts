@@ -98,12 +98,16 @@ export function createInitialState(): GameState {
   };
 }
 
+// Deal each secret card only once. A new season of public cards may
+// repeat collected cities but never the cards still face up or held in secret.
+export function dealScoringDeck(rng: Rng, players: PlayerState[], faceUp: CityId[] = []) {
+  const held = new Set([...players.map(p => p.destinationId), ...faceUp]);
+  return shuffle(rng, SCORING_CARDS.map(card => card.cityId).filter(id => !held.has(id)));
+}
+
 export function startGame(rng: Rng, pieces?: PieceId[]): GameState {
   const players = createPlayers(rng, pieces);
-  const scoringOrder = shuffle(
-    rng,
-    SCORING_CARDS.map((card) => card.cityId),
-  );
+  const scoringOrder = dealScoringDeck(rng, players);
   return {
     ...createInitialState(),
     phase: 'awaitRoll',

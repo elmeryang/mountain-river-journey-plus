@@ -4,7 +4,7 @@ import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { scoringCard } from '../data/scoringCards';
 import { pathEdges } from '../game/graph';
-import { coast } from '../data/coast';
+import { shorePath as outline } from './shore';
 import { track, type Table } from './travel';
 import type { View } from './camera';
 import type { tableScene } from './tableScene';
@@ -13,7 +13,6 @@ import { LandmarkIcon } from './landmarks/LandmarkIcon';
 import { PieceIcon } from './PieceIcon';
 
 const tracks = EDGES.map(edge => ({ ...edge, d: track(edge.from, edge.to).d }));
-const outline = coast.map(loop => 'M' + loop.join('L') + 'Z').join(' ');
 
 interface Props {
   state: Table & Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
@@ -39,7 +38,11 @@ export function MapBoard({ state, moving, overview = false, onSelectCity, aim = 
     let stopped = false;
     const surface = canvas.current!;
     const image = new Image();
-    image.src = import.meta.env.BASE_URL + 'art/land.webp';
+    const figures = new Image();
+    const greenery = new Image();
+    greenery.src = import.meta.env.BASE_URL + 'art/land.webp';
+    image.src = import.meta.env.BASE_URL + 'art/atlas.webp';
+    figures.src = import.meta.env.BASE_URL + 'art/travelers.webp';
     const fallback = () => {
       scene.current?.dispose();
       scene.current = undefined;
@@ -47,9 +50,9 @@ export function MapBoard({ state, moving, overview = false, onSelectCity, aim = 
       setReady(false);
     };
     surface.addEventListener('webglcontextlost', fallback);
-    void Promise.all([import('./tableScene'), image.decode()]).then(([{ tableScene }]) => {
+    void Promise.all([import('./tableScene'), image.decode(), greenery.decode(), figures.decode()]).then(([{ tableScene }]) => {
       if (stopped) return;
-      scene.current = tableScene(surface, image, latest.current);
+      scene.current = tableScene(surface, image, greenery, figures, latest.current);
       setReady(true);
     }).catch(() => { /* SVG routes and touch targets work without a GPU. */ });
     return () => {
@@ -99,7 +102,7 @@ export function MapBoard({ state, moving, overview = false, onSelectCity, aim = 
             {[50,34,21].map(w => <path d={outline} key={w} transform="translate(0,9)" strokeLinejoin="round"
               stroke="#abffe7" strokeWidth={w} opacity=".25" fill="#347f79" />)}
             <path d={outline} transform="translate(0,14)" fill="#155769" stroke="#f4ffe4" strokeWidth="2" />
-            {!ready && <image clipPath="url(#land)" width="1000" height="660" href={import.meta.env.BASE_URL + 'art/land.webp'} />}
+            {!ready && <image clipPath="url(#land)" width="1000" height="660" href={import.meta.env.BASE_URL + 'art/atlas.webp'} />}
           </svg>
           <canvas ref={canvas} aria-hidden="true" />
           <svg className="routes" viewBox="0 0 1000 660" fill="none" aria-hidden="true">

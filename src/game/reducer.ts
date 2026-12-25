@@ -17,14 +17,13 @@ import {
   resolveHarbin,
   resolveLhasa,
   shanghaiBonusTicket,
-  stealTicket,
 } from './events';
 import { selectLocalFact } from './facts';
 import { pathToCity, reachableCityIds } from './movement';
 import { payPath } from './movement';
 import { collectScoringCardsAlongPath } from './scoring';
-import { arrivedAtOwnDestination, settleGame } from './settlement';
-import { createInitialState, startGame } from './setup';
+import { hasWon, settleGame } from './settlement';
+import { createInitialState, dealScoringDeck, startGame } from './setup';
 
 export { createInitialState, startGame };
 import { applySafetyNetToPlayer } from './events';
@@ -141,7 +140,7 @@ function afterLanding(
 ): GameState {
   let next = state;
   let player = currentPlayer(next);
-  if (arrivedAtOwnDestination(player)) {
+  if (hasWon(player)) {
     next = showFact(next, landedCity, rng);
     return beginSettlement(next);
   }
@@ -167,7 +166,7 @@ function afterLanding(
     const notices = [...next.notices];
     player = resolveDunhuang(player, rng, notices);
     next = { ...replacePlayer(next, player), notices };
-    if (arrivedAtOwnDestination(player)) {
+    if (hasWon(player)) {
       next = showFact(next, landedCity, rng);
       return beginSettlement(next);
     }
@@ -182,9 +181,6 @@ function afterLanding(
       reachableCityIds: guangzhouNeighbors(player.cityId),
       selectedPath: null,
     };
-  } else if (event === 'xianSteal') {
-    next = showFact(next, landedCity, rng);
-    return { ...next, phase: 'xianSteal' };
   }
 
   if (fromMove) {
@@ -198,6 +194,13 @@ function afterLanding(
 function landed(state: GameState, path: CityId[], rng: Rng): GameState {
   const playerId = currentPlayer(state).id;
   const end = path.at(-1)!;
+  // Keep three distinct goals on the table even in a long six-player game.
+  if (state.scoringFaceUp.length < 3 && !state.scoringDeck.length) {
+    const deck = dealScoringDeck(rng, state.players, state.scoringFaceUp);
+    const needed = 3 - state.scoringFaceUp.length;
+    state = { ...state, scoringFaceUp: [...state.scoringFaceUp, ...deck.slice(0,needed)],
+      scoringDeck: deck.slice(needed) };
+  }
   const next = afterLanding(state, end, rng, true);
   const last = next.players[playerId]!.cityId;
   return {
@@ -441,34 +444,6 @@ export function reduceGame(
       }
       return advanceTurn(state);
     }
-    case 'STEAL': {
-      if (state.phase !== 'xianSteal') {
-        return state;
-      }
-      const thief = currentPlayer(state);
-      const victim = state.players.find((player) => player.id === action.opponentId);
-      if (!victim || victim.id === thief.id) {
-        return state;
-      }
-      const notices = [...state.notices];
-      const result = stealTicket(
-        thief,
-        victim,
-        action.mostExpensive,
-        rng,
-        notices,
-      );
-      const players = state.players.map((player) => {
-        if (player.id === result.thief.id) {
-          return result.thief;
-        }
-        if (player.id === result.victim.id) {
-          return result.victim;
-        }
-        return player;
-      });
-      return advanceTurn({ ...state, players, notices });
-    }
     default:
       return state;
   }
@@ -505,17 +480,6 @@ export function simulateMatch(
       state = reduceGame(state, { type: 'CHOOSE_GO_COLOR', color: 'red' }, rng);
     } else if (state.phase === 'shanghaiBonus') {
       state = reduceGame(state, { type: 'CHOOSE_BONUS_COLOR', color: 'yellow' }, rng);
-    } else if (state.phase === 'xianSteal') {
-      const thief = currentPlayer(state);
-      const victim = state.players.find((player) => player.id !== thief.id);
-      if (!victim) {
-        break;
-      }
-      state = reduceGame(
-        state,
-        { type: 'STEAL', opponentId: victim.id, mostExpensive: true },
-        rng,
-      );
     } else if (state.phase === 'guangzhouFreeMove' || state.phase === 'awaitMove') {
       if (state.selectedPath && state.selectedPath.length > 1) {
         state = reduceGame(state, { type: 'CONFIRM' }, rng);

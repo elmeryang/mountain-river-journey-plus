@@ -7,7 +7,9 @@ import { follow, interpolate, overview, positionCamera, type Shot, type View } f
 import { CITIES, cityById } from '../data/cities';
 import { ground } from './terrain';
 import { continent, scenery } from './scenery';
-import { Carving, release, traveler } from './models';
+import { Carving, release } from './models';
+import { traveler, sculptures, type Sculptures } from './figurines';
+import { ridges } from './ridges';
 import { duration, frame, track, type Table } from './travel';
 
 function seaTile() {
@@ -15,9 +17,9 @@ function seaTile() {
   canvas.width = canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
   const fade = ctx.createLinearGradient(0,0,0,512);
-  fade.addColorStop(0,'#42adb4');
-  fade.addColorStop(.5,'#49b7ba');
-  fade.addColorStop(1,'#42adb4');
+  fade.addColorStop(0,'#70b8b1');
+  fade.addColorStop(.5,'#7cbeb0');
+  fade.addColorStop(1,'#70b8b1');
   ctx.fillStyle = fade;
   ctx.fillRect(0,0,512,512);
   ctx.strokeStyle = '#beffed48';
@@ -61,13 +63,13 @@ export function trail(path: CityId[]) {
   return rings;
 }
 
-export function cast(table: Table) {
+export function cast(table: Table, sheet: Sculptures) {
   const root = new Group();
-  const pieces = table.players.map(player => traveler(player.pieceId));
+  const pieces = table.players.map(player => traveler(player.pieceId, sheet));
   const ring = new Carving();
-  ring.add('post', 0x9d2116, 0, 0,0,26,3);
-  ring.add('post', 0xffca24, 0, 1.7,0,25,1.6);
-  ring.add('post', 0xfff6b3, 0, 2.6,0,22,1);
+  ring.add('post', 0x9d2116, 0, 0,0,17.5,2);
+  ring.add('post', 0xffca24, 0, 1,0,17,1.5);
+  ring.add('post', 0xfff6b3, 0, 1.7,0,15.8,.7);
   const spotlight = ring.build();
   root.add(spotlight, ...pieces.map(p => p.root));
   function place(state: Table, step?: ReturnType<typeof frame>, zoom = 0, idle = 0) {
@@ -81,8 +83,8 @@ export function cast(table: Table) {
       // Keep each companion on its side of the active traveler while zooming.
       const slot = group.indexOf(player);
       const row = Math.floor(slot/2);
-      const offset = sharing ? (slot%2 ? 1 : -1) * (48 + zoom + row*(33 + 6*zoom))
-        : (slot - (group.length-1)/2) * 34;
+      const offset = sharing ? (slot%2 ? 1 : -1) * (35 + zoom + row*(26 + 3*zoom))
+        : (slot - (group.length-1)/2) * 26;
       const back = sharing ? 17 - 10*zoom + (row ? 16 : 0) : 0;
       const motion = hero ? step : undefined;
       const x = motion?.x ?? city.x + (hero ? 0 : offset);
@@ -93,20 +95,24 @@ export function cast(table: Table) {
       // Higher overview shots lift the pieces so the roofs never occlude them.
       piece.root.position.y += (hero ? 48 : 45)*(1-zoom) + (hero ? 5.6 : 4)*zoom;
       piece.root.position.z += (37 + zoom*(hero ? 6 : 2)) * (1 - (motion?.onTrack ?? 0));
-      piece.root.scale.setScalar(hero ? 1.52 : group.length > 1 ? .92 : 1.11);
-      piece.root.rotation.y = hero ? 0 : offset * -.002;
+      piece.root.scale.setScalar(hero ? 1.11 : group.length > 1 ? .75 : .86);
+      piece.root.rotation.y = hero ? 0 : offset * -.001;
       piece.pose(motion?.stride ?? 0, motion?.lift ?? 0, motion?.turn ?? 0, hero ? idle : 0);
-      if (hero) spotlight.position.copy(piece.root.position);
+      if (hero) {
+        spotlight.position.copy(piece.root.position);
+        spotlight.position.y -= (motion?.lift ?? 0)*.75;
+        piece.root.position.y += 1.95;
+      }
     });
   }
   return { root, place };
 }
 
-export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, initial: View) {
+export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, greenery: HTMLImageElement, pieces: HTMLImageElement, initial: View) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   const camera = new PerspectiveCamera();
   const scene = new Scene();
-  const mist = new Fog(0xfff1c5, 400, 1200);
+  const mist = new Fog(0xfff2d1, 400, 1200);
   scene.fog = mist;
   const sun = new DirectionalLight(0xffefd3, 2.5);
   sun.position.set(-460, 1040, 310);
@@ -118,15 +124,16 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, i
   sun.shadow.bias = -.00016;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
-  const terrain = continent(image);
-  const figures = cast(initial);
-  scene.add(new HemisphereLight(0xfffaff, 0xffdba4, 1.62), sun, terrain.land, scenery(), figures.root);
+  const terrain = continent(image, greenery);
+  const sheet = sculptures(pieces);
+  const figures = cast(initial, sheet);
+  scene.add(new HemisphereLight(0xfffaff, 0xffdba4, 1.62), sun, terrain.land, ridges(), scenery(), figures.root);
 
   const waves = seaTile();
   const water = new Mesh(new PlaneGeometry(4800, 4800), new MeshStandardMaterial({
     map: waves, roughness: .73 }));
   water.rotation.x = -Math.PI/2;
-  water.position.y = -24;
+  water.position.y = -6;
   water.receiveShadow = true;
   scene.add(water);
   const world = canvas.parentElement!;
@@ -169,7 +176,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, i
       const p = project(city.x,city.y);
       if (here && !step && near) {
         const foot = ground(city.x,city.y);
-        foot.z += 61*near;
+        foot.z += 58*near;
         foot.project(camera);
         p.x = (1+foot.x)*width/2;
         p.y = (1-foot.y)*height/2;
@@ -259,6 +266,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, i
     waves.dispose();
     cancelAnimationFrame(animation);
     sun.shadow.dispose();
+    sheet.map.dispose();
     terrain.dispose();
     release(scene);
     renderer.dispose();

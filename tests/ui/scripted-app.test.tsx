@@ -12,9 +12,10 @@ describe('scripted app turn', () => {
     ]);
     render(<App rng={rng} />);
     await user.click(screen.getByRole('button', { name: '开始旅程' }));
+    await user.click(screen.getByRole('button', { name: '跳过讲解' }));
     await user.click(screen.getAllByRole('button', { name: '掷骰' })[0]!);
     if (screen.queryByRole('dialog', { name: '选择GO颜色' })) {
-      await user.click(screen.getByRole('button', { name: '绿票 2分' }));
+      await user.click(screen.getByRole('button', { name: '绿票' }));
     }
     const stay = screen.queryByRole('button', { name: '留票停留' });
     if (stay) {

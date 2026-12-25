@@ -1,9 +1,11 @@
-import { Box3, Matrix4 } from 'three';
+import { Box3, Matrix4, Texture } from 'three';
 import type { Journey } from '../../src/game/types';
 import { EDGES } from '../../src/data/edges';
 import { cityById } from '../../src/data/cities';
 import { release } from '../../src/components/models';
 import { cliffs, scenery } from '../../src/components/scenery';
+import { ridges } from '../../src/components/ridges';
+import { shore } from '../../src/components/shore';
 import { cast, trail } from '../../src/components/tableScene';
 import { duration, frame, track } from '../../src/components/travel';
 import { ground, pitch, tilt } from '../../src/components/terrain';
@@ -11,6 +13,14 @@ import { isPublicBoardState, publicBoard } from '../../src/game/publicBoard';
 import { reduceGame, startGame } from '../../src/game/reducer';
 import { mulberry32 } from '../../src/game/rng';
 import { readInvite } from '../../src/components/useLink';
+
+const sheet = { map:new Texture(), mask:new Uint8ClampedArray(384*256*4).fill(255) };
+
+it('extends inland behind the Great Wall while retaining the coast and the river mouth', () => {
+  expect(shore[0]).toContainEqual([831,242]);
+  expect(shore[0]).toContainEqual([750,391]);
+  expect(shore[0].some(([x,y]) => x < 0 && y < 0)).toBe(true);
+});
 
 it('keeps station touch targets aligned with the 3D track in both directions', () => {
   for (const { from, to } of EDGES) {
@@ -40,7 +50,7 @@ it('places the route in the scene on top of each ticket step, in either directio
 
 it('constructs and animates the six figures on the relief, including shared stations', () => {
   const initial = startGame(mulberry32(5));
-  const figures = cast(initial);
+  const figures = cast(initial, sheet);
   figures.place(initial);
   expect(figures.root.children).toHaveLength(7);
   const move = { serial: 1, playerId: 0, path: ['beijing','zhengzhou','wuhan'] } as const;
@@ -51,8 +61,16 @@ it('constructs and animates the six figures on the relief, including shared stat
   expect(frame(journey,duration(journey)/2).x).toBe(cityById('zhengzhou').x);
   expect(frame(journey,duration(journey)).zoom).toBe(1);
   figures.place({ ...initial, journey, currentPlayerIndex: 1 }, step);
+  const body = new Box3().setFromObject(figures.root.children[1]!);
+  expect(body.max.y-body.min.y).toBeLessThan(67);
+  expect(body.max.z-body.min.z).toBeGreaterThan(15);
   const terrain = scenery();
   const cliff = cliffs();
+  const peaks = ridges();
+  const mountains = new Box3().setFromObject(peaks);
+  expect(mountains.min.x).toBeLessThan(-500);
+  expect(mountains.max.y).toBeGreaterThan(65);
+  release(peaks);
   const extent = new Box3().setFromObject(terrain);
   expect(extent.max.x - extent.min.x).toBeGreaterThan(600);
   expect(cliff.geometry.attributes.position!.count).toBeGreaterThan(1000);
@@ -61,7 +79,7 @@ it('constructs and animates the six figures on the relief, including shared stat
 
 it('keeps companions on the same side and walks over the middle of a long route', () => {
   const initial = startGame(mulberry32(20), ['panda','lion']);
-  const figures = cast(initial);
+  const figures = cast(initial, sheet);
   for (const zoom of [0, .44, .46, 1]) {
     figures.place(initial, undefined, zoom);
     expect(figures.root.children[2]!.position.x).toBeLessThan(figures.root.children[1]!.position.x);

@@ -1,13 +1,11 @@
 import { applyGoChoice, pendingGoIndex, rollTwoDice, ticketsFromDice } from '../../src/game/dice';
 import { createScriptedRng, mulberry32, pickOne, shuffle } from '../../src/game/rng';
 import {
-  cheapestTickets,
   dealInitialHand,
-  discardCheapestAtRandom,
-  mostExpensiveTickets,
+  discardRandomTicket,
   applyZeroHandSafetyNet,
 } from '../../src/game/tickets';
-import { handScore } from '../../src/data/tickets';
+
 
 describe('dice and tickets', () => {
   it('rolls two dice and resolves GO choices', () => {
@@ -20,17 +18,16 @@ describe('dice and tickets', () => {
     expect(ticketsFromDice(chosen)[1]).toBe('purple');
   });
 
-  it('scores hands with documented values', () => {
-    expect(handScore(['red', 'blue', 'black'])).toBe(8);
-    expect(cheapestTickets(['yellow', 'red', 'red'])).toEqual(['red', 'red']);
-    expect(mostExpensiveTickets(['green', 'black', 'purple'])).toEqual(['black']);
+  it('discards the chosen ticket without a color preference', () => {
+    expect(discardRandomTicket(['red','black'], () => .99).discarded).toBe('black');
+    expect(discardRandomTicket([], () => .1).discarded).toBeNull();
   });
 
-  it('deals, discards cheapest, and applies zero-hand safety net', () => {
+  it('deals, discards a ticket, and applies zero-hand safety net', () => {
     const rng = mulberry32(7);
     const hand = dealInitialHand(rng, 3);
     expect(hand).toHaveLength(3);
-    const discarded = discardCheapestAtRandom(['red', 'black'], () => 0);
+    const discarded = discardRandomTicket(['red', 'black'], () => 0);
     expect(discarded.discarded).toBe('red');
     const rescued = applyZeroHandSafetyNet(
       {

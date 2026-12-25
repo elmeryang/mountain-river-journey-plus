@@ -79,11 +79,6 @@ export function playScore(ctx: AudioContextLike, volume: number): void {
   playTone(ctx, pentatonicNote(7), 0.24, volume * 0.3, 'triangle', ctx.currentTime + 0.1);
 }
 
-export function playSteal(ctx: AudioContextLike, volume: number): void {
-  playTone(ctx, 330, 0.12, volume * 0.3, 'sawtooth');
-  playTone(ctx, 247, 0.16, volume * 0.25, 'sawtooth', ctx.currentTime + 0.08);
-}
-
 export function scheduleBgmLoop(
   ctx: AudioContextLike,
   volume: number,

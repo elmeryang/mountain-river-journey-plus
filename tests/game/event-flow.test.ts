@@ -13,7 +13,7 @@ function withPlayer(state: GameState, patch: Partial<PlayerState>): GameState {
 describe('fixed city events through the reducer', () => {
   const rng = mulberry32(5);
 
-  it('resolves Shanghai bonus, Guangzhou free move, and Xi\'an steal', () => {
+  it('resolves Shanghai bonus and a winning Guangzhou free move', () => {
     let state = startGame(rng);
     state = withPlayer(state, {
       cityId: 'shanghai',
@@ -28,6 +28,7 @@ describe('fixed city events through the reducer', () => {
     state = withPlayer(startGame(rng), {
       cityId: 'guangzhou',
       previousCityId: 'changsha',
+      scoringCards:['urumqi','lhasa'],
       destinationId: 'haikou',
     });
     state = {
@@ -38,21 +39,7 @@ describe('fixed city events through the reducer', () => {
     state = reduceGame(state, { type: 'FREE_MOVE', cityId: 'haikou' }, rng);
     expect(state.phase).toBe('settlement');
 
-    state = withPlayer(startGame(rng), {
-      cityId: 'xian',
-      destinationId: 'haikou',
-      hand: ['red'],
-    });
-    state = { ...state, phase: 'xianSteal' };
-    const victimHand = state.players[1]?.hand.length ?? 0;
-    state = reduceGame(
-      state,
-      { type: 'STEAL', opponentId: 1, mostExpensive: true },
-      rng,
-    );
-    expect(state.players[0]?.hand.length).toBeGreaterThan(1);
-    expect(state.players[1]?.hand.length).toBeGreaterThan(0);
-    expect(victimHand).toBeGreaterThan(0);
+    expect(state.winnerIds).toEqual([0]);
   });
 
   it('applies zero-hand safety net after paying for a move', () => {
@@ -65,9 +52,9 @@ describe('fixed city events through the reducer', () => {
     state = reduceGame(state, { type: 'SELECT_CITY', cityId: 'xian' }, rng);
     state = reduceGame(state, { type: 'CONFIRM' }, rng);
     expect(state.players[0]?.hand.length).toBeGreaterThan(0);
-    expect(state.players[0]?.cityId === 'xian' || state.phase === 'xianSteal').toBe(
-      true,
-    );
+    expect(state.players[0]?.cityId).toBe('xian');
+    expect(state.phase).toBe('awaitRoll');
+    expect(state.currentPlayerIndex).toBe(1);
   });
 
   it('restarts from settlement', () => {

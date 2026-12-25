@@ -9,7 +9,6 @@ interface Props {
   onBonusColor: (color: TicketColor) => void;
   onFreeMove: (cityId: GameState['reachableCityIds'][number]) => void;
   onSkipFreeMove: () => void;
-  onSteal: (opponentId: number, mostExpensive: boolean) => void;
 }
 
 export function EventModals({
@@ -18,7 +17,6 @@ export function EventModals({
   onBonusColor,
   onFreeMove,
   onSkipFreeMove,
-  onSteal,
 }: Props) {
   if (state.phase === 'chooseGo') {
     return (
@@ -67,33 +65,6 @@ export function EventModals({
               放弃免费一步
             </button>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (state.phase === 'xianSteal') {
-    const current = state.players[state.currentPlayerIndex];
-    return (
-      <div className="overlay" role="dialog" aria-label="西安偷票">
-        <div className="modal">
-          <h2>西安 · 偷票</h2>
-          <p>选择一位对手，可偷随机一张或最贵的票。</p>
-          {state.players
-            .filter((player) => player.id !== current?.id)
-            .map((player) => (
-              <div key={player.id} className="controls-row" style={{ marginBottom: 8 }}>
-                <span>
-                  {player.name}（{player.hand.length} 张）
-                </span>
-                <button type="button" onClick={() => onSteal(player.id, false)}>
-                  偷一张
-                </button>
-                <button type="button" className="primary" onClick={() => onSteal(player.id, true)}>
-                  偷最贵的票
-                </button>
-              </div>
-            ))}
         </div>
       </div>
     );

@@ -4,6 +4,7 @@ import App from '../../src/App';
 
 async function startAndRoll(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: '开始旅程' }));
+  await user.click(screen.getByRole('button', { name: '跳过讲解' }));
   const rollButtons = screen.getAllByRole('button', { name: '掷骰' });
   await user.click(rollButtons[0]!);
   if (screen.queryByRole('dialog', { name: '选择GO颜色' })) {

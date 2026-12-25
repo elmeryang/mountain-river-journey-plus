@@ -1,4 +1,4 @@
-import { TICKET_COLORS, ticketValue } from '../data/tickets';
+import { TICKET_COLORS } from '../data/tickets';
 import { pickOne } from './rng';
 import type { PlayerState, Rng, TicketColor } from './types';
 
@@ -22,22 +22,6 @@ export function removeOne(hand: TicketColor[], color: TicketColor): TicketColor[
   return [...hand.slice(0, index), ...hand.slice(index + 1)];
 }
 
-export function cheapestTickets(hand: TicketColor[]): TicketColor[] {
-  if (hand.length === 0) {
-    return [];
-  }
-  const min = Math.min(...hand.map(ticketValue));
-  return hand.filter((color) => ticketValue(color) === min);
-}
-
-export function mostExpensiveTickets(hand: TicketColor[]): TicketColor[] {
-  if (hand.length === 0) {
-    return [];
-  }
-  const max = Math.max(...hand.map(ticketValue));
-  return hand.filter((color) => ticketValue(color) === max);
-}
-
 export function applyZeroHandSafetyNet(
   player: PlayerState,
   rng: Rng,
@@ -52,14 +36,13 @@ export function applyZeroHandSafetyNet(
   };
 }
 
-export function discardCheapestAtRandom(
+export function discardRandomTicket(
   hand: TicketColor[],
   rng: Rng,
 ): { hand: TicketColor[]; discarded: TicketColor | null } {
-  const cheapest = cheapestTickets(hand);
-  if (cheapest.length === 0) {
+  if (hand.length === 0) {
     return { hand, discarded: null };
   }
-  const discarded = pickOne(rng, cheapest);
+  const discarded = pickOne(rng, hand);
   return { hand: removeOne(hand, discarded), discarded };
 }

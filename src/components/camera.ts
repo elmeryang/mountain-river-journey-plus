@@ -27,8 +27,8 @@ export function follow(view: View, aspect: number, walk?: {x:number; y:number; o
   // Look at the chest of the current traveler, leaving room near their feet
   // for the station plaque. The field of view broadens as the camera descends.
   const close: Shot = {
-    center: ground(spot.x, spot.y).add(new Vector3(0, 34, 39 - 27*(walk?.onTrack ?? 0))),
-    height: Math.max(walk ? 245 : 214, 138/aspect),
+    center: ground(spot.x, spot.y).add(new Vector3(0, 30, 39 - 27*(walk?.onTrack ?? 0))),
+    height: Math.max(walk ? 262 : 241, 150/aspect),
     angle: walk ? .64 : .56, yaw: walk ? 0 : .105*sign, fov: 32,
   };
   if (walk || !view.aim?.length) return close;

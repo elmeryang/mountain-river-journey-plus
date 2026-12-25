@@ -5,7 +5,6 @@ import {
   playEvent,
   playFootstep,
   playScore,
-  playSteal,
   playTone,
   scheduleBgmLoop,
 } from '../../src/audio/synth';
@@ -19,7 +18,6 @@ describe('audio placeholders', () => {
     playDice(ctx, 0.5);
     playEvent(ctx, 0.5);
     playScore(ctx, 0.5);
-    playSteal(ctx, 0.5);
     expect(scheduleBgmLoop(ctx, 0.5, 0)).toBeGreaterThan(0);
     expect(pentatonicNote(9)).toBeGreaterThan(0);
   });
@@ -34,7 +32,6 @@ describe('audio placeholders', () => {
     manager.playFootstep();
     manager.playEvent();
     manager.playScore();
-    manager.playSteal();
     manager.setMuted(true);
     expect(manager.isMuted()).toBe(true);
     manager.playDice();

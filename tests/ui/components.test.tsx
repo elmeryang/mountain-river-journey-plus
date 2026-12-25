@@ -15,13 +15,13 @@ describe('presentational game panels', () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     const { rerender } = render(<TicketCard color="red" />);
-    expect(screen.getByLabelText('红票 1分')).toBeInTheDocument();
+    expect(screen.getByLabelText('红票')).toBeInTheDocument();
     rerender(<TicketCard color="black" count={2} onClick={onClick} />);
-    await user.click(screen.getByRole('button', { name: '黑票 5分' }));
+    await user.click(screen.getByRole('button', { name: '黑票' }));
     expect(onClick).toHaveBeenCalled();
   });
 
-  it('handles GO, Shanghai, Guangzhou, and steal dialogs', async () => {
+  it('handles GO, Shanghai and Guangzhou dialogs', async () => {
     const user = userEvent.setup();
     const state = startGame(mulberry32(2));
     const handlers = {
@@ -29,16 +29,15 @@ describe('presentational game panels', () => {
       onBonusColor: vi.fn(),
       onFreeMove: vi.fn(),
       onSkipFreeMove: vi.fn(),
-      onSteal: vi.fn(),
     };
     const { rerender } = render(
       <EventModals state={{ ...state, phase: 'chooseGo' }} {...handlers} />,
     );
-    await user.click(screen.getByRole('button', { name: '紫票 4分' }));
+    await user.click(screen.getByRole('button', { name: '紫票' }));
     expect(handlers.onGoColor).toHaveBeenCalledWith('purple');
 
     rerender(<EventModals state={{ ...state, phase: 'shanghaiBonus' }} {...handlers} />);
-    await user.click(screen.getByRole('button', { name: '黄票 3分' }));
+    await user.click(screen.getByRole('button', { name: '黄票' }));
     expect(handlers.onBonusColor).toHaveBeenCalledWith('yellow');
 
     rerender(
@@ -54,9 +53,8 @@ describe('presentational game panels', () => {
     await user.click(screen.getByRole('button', { name: '海口' }));
     expect(handlers.onFreeMove).toHaveBeenCalledWith('haikou');
 
-    rerender(<EventModals state={{ ...state, phase: 'xianSteal' }} {...handlers} />);
-    await user.click(screen.getAllByRole('button', { name: '偷最贵的票' })[0]!);
-    expect(handlers.onSteal).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', {name:'放弃免费一步'}));
+    expect(handlers.onSkipFreeMove).toHaveBeenCalled();
   });
 
   it('shows scoring overlay and settlement restart', async () => {

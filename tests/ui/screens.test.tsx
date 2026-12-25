@@ -12,12 +12,15 @@ describe('pass and play and projection', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('秘密目的地');
     await click('关闭');
     await click('开始旅程');
+    await click('跳过讲解');
     expect(screen.queryByText('秘密目的地')).not.toBeInTheDocument();
     await click('查看我的卡牌');
     expect(screen.getByRole('dialog')).toHaveTextContent('旅人一');
     expect(screen.queryByText('秘密目的地')).not.toBeInTheDocument();
     await click('翻开目的地');
     expect(screen.getByRole('dialog')).toHaveTextContent('秘密目的地');
+    expect(screen.getByRole('dialog')).toHaveTextContent('还需收集');
+    expect(screen.getByRole('dialog')).toHaveTextContent('到站 ＋');
     fireEvent.blur(window);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await click('掷骰');
@@ -45,7 +48,13 @@ describe('pass and play and projection', () => {
     await click('仙鹤');
     await click('熊猫');
     await click('开始旅程');
+    await click('跳过讲解');
     expect(screen.getByLabelText('当前旅人')).toHaveTextContent('醒狮');
+    expect(screen.getByLabelText('当前旅人')).toHaveTextContent('0 分');
+    await click('当前旅人');
+    expect(screen.getByRole('dialog')).toHaveTextContent('合计至少 12 分');
+    expect(screen.getByRole('dialog')).toHaveTextContent('熊猫');
+    await click('关闭');
     await click('掷骰');
     await click('留票停留');
     expect(screen.getByRole('dialog')).toHaveTextContent('熊猫');
@@ -77,6 +86,7 @@ describe('pass and play and projection', () => {
     const click = (name: string) => user.click(controls.getByRole('button', { name }));
     try {
       await click('开始旅程');
+      await click('跳过讲解');
       await click('大屏');
       await click('在本机新窗口打开');
       window.location.hash = new URL(String(open.mock.calls[0]?.[0])).hash;
@@ -94,6 +104,8 @@ describe('pass and play and projection', () => {
       await click('沈阳');
       expect(audience.getByRole('button', { name: '沈阳' })).toHaveAttribute('aria-pressed', 'true');
       expect(audience.getByLabelText('车票')).toHaveTextContent('兵马俑的车票');
+      expect(audience.getByLabelText('车票')).not.toHaveTextContent('分');
+      expect(audience.getByLabelText('玩家状态')).toHaveTextContent('0 分');
       expect(audience.getByLabelText('骰子')).toBeInTheDocument();
       expect(audience.queryByRole('button', { name: '掷骰' })).toBeNull();
       await click('留票停留');

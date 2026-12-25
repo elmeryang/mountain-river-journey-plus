@@ -96,7 +96,7 @@
 .showing .watch-tools .tool svg { width: 1.25em }
 .connect .sound-switch { background: #fff2c7; color: #114735; box-shadow: 0 2px 0 #db992e }
 .connect .invite { width: min(66vw,39svh) }
-.roster, .handset .players {
+.roster, .handset .tabletop > .players {
   position: absolute;
   left: max(var(--margin),env(safe-area-inset-left));
   top: max(var(--margin),env(safe-area-inset-top));
@@ -371,3 +371,82 @@
   .aiming .control-deck { height:198px }
   .aiming .stick { height:76px; width:76px }
 }
+
+.score-medal {
+  display: inline-block;
+  flex: none;
+  font: 700 .94em/1.45 Georgia,serif;
+  font-variant-numeric: tabular-nums;
+  padding: 0 .56em;
+  margin-left: auto;
+  border-radius: 1em;
+  color: #573008;
+  background: linear-gradient(#fff6c5,#efc267);
+  box-shadow: inset 0 0 0 1px #92561488, 0 1px 2px #512c1266;
+}
+.badge .score-medal, .player[aria-current=true] .score-medal {
+  background: linear-gradient(#bc4c2a,#8a2f18);
+  color: #fff3c7;
+}
+.handset .badge .score-medal { margin-left: .54em; font-size: .82em; vertical-align: .16em }
+.score-sheet .players { display: flex; flex-direction: column; gap: 5px; margin-top: 14px }
+.score-sheet .player {
+  display: flex; align-items: center; flex-direction: row; text-align: left; font-size: 16px;
+  padding: 6px 14px 6px 8px; background: #fff3cd; color: #4e301a; gap: .7em;
+}
+.score-sheet .player[aria-current=true] { background: #235147; color: #fff0cc }
+.score-sheet .piece { width: 40px; height: 40px }
+.score-sheet .score-medal { font-size: 18px }
+.victory-rule {
+  margin: 16px auto 0;
+  padding: .9em 1em;
+  font-size: 16px;
+  color: #513722;
+  background: #f5e6bf;
+  border: 1px solid #bb8c4f;
+  border-radius: 10px;
+  line-height: 1.55;
+}
+.victory-rule b {color:#952e13}
+.victory-rule p {margin: .45em 0}
+.goal-note {
+  position: absolute;
+  bottom: calc(var(--margin) + .3em);
+  left: 50%; transform: translateX(-50%);
+  background: #123c34ec;
+  color: #fff1c2;
+  border: 1px solid #edc378;
+  border-radius: 2em;
+  box-shadow: 0 2px 6px #44291966;
+  padding: .54em 1.15em;
+  font-size: 1.16vw;
+  pointer-events: none;
+}
+@media (max-width: 850px) {
+  .goal-note { display: none }
+  .handset .badge { padding-right: 8px; max-width: calc(100vw - 218px) }
+  .handset .badge > span { min-width: 0 }
+  .handset .badge strong { display: inline-block; max-width: calc(100% - 47px); overflow: hidden; text-overflow: ellipsis; vertical-align: middle }
+  .handset .badge .score-medal { font-size: 12px; vertical-align: middle; margin-left: 4px; padding-inline: .38em }
+}
+@media (max-width: 380px) {
+  .handset .badge .piece { display: none }
+  .handset .badge { padding-left: 8px }
+}
+
+.goal-tab {
+  position: absolute;
+  inset: max(var(--margin),env(safe-area-inset-top)) auto auto 50%;
+  transform: translateX(-50%);
+  background:#163c32ef; color:#fff3ca;
+  padding:.45em .96em;
+  border: 1px solid #ecbe6f;
+  border-radius: 1.6em;
+  box-shadow:0 2px 5px #49220666;
+  pointer-events:none;
+}
+@media (max-width: 1080px) {
+  .goal-tab { font-size:13px; left:max(10px,env(safe-area-inset-left)); transform:none; top:calc(max(8px,env(safe-area-inset-top)) + 56px) }
+  .tabletop .players { top:calc(max(var(--margin),env(safe-area-inset-top)) + 103px) }
+}
+@media (max-height: 560px) and (orientation: landscape) { .goal-tab {display:none} }

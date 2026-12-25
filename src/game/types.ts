@@ -44,13 +44,11 @@ export type CityEventKind =
   | 'lhasaSkip'
   | 'chongqingDiscard'
   | 'harbinFreeze'
-  | 'dunhuangSandstorm'
-  | 'xianSteal';
+  | 'dunhuangSandstorm';
 
 export interface TicketDef {
   color: TicketColor;
   label: string;
-  value: number;
   hex: string;
   ink: string;
 }
@@ -115,7 +113,6 @@ export type GamePhase =
   | 'awaitMove'
   | 'shanghaiBonus'
   | 'guangzhouFreeMove'
-  | 'xianSteal'
   | 'settlement';
 
 export interface DiceRoll {
@@ -145,13 +142,9 @@ export interface ScoreBreakdown {
   playerId: number;
   name: string;
   pieceId: PieceId;
-  destinationId: CityId;
   scoringPoints: number;
-  handPoints: number;
-  destinationBonus: number;
+  destinationPoints: number;
   total: number;
-  scoringCards: CityId[];
-  hand: TicketColor[];
 }
 
 export interface GameState {
@@ -192,7 +185,6 @@ export type GameAction =
   | { type: 'CHOOSE_BONUS_COLOR'; color: TicketColor }
   | { type: 'FREE_MOVE'; cityId: CityId }
   | { type: 'SKIP_FREE_MOVE' }
-  | { type: 'STEAL'; opponentId: number; mostExpensive: boolean }
   | { type: 'DISMISS_INFO' }
   | { type: 'DISMISS_SCORING' }
   | { type: 'DISMISS_NOTICE'; id: string }
