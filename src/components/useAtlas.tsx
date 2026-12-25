@@ -9,9 +9,16 @@ function between(points: Map<number, Point>) {
     span: Math.hypot(b.x-a!.x, b.y-a!.y) };
 }
 
-export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: boolean) {
-  const [view, setView] = useState(whole);
+export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: boolean, choosingGo = false) {
+  // Start each GO choice at 100%. A player can still zoom in to inspect
+  // colors without changing a previously panned and zoomed TV map.
+  const regular = useState(whole);
+  const [ticketView, setTicketView] = useState(whole);
+  const [view, setView] = choosingGo ? [ticketView, setTicketView] as const : regular;
   const dragged = useRef(false);
+  useEffect(() => {
+    if (!choosingGo) setTicketView(whole);
+  }, [choosingGo]);
 
   useEffect(() => {
     const el = viewport.current;
@@ -72,7 +79,7 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
       el.removeEventListener('click',suppress,true);
       el.removeEventListener('wheel',wheel);
     };
-  },[enabled,viewport]);
+  },[enabled,viewport,setView]);
 
   function zoom(ratio: number) {
     const {clientWidth:w, clientHeight:h} = viewport.current!;

@@ -81,7 +81,8 @@ describe('pass and play and projection', () => {
     }
     vi.stubGlobal('BroadcastChannel', LocalChannel);
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const host = render(<App rng={() => 0} />);
+    let roll = 0;
+    const host = render(<App rng={() => roll} />);
     const controls = within(host.container);
     const click = (name: string) => user.click(controls.getByRole('button', { name }));
     try {
@@ -110,6 +111,27 @@ describe('pass and play and projection', () => {
       expect(audience.queryByRole('button', { name: '掷骰' })).toBeNull();
       await click('留票停留');
       await waitFor(() => expect(audience.getByText('第 2 回合')).toBeInTheDocument());
+      const map = audience.getByLabelText('山河地图');
+      Object.defineProperties(map, {clientWidth:{value:1440},clientHeight:{value:900}});
+      roll = .99;
+      await click('接过手机');
+      await click('掷骰');
+      expect(map).toHaveAttribute('data-zoom','1');
+      expect(controls.getByLabelText('山河地图')).not.toHaveAttribute('data-zoom');
+      await click('绿票');
+      expect(map).toHaveAttribute('data-zoom','1');
+      await click('紫票');
+      expect(map).not.toHaveAttribute('data-zoom');
+      await click('留票停留');
+      await click('接过手机');
+      await user.click(audience.getByRole('button', {name:'全图'}));
+      await user.click(audience.getByRole('button', {name:'放大地图'}));
+      expect(map).toHaveAttribute('data-zoom','1.4');
+      await click('掷骰');
+      expect(map).toHaveAttribute('data-zoom','1');
+      await click('红票');
+      await click('蓝票');
+      expect(map).toHaveAttribute('data-zoom','1.4');
     } finally {
       window.location.hash = '';
       open.mockRestore();

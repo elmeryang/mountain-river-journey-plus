@@ -91,8 +91,11 @@ export function PublicScreen() {
   const [unavailable,setUnavailable] = useState(false);
   const [override, setOverride] = useState<boolean | null>(null);
   useEffect(() => setOverride(null), [board?.turnSerial,board?.overview]);
-  const wide = override ?? board?.overview ?? false;
   const rolling = useRoll(board?.dice ?? null, board?.turnSerial ?? 0);
+  // Keep the dice close until they land. Both GO picks share one temporary
+  // overview without overwriting the phone or TV's normal camera preference.
+  const choosingGo = !rolling && !!board?.dice && pendingGoIndex(board.dice) !== null;
+  const wide = choosingGo || (override ?? board?.overview ?? false);
   const moving = useJourney(board?.journey);
   useFootsteps(board, sound ? .88 : 0, moving);
   const { music, failed, toggleMusic } = useSoundtrack(sound, !!(board?.prize || board?.encounter) && !moving);
@@ -143,8 +146,8 @@ export function PublicScreen() {
       ) : (
         <div className="broadcast">
           <div className="board-surface" data-moving={moving}>
-            <MapBoard state={board} moving={moving} overview={wide && !moving}
-              manual={!rolling && !!board.dice && pendingGoIndex(board.dice) === null && !board.aim.length}
+            <MapBoard state={board} moving={moving} overview={wide && !moving} choosingGo={choosingGo}
+              manual={!rolling && !!board.dice && !choosingGo && !board.aim.length}
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>
@@ -158,7 +161,7 @@ export function PublicScreen() {
           <div className="watch-tools">
             {pairing.connected && <button className="tool" onClick={() => setOptions(true)}>配对</button>}
             {audioButton}
-            <CameraToggle wide={wide} toggle={() => setOverride(!wide)} />
+            {!choosingGo && <CameraToggle wide={wide} toggle={() => setOverride(!wide)} />}
             {document.fullscreenEnabled && <button className="tool" onClick={() => {
               if (document.fullscreenElement) void document.exitFullscreen();
               else void document.documentElement.requestFullscreen();

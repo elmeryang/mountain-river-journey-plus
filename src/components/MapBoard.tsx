@@ -19,17 +19,18 @@ interface Props {
   state: Table & Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
   moving?: boolean;
   overview?: boolean;
+  choosingGo?: boolean;
   manual?: boolean;
   aim?: CityId[];
   preview?: CityId[];
   onSelectCity?: (cityId: CityId) => void;
 }
 
-export function MapBoard({ state, moving, overview = false, manual = false, onSelectCity, aim: hints = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
+export function MapBoard({ state, moving, overview = false, choosingGo = false, manual = false, onSelectCity, aim: hints = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
   const player = state.players[moving && state.journey ? state.journey.playerId : state.currentPlayerIndex]!;
   const aim = manual ? adjacentCities(preview?.at(-1) ?? player.cityId) : hints;
   const viewport = useRef<HTMLDivElement>(null);
-  const { atlas, controls } = useAtlas(viewport, overview && !moving);
+  const { atlas, controls } = useAtlas(viewport, overview && !moving, choosingGo);
   const { canvas, attempt, ready, message, retry } = useBoardScene({
     ...state, overview, atlas, aim, preview, manual,
   });
