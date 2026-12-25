@@ -44,7 +44,7 @@ function Total() {
 
 const lessons = [
   { duration: 4500, mark: '壹', title: '掷彩骰，拿车票', art: Roll,
-    lines: ['掷到哪色拿哪色，GO 任选，车票不计分。', '按票色逐站选路，点「提示」可自动找路。'] },
+    lines: ['掷到哪色拿哪色，GO 任选，车票不计分。', '点亮起的终点，一次能走多站，每段一张同色票。'] },
   { duration: 4500, mark: '贰', title: '沿途收集风物卡', art: Collect,
     lines: ['点公开卡听介绍，路过或到达就能收卡。', '每张 1–4 分，停靠特色城市还有随机奇遇。'] },
   { duration: 6000, mark: '叁', title: '到站满 ' + WIN_SCORE + ' 分即胜', art: Total,

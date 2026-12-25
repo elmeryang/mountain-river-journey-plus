@@ -85,6 +85,7 @@ export function createInitialState(): GameState {
     dice: null,
     pendingGoIndex: null,
     selectedPath: null,
+    routeHints: true,
     reachableCityIds: [],
     notices: [],
     infoPopup: null,

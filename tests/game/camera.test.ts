@@ -20,6 +20,7 @@ it('centers the hero, then frames affordable stops and returns to a new player',
     expect(follow({ ...table,currentPlayerIndex:1 },aspect).center.distanceTo(close.center)).toBeGreaterThan(100);
     const stops = ['xian','harbin','shenyang'] as const;
     const view = follow({ ...table,aim:[...stops] },aspect);
+    expect(follow({...table, aim:[...stops], preview:['beijing','shenyang']},aspect)).toEqual(view);
     positionCamera(camera,view,aspect);
     for (const id of ['beijing',...stops] as const) {
       const c = cityById(id);

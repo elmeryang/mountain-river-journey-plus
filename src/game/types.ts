@@ -153,7 +153,7 @@ export interface GameState {
   dice: DiceRoll | null;
   pendingGoIndex: 0 | 1 | null;
   selectedPath: CityId[] | null;
-  routeHints?: boolean;
+  routeHints: boolean;
   routeMessage?: string;
   remainingScores?: ScoringOverlay[];
   reachableCityIds: CityId[];

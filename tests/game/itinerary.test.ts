@@ -9,7 +9,7 @@ function planning(hand: TicketColor[]): GameState {
   const p = state.players[0]!;
   p.hand = hand;
   p.destinationId = 'haikou';
-  return { ...state, phase: 'awaitMove', reachableCityIds: reachableCityIds(p),
+  return { ...state, phase: 'awaitMove', routeHints: false, reachableCityIds: reachableCityIds(p),
     scoringFaceUp: ['tianjin', 'lhasa', 'kunming'], scoringDeck: ['harbin','xian'] };
 }
 
@@ -72,4 +72,27 @@ it('keeps the destination score secret until all earned cards have been seen', (
   const landed = reduceGame(route, {type:'CONFIRM'}, rng);
   expect(publicBoard(landed)).toMatchObject({stage:'playing', prize:'tianjin', scores:[11,0], winnerIds:[]});
   expect(publicBoard(collect(landed))).toMatchObject({stage:'settlement', prize:null, scores:[12,0], winnerIds:[0]});
+});
+
+it('defaults to a three-leg trip using saved tickets, collects en route and hands off once', () => {
+  const state = startGame(mulberry32(4), ['panda','lion']);
+  state.scoringFaceUp = ['tianjin','nanjing','lhasa'];
+  state.scoringDeck = ['xian','fuzhou'];
+  state.players[0]!.hand = ['green','black'];
+  state.players[0]!.destinationId = 'haikou';
+  const rolls = [.62, 0]; // purple and red
+  const ready = reduceGame(state, {type:'ROLL_DICE'}, () => rolls.shift()!);
+  expect(publicBoard(ready).aim).toContain('shanghai');
+  const route = reduceGame(ready, {type:'SELECT_CITY', cityId:'shanghai'}, rng);
+  const trip = ['beijing','tianjin','nanjing','shanghai'];
+  expect(publicBoard(route).preview).toEqual(trip);
+  expect(route.players[0]!.hand).toEqual(['green','black','purple','red']);
+  const landed = reduceGame(route, {type:'CONFIRM'}, () => .95);
+  expect(landed.journey?.path).toEqual(trip);
+  expect(landed.players[0]).toMatchObject({cityId:'shanghai', previousCityId:'nanjing',
+    hand:['black'], scoringCards:['tianjin','nanjing']});
+  expect(publicBoard(landed).prize).toBe('tianjin');
+  const next = collect(landed);
+  expect(publicBoard(next).prize).toBe('nanjing');
+  expect(publicBoard(collect(next))).toMatchObject({currentPlayerIndex:1, turnSerial:1, scores:[2,0]});
 });

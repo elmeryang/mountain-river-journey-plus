@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { cityById } from '../data/cities';
+import { edgesFrom, otherEnd } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { adjacentCities } from '../game/movement';
 import { pathEdges } from '../game/graph';
@@ -35,6 +36,9 @@ export function DPad({ state, dispatch, rolling }: Props) {
   const player = state.players[state.currentPlayerIndex]!;
   const path = state.selectedPath;
   const canMove = state.reachableCityIds.length > 0;
+  const direct = edgesFrom(player.cityId).filter(edge => player.hand.includes(edge.color))
+    .map(edge => otherEnd(edge, player.cityId));
+  const multiStop = state.routeHints && state.reachableCityIds.some(id => !direct.includes(id));
   const held = useRef<number | null>(null);
   const [offset,setOffset] = useState({x:0,y:0});
   const target = path?.at(-1);
@@ -74,8 +78,14 @@ export function DPad({ state, dispatch, rolling }: Props) {
             <div aria-live="polite">
               {pointed ? '下一站 · ' + cityById(pointed).name : path ? <>
                 <strong>{path.map(id => cityById(id).name).join(' → ')}</strong>
-                <small>{state.routeMessage ?? '支付 ' + pathEdges(path).map(edge => TICKETS[edge.color].label + '×1').join(' · ')}</small>
-              </> : state.routeMessage ?? (canMove ? (state.routeHints ? '点亮起的城市选路线' : '拖指针或点相邻城市') : '没有可走的路线')}
+                <small>{state.routeMessage ?? <>
+                  {path.length - 1} 站 · {pathEdges(path).map(edge => TICKETS[edge.color].label + '×1').join(' · ')}
+                  {multiStop && path.length === 2 && ' · 可选更远站'}
+                </>}</small>
+              </> : !canMove ? '没有可走的路线' : state.routeHints ? <>
+                点亮起的城市选终点
+                {multiStop && <small>可一次走多站</small>}
+              </> : state.routeMessage ?? '拖指针或点相邻城市'}
             </div>
             <button aria-label="线路提示" aria-pressed={!!state.routeHints} disabled={!canMove}
               onClick={() => dispatch({type:'TOGGLE_HINTS'})}>{state.routeHints ? '自选' : '提示'}</button>

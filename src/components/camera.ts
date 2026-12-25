@@ -35,8 +35,8 @@ export function follow(view: View, aspect: number, walk?: {x:number; y:number; o
     angle: walk ? .64 : .56, yaw: walk ? 0 : .105*sign, fov: 32,
   };
   if (walk || !view.aim?.length) return close;
-  const ids = view.manual ? [view.preview?.at(-1) ?? here.id, ...view.aim]
-    : view.preview?.length ? view.preview : [here.id, ...view.aim];
+  // A first tap is only a preview. Keep farther destinations in frame until confirmation.
+  const ids = [view.manual ? view.preview?.at(-1) ?? here.id : here.id, ...view.aim];
   const points = ids.map(cityById);
   const left = Math.min(...points.map(c => c.x)), right = Math.max(...points.map(c => c.x));
   const top = Math.min(...points.map(c => c.y)), bottom = Math.max(...points.map(c => c.y));

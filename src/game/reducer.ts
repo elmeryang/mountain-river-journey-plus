@@ -41,7 +41,8 @@ function withMoveOptions(state: GameState): GameState {
   return {
     ...state,
     phase: 'awaitMove',
-    routeHints: false, routeMessage: undefined,
+    // A handoff always starts with every affordable destination available.
+    routeHints: true, routeMessage: undefined,
     reachableCityIds: reachableCityIds(player),
     selectedPath: null,
     pendingGoIndex: null,
@@ -342,7 +343,7 @@ export function reduceGame(
       const currentTarget = state.selectedPath?.[state.selectedPath.length - 1];
       const currentIndex = currentTarget
         ? options.indexOf(currentTarget)
-        : -1;
+        : action.direction === 1 ? -1 : 0;
       const nextIndex =
         (currentIndex + action.direction + options.length) % options.length;
       const cityId = options[nextIndex] as CityId;
