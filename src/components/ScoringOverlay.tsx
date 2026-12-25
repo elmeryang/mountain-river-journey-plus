@@ -1,27 +1,57 @@
-import { LandmarkIcon } from './landmarks/LandmarkIcon';
+import { useEffect } from 'react';
 import { cityById } from '../data/cities';
-import type { ScoringOverlay as Overlay } from '../game/types';
+import { preparePostcard, readPostcard } from '../audio/postcard';
+import { PostcardArt } from './PublicCards';
+import type { ScoringCardDef } from '../game/types';
 
 interface Props {
-  overlay: Overlay;
+  overlay: ScoringCardDef;
   score?: number;
-  onClose: () => void;
+  traveler?: string;
+  moving?: boolean;
+  volume?: number;
+  inspect?: boolean;
+  onClose?: () => void;
 }
 
-export function ScoringOverlay({ overlay, score, onClose }: Props) {
+export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, inspect, onClose }: Props) {
+  const { cityId, title, blurb, points } = overlay;
+  useEffect(() => {
+    if (moving) {
+      if (volume) void preparePostcard(cityId);
+      return;
+    }
+    // Only the phone advances the award queue. Leave time for a TV with
+    // sound enabled to finish its line even when the handset is muted.
+    if (inspect || !onClose) return readPostcard(cityId, volume, () => {});
+    const advance = onClose;
+    let timer = window.setTimeout(advance, volume ? 9600 : 8200);
+    const stop = readPostcard(cityId, volume, () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(advance, 750);
+    });
+    return () => { window.clearTimeout(timer); stop?.(); };
+  }, [cityId, volume, moving, inspect, onClose]);
+
+  if (moving) return null;
   return (
-    <div className="overlay" role="dialog" aria-label="得分卡">
-      <div className="modal prize">
-        <LandmarkIcon cityId={overlay.cityId} size={112} />
-        <h2>{overlay.title}</h2>
-        <p>
-          抵达 {cityById(overlay.cityId).name}，收入 {overlay.points} 分。
-        </p>
-        <p>{overlay.blurb}</p>
-        {score !== undefined && <p className="prize-total">当前积分 {score} 分</p>}
-        <button type="button" className="primary" onClick={onClose}>
-          收下风物卡
-        </button>
+    <div className="overlay reveal-scene"
+      role={onClose ? 'dialog' : 'status'} aria-label={inspect ? '风物卡介绍' : '得分卡'} data-city={cityId}>
+      <div className="reveal-content">
+        <div className="reveal-banner">{inspect ? '公开风物卡 · 路过即可收集' : (traveler ?? '') + ' 收集了风物卡'}</div>
+        <div className="reveal-flip">
+          <div className="reveal-back" aria-hidden="true">山<br/>河<br/>之<br/>旅</div>
+          <article className="reveal-face">
+            <PostcardArt id={cityId} />
+            <span className="reveal-points">{!inspect && '+'}{points}<small> 分</small></span>
+            <header><h2>{cityById(cityId).name}</h2><b>{title}</b></header>
+            <p>{blurb}</p>
+            {score !== undefined && <footer>当前积分 <strong>{score}</strong> 分</footer>}
+          </article>
+        </div>
+        {onClose && <button type="button" className="primary" onClick={onClose}>
+          {inspect ? '放回桌面' : '收下风物卡'}
+        </button>}
       </div>
     </div>
   );

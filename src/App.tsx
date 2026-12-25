@@ -11,6 +11,7 @@ import { InfoPopup } from './components/InfoPopup';
 import { MapBoard } from './components/MapBoard';
 import { PlayerHud } from './components/PlayerHud';
 import { ScoringOverlay } from './components/ScoringOverlay';
+import { scoringCard } from './data/scoringCards';
 import { WIN_SCORE } from './game/settlement';
 import { JourneyIntro } from './components/JourneyIntro';
 import { Dialog, Guide, VictoryRule } from './components/Guide';
@@ -27,7 +28,7 @@ import { cityById } from './data/cities';
 import { createInitialState, reduceGame } from './game/reducer';
 import { defaultRng } from './game/rng';
 import { useFootsteps, useJourney, useSettled } from './components/useJourney';
-import type { GameAction, GameState, PieceId, Rng } from './game/types';
+import type { CityId, GameAction, GameState, PieceId, Rng } from './game/types';
 
 const fallbackRng = defaultRng();
 
@@ -37,6 +38,8 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const [volume, setVolume] = useState(0.7);
 
   const [panel, setPanel] = useState<'guide' | 'log' | 'cards' | 'scores' | 'display' | null>(null);
+  const [inspect, setInspect] = useState<CityId | null>(null);
+  const closeInspect = useCallback(() => setInspect(null), []);
   const closePanel = useCallback(() => setPanel(null), []);
   const [wideTurn, setWideTurn] = useState<number | null>(null);
   const wide = wideTurn === state.turnSerial;
@@ -49,12 +52,12 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   useFootsteps(state, muted ? 0 : volume, moving);
   const hud = useSettled(state, moving || rolling);
   const roster = useMemo(() => hud === state ? snapshot : publicBoard(hud), [hud, state, snapshot]);
-  const current = hud.players[hud.currentPlayerIndex];
+  const current = hud.players[roster.currentPlayerIndex];
   const [accepted, accept] = useState(0);
   const passing = !moving && state.phase === 'awaitRoll' && accepted !== state.turnSerial && !state.scoringOverlay;
-  const eventOpen = introStep !== null || rolling || moving || passing || Boolean(state.scoringOverlay) ||
+  const eventOpen = !!inspect || introStep !== null || rolling || moving || passing || Boolean(state.scoringOverlay) ||
     ['chooseGo', 'shanghaiBonus', 'freeMove', 'encounter'].includes(state.phase);
-  const playing = state.phase !== 'setup' && (moving || state.phase !== 'settlement');
+  const playing = state.phase !== 'setup' && (moving || snapshot.stage !== 'settlement');
   const blocked = eventOpen || panel || state.scoringOverlay ||
     (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
 
@@ -65,6 +68,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [rng]);
 
   const finishStory = useCallback((serial: number) => dispatch({ type: 'FINISH_ENCOUNTER', serial }), [dispatch]);
+  const closeScore = useCallback(() => dispatch({type:'DISMISS_SCORING'}), [dispatch]);
   const closeFact = useCallback(() => dispatch({ type: 'DISMISS_INFO' }), [dispatch]);
 
   const unlockAudio = useCallback(async () => {
@@ -89,12 +93,6 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [volume]);
 
   useEffect(() => {
-    if (state.scoringOverlay && !state.encounter && !moving) {
-      sharedAudio.playScore();
-    }
-  }, [state.scoringOverlay, state.encounter, moving]);
-
-  useEffect(() => {
     if (state.notices.length > 0) {
       sharedAudio.playEvent();
     }
@@ -114,7 +112,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         dispatch({ type: 'CYCLE_OPTION', direction: -1 });
       } else if (event.key === 'Enter' || event.key === ' ') {
         if (event.target instanceof HTMLButtonElement &&
-            !event.target.matches('.city[aria-pressed=true], .route-picker button')) return;
+            !event.target.matches('.city[aria-pressed=true]')) return;
         event.preventDefault();
         dispatch({ type: 'CONFIRM' });
       }
@@ -131,7 +129,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
           title="查看积分与胜负规则" onClick={() => setPanel('scores')}>
           <PieceIcon pieceId={current.pieceId} size={56} />
           <span className="badge-name"><strong>{pieceById(current.pieceId).name}</strong>
-            <small>{cityById(current.cityId).name} · 第 {hud.turnSerial+1} 回合</small></span>
+            <small>{cityById(current.cityId).name} · 第 {roster.turnSerial+1} 回合</small></span>
           <span className="score-medal" aria-live="polite">
             <span>积分</span><b>{roster.scores[current.id]} 分</b><span> / {WIN_SCORE}</span>
           </span>
@@ -188,21 +186,26 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         </Dialog>
       )}
       {state.phase === 'setup' && <SetupScreen onStart={startGame} />}
-      {!moving && state.phase === 'settlement' && (
+      {!moving && snapshot.stage === 'settlement' && (
         <SettlementScreen state={state} onRestart={() => dispatch({ type: 'RESTART' })} />
       )}
       {playing && current && (
         <main className={'tabletop' + (state.phase === 'awaitMove' && !rolling ? ' aiming' : '')} inert={eventOpen}>
           <div className="board-surface" data-moving={moving}>
-            <MapBoard state={state} overview={wide} moving={moving} aim={rolling || moving ? [] : state.reachableCityIds}
-              preview={moving ? [] : state.selectedPath ?? []}
-              onSelectCity={cityId => dispatch({type:'SELECT_CITY',cityId})} />
+            <MapBoard state={snapshot} overview={wide} moving={moving}
+              manual={!rolling && state.phase === 'awaitMove' && !state.routeHints}
+              aim={rolling || moving ? [] : snapshot.aim} preview={moving ? [] : snapshot.preview}
+              onSelectCity={cityId => dispatch({type:state.routeHints ? 'SELECT_CITY' : 'PLAN_STOP',cityId})} />
             <DiceRoller dice={state.dice} turn={state.turnSerial} moving={moving} volume={muted ? 0 : volume} />
-            {state.infoPopup && !blocked && !wide && !state.dice &&
-              <InfoPopup popup={state.infoPopup} onClose={closeFact} />}
+            {state.infoPopup && state.journey && !blocked && !wide && !state.dice &&
+              <InfoPopup popup={state.infoPopup} onClose={closeFact}
+                traveler={pieceById(state.players[state.journey.playerId]!.pieceId).name} />}
           </div>
           {!passing && panel !== 'scores' && <PlayerHud state={roster} />}
-          <PublicCards cities={hud.scoringFaceUp} />
+          <PublicCards cities={hud.scoringFaceUp} onInspect={id => {
+            void rollSound.arm();
+            setInspect(id);
+          }} />
           <TicketTray hand={current.hand} title="手中车票" />
           <aside className="control-deck">
             {current.restriction && <p className="turn-limit">{current.restriction === 'single'
@@ -242,15 +245,14 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         onFreeMove={(cityId) => dispatch({ type: 'FREE_MOVE', cityId })}
         onSkipFreeMove={() => dispatch({ type: 'SKIP_FREE_MOVE' })}
       />}
-      {state.encounter && state.journey && <EncounterCard event={state.encounter}
+      {!state.scoringOverlay && state.encounter && state.journey && <EncounterCard event={state.encounter}
         serial={state.journey.serial} moving={moving} volume={muted ? 0 : volume} finish={finishStory} />}
-      {!moving && !state.encounter && state.scoringOverlay ? (
-        <ScoringOverlay
-          overlay={state.scoringOverlay}
-          score={snapshot.scores[state.scoringOverlay.playerId]}
-          onClose={() => dispatch({ type: 'DISMISS_SCORING' })}
-        />
-      ) : null}
+      {state.scoringOverlay && <ScoringOverlay key={state.scoringOverlay.cityId}
+        overlay={state.scoringOverlay} moving={moving} volume={muted ? 0 : volume}
+        traveler={pieceById(state.players[state.scoringOverlay.playerId]!.pieceId).name}
+        score={snapshot.scores[state.scoringOverlay.playerId]} onClose={closeScore} />}
+      {inspect && <ScoringOverlay inspect overlay={scoringCard(inspect)!}
+        volume={muted ? 0 : volume} onClose={closeInspect} />}
     </div>
   );
 }

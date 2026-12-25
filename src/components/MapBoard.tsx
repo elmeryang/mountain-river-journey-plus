@@ -3,6 +3,7 @@ import { CITIES, cityById } from '../data/cities';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { scoringCard } from '../data/scoringCards';
+import { adjacentCities } from '../game/movement';
 import { pathEdges } from '../game/graph';
 import { shorePath as outline } from './shore';
 import { track, type Table } from './travel';
@@ -19,23 +20,25 @@ interface Props {
   state: Table & Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
   moving?: boolean;
   overview?: boolean;
+  manual?: boolean;
   aim?: CityId[];
   preview?: CityId[];
   onSelectCity?: (cityId: CityId) => void;
 }
 
-export function MapBoard({ state, moving, overview = false, onSelectCity, aim = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
+export function MapBoard({ state, moving, overview = false, manual = false, onSelectCity, aim: hints = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
   const player = state.players[moving && state.journey ? state.journey.playerId : state.currentPlayerIndex]!;
+  const aim = manual ? adjacentCities(preview?.at(-1) ?? player.cityId) : hints;
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof tableScene>>(undefined);
   const viewport = useRef<HTMLDivElement>(null);
   const { atlas, controls } = useAtlas(viewport, overview && !moving);
-  const latest = useRef<View>({ ...state, overview, atlas, aim, preview });
+  const latest = useRef<View>({ ...state, overview, atlas, aim, preview, manual });
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    latest.current = { ...state, overview, atlas, aim, preview };
+    latest.current = { ...state, overview, atlas, aim, preview, manual };
     scene.current?.update(latest.current);
-  }, [state, overview, atlas, aim, preview]);
+  }, [state, overview, atlas, aim, preview, manual]);
   useEffect(() => {
     if (!window.WebGL2RenderingContext) return;
     let stopped = false;
@@ -123,10 +126,10 @@ export function MapBoard({ state, moving, overview = false, onSelectCity, aim = 
               ))}
             </svg>
             {CITIES.map(city => {
-              const canSelect = aim?.includes(city.id);
+              const canSelect = aim?.includes(city.id) && !(manual && preview?.includes(city.id));
               const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
               const here = player.cityId === city.id;
-              const className = ['city', canSelect && 'waypoint', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
+              const className = ['city', canSelect && 'waypoint', here && 'here', canSelect && !manual && 'reachable', target === city.id && 'selected']
                 .filter(Boolean).join(' ');
               return (
                 <button type="button" key={city.id} className={className}

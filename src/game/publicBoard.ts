@@ -1,4 +1,5 @@
 import { hasEncounter, type Encounter } from '../data/encounters';
+import { scoringCard } from '../data/scoringCards';
 import { scoringPoints } from './scoring';
 import { findEdge } from '../data/edges';
 import { CITY_IDS } from '../data/cities';
@@ -19,6 +20,7 @@ export interface PublicBoardState {
   dice: DiceRoll | null;
   journey: Journey | null;
   encounter: Encounter | null;
+  prize: CityId | null;
   overview: boolean;
   aim: CityId[];
   preview: CityId[];
@@ -27,23 +29,27 @@ export interface PublicBoardState {
 // Mirror the pointer and the route deliberately selected on the handset.
 // Never serialize a PlayerState, a destination card or a settlement breakdown.
 export function publicBoard(state: GameState, overview = false, introStep: number | null = null): PublicBoardState {
+  const award = state.scoringOverlay;
+  const currentPlayerIndex = award?.playerId ?? state.currentPlayerIndex;
+  const pending = state.remainingScores?.reduce((sum, card) => sum + card.points, 0) ?? 0;
+  const settled = state.phase === 'settlement' && !award;
   return {
-    overview,
-    encounter: state.encounter ? {cityId: state.encounter.cityId, outcome: state.encounter.outcome} : null,
+    overview, prize: award?.cityId ?? null,
+    encounter: state.encounter && !award ? {cityId: state.encounter.cityId, outcome: state.encounter.outcome} : null,
     introStep,
     // While playing, even the value of a private destination stays on the handset.
-    scores: state.players.map(p => state.phase === 'settlement'
+    scores: state.players.map(p => settled
       ? state.settlement?.find(row => row.playerId === p.id)?.total ?? scoringPoints(p)
-      : scoringPoints(p)),
-    aim: state.phase === 'awaitMove' ? [...state.reachableCityIds] : [],
+      : scoringPoints(p) - (p.id === award?.playerId ? pending : 0)),
+    aim: state.phase === 'awaitMove' && state.routeHints ? [...state.reachableCityIds] : [],
     preview: state.phase === 'awaitMove' && state.selectedPath ? [...state.selectedPath] : [],
-    stage: state.phase === 'setup' || state.phase === 'settlement' ? state.phase : 'playing',
+    stage: state.phase === 'setup' ? 'setup' : settled ? 'settlement' : 'playing',
     players: state.players.map(({ id, pieceId, cityId }) => ({ id, pieceId, cityId })),
-    currentPlayerIndex: state.currentPlayerIndex,
+    currentPlayerIndex,
     scoringFaceUp: [...state.scoringFaceUp],
-    turnSerial: state.turnSerial,
-    winnerIds: [...state.winnerIds],
-    tickets: [...(state.players[state.currentPlayerIndex]?.hand ?? [])],
+    turnSerial: award && state.phase === 'awaitRoll' ? state.turnSerial - 1 : state.turnSerial,
+    winnerIds: settled ? [...state.winnerIds] : [],
+    tickets: [...(state.players[currentPlayerIndex]?.hand ?? [])],
     dice: state.dice ? { faces: [...state.dice.faces], chosen: [...state.dice.chosen] } : null,
     journey: state.journey ? {
       playerId: state.journey.playerId, serial: state.journey.serial, path: [...state.journey.path],
@@ -64,12 +70,16 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
   if (event !== null && (!event || Object.keys(event).length !== 2 || !hasEncounter(event.cityId) ||
     !['good','bad'].includes(event.outcome) || b.stage !== 'playing' ||
     !move || move.playerId !== b.currentPlayerIndex || !Array.isArray(move.path) || move.path.at(-1) !== event.cityId)) return false;
-  return Object.keys(b).length === 15 && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
+  if (b.prize !== null && (!CITY_IDS.includes(b.prize) || !scoringCard(b.prize) || event ||
+    b.stage !== 'playing' || !move || move.playerId !== b.currentPlayerIndex ||
+    !Array.isArray(move.path) || !move.path.slice(1).includes(b.prize))) return false;
+  return Object.keys(b).length === 16 && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
     Array.isArray(b.scores) && b.scores.length === count &&
     b.scores.every(n => Number.isSafeInteger(n) && n >= 0) && typeof b.overview === 'boolean' &&
     cities(b.aim) && b.aim.length <= CITY_IDS.length &&
     cities(b.preview) && b.preview.length <= CITY_IDS.length &&
-    (!b.preview.length || (b.preview.length > 1 && b.aim.includes(b.preview.at(-1)!) &&
+    (!b.preview.length || (b.preview.length > 1 && b.preview[0] === b.players[b.currentPlayerIndex]?.cityId &&
+      (!b.aim.length || b.aim.includes(b.preview.at(-1)!)) &&
       b.preview.every((id,i) => i === 0 || !!findEdge(b.preview[i-1]!,id)))) &&
     (b.stage === 'setup' ? count === 0 && b.currentPlayerIndex === 0 :
       (b.stage === 'playing' || b.stage === 'settlement') && count >= 2 &&
@@ -78,7 +88,7 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
     b.players.every((p, i) => !!p && Object.keys(p).length === 3 && p.id === i &&
       PIECE_IDS.includes(p.pieceId) && CITY_IDS.includes(p.cityId)) &&
     Array.isArray(b.winnerIds) && b.winnerIds.length <= count && b.winnerIds.every(index) &&
-    cities(b.scoringFaceUp) && b.scoringFaceUp.length <= 3 &&
+    cities(b.scoringFaceUp) && b.scoringFaceUp.length <= 3 && b.scoringFaceUp.every(id => scoringCard(id)) &&
     Array.isArray(b.tickets) && b.tickets.every(t => TICKET_COLORS.includes(t)) &&
     (dice === null || (!!dice && Object.keys(dice).length === 2 &&
       Array.isArray(dice.faces) && [1,2].includes(dice.faces.length) &&

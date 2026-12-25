@@ -65,10 +65,9 @@ describe('presentational game panels', () => {
       <ScoringOverlay
         overlay={{
           cityId: 'hangzhou',
-          playerId: 0,
-          points: 4,
-          title: '杭州风物',
-          blurb: '西湖烟雨与龙井',
+          points: 1,
+          title: '西湖听雨',
+          blurb: '杭州，西湖飘起小雨，荷叶上滚着一颗颗珍珠。',
         }}
         onClose={onClose}
       />,

@@ -30,11 +30,13 @@ describe('app UI flows', () => {
     expect(screen.getByRole('button', { name: '取消静音' })).toBeInTheDocument();
   });
 
-  it('cycles options with keyboard and d-pad', async () => {
+  it('offers route assistance on demand and cycles options with the keyboard', async () => {
     const user = userEvent.setup();
     render(<App rng={() => 0} />);
     await startAndRoll(user);
-    await user.click(screen.getByRole('button', { name: '下一项' }));
+    expect(document.querySelector('.city.reachable')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '线路提示' }));
+    expect(document.querySelector('.city.reachable')).toBeTruthy();
     await user.keyboard('{ArrowRight}{Enter}');
     expect(screen.getByLabelText('方向键控制')).toBeInTheDocument();
   });

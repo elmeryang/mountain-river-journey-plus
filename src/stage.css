@@ -259,7 +259,8 @@
 .aiming .route-controls { width: 100%; gap: 5px; padding: 7px 14px 12px }
 .route-controls .route-picker, .route-controls .move-actions { width: 100%; margin: 0 }
 .route-picker > div { max-height: 50px; overflow: auto; scrollbar-width: thin }
-.route-picker button { height: 44px }
+.route-picker button { height: 44px; font-weight: 700; font-family: inherit; font-size: 14px }
+.route-picker button[aria-pressed=true] { background: #f8d690; color: #103f36 }
 .stick {
   position: relative;
   touch-action: none;
@@ -348,7 +349,7 @@
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .tabletop .control-deck { left: auto; transform: none; right: 12px }
-  .tabletop .postcards, .tabletop .players, .tabletop .ticket small, .tabletop h3 small { display: none }
+  .tabletop .players, .tabletop .ticket small, .tabletop h3 small { display: none }
   .tabletop > [aria-label="车票"] { width: 31vw }
   .tabletop.aiming .board-surface { right: 315px }
   .tabletop .live .city { font-size: 13px }
@@ -367,7 +368,6 @@
   .tabletop .live.wide .city { min-width: 44px; width: 44px; font-size: 11px }
 }
 @media (max-height: 650px) and (orientation:portrait) {
-  .tabletop .postcards { display: none }
   .tabletop.aiming { --deck:214px }
   .aiming .control-deck { height:198px }
   .aiming .stick { height:76px; width:76px }
@@ -406,7 +406,17 @@
 .handoff .score-sheet .player { border-radius: 12px; border: 1px solid #bd9557; text-align: left }
 .handoff .score-sheet .piece { margin: 0 }
 .handoff .score-sheet small { display: block }
-.prize-total { font-weight: bold; color: var(--seal); font-size: 20px }
+.ticket-counter section { margin-top: 14px; border-radius: 10px; background: #123d38; padding: 12px; color: #ffedc2 }
+.ticket-counter section h3 { font-size: 16px; margin-bottom: 9px }
+.ticket-counter .ticket-tray { gap: 7px }
+.ticket-counter .ticket { height: 52px }
+.ticket-counter section .ticket { height: auto; min-height: 36px; font-size: 15px; gap: 2px }
+.ticket-counter section .ticket span { font-size: 16px }
+.ticket-counter section .ticket.empty { opacity: .52 }
+.ticket-counter .roll-picks { display: flex; gap: 10px; align-items: center; border-top: 1px dashed #dab670; margin-top: 12px; padding-top: 10px }
+.roll-picks b { font-size: 14px; padding: .3em .72em; border: 1px solid #ffe6a2; border-radius: 5px }
+.roll-picks .choosing { background: #ffe6a2; color: #923317 }
+.ticket-counter p { margin-block: 12px; font-weight: bold }
 @media (max-height: 570px) {
   .handoff .modal > .piece { display: none }
   .handoff .score-sheet .players { display: grid; grid-template-columns: 1fr 1fr }

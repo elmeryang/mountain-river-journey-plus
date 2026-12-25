@@ -31,3 +31,7 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 ## 棋子
 
 棋盘和选角共用 `travelers.webp`。Three.js 按每个角色的外轮廓、面部和躯干体积建立双面浮雕网格，配独立的玉色鎏金底座。原画的彩绘细节用于正面贴图，镜头保持在正面一侧，走动时棋子沿路线跳跃、转身。
+
+## 公开风物卡
+
+`public/art/postcards-0.webp` 至 `postcards-2.webp` 为 ImageGen 制作的原创城市插画。前两张图集按 3 × 3、最后一张按 2 × 2 排列。按行读取，与 `src/data/scoringCards.ts` 中的 21 个城市依次对应，最后一格为未发牌的北京。桌面缩略图、开场示范和收卡特写共用这些插画。翻牌声 `public/collect.wav` 由 Sound 制作，时长 1.1 秒。

@@ -153,6 +153,9 @@ export interface GameState {
   dice: DiceRoll | null;
   pendingGoIndex: 0 | 1 | null;
   selectedPath: CityId[] | null;
+  routeHints?: boolean;
+  routeMessage?: string;
+  remainingScores?: ScoringOverlay[];
   reachableCityIds: CityId[];
   notices: Notice[];
   infoPopup: InfoPopup | null;
@@ -174,6 +177,9 @@ export type GameAction =
   | { type: 'START_GAME'; pieces?: PieceId[] }
   | { type: 'ROLL_DICE' }
   | { type: 'CHOOSE_GO_COLOR'; color: TicketColor }
+  | { type: 'TOGGLE_HINTS' }
+  | { type: 'UNDO_STOP' }
+  | { type: 'PLAN_STOP'; cityId: CityId }
   | { type: 'SELECT_CITY'; cityId: CityId }
   | { type: 'CYCLE_OPTION'; direction: 1 | -1 }
   | { type: 'CONFIRM' }

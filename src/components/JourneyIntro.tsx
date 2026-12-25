@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { WIN_SCORE } from '../game/settlement';
 import { scoringCard } from '../data/scoringCards';
 import { TICKETS, TICKET_COLORS } from '../data/tickets';
-import { LandmarkIcon } from './landmarks/LandmarkIcon';
+import { PostcardArt } from './PublicCards';
 import { PieceIcon } from './PieceIcon';
 import './intro.css';
 
@@ -31,7 +31,7 @@ function Collect() {
     <div className="intro-steps">{[0,1,2,3].map(i => <i key={i} style={{animationDelay: i*.24+'s'}} />)}</div>
     <div className="intro-piece"><PieceIcon pieceId="panda" size="100%" /></div>
     <div className="intro-postcard">
-      <LandmarkIcon cityId="shenyang" size={64} />沈阳<b>+{scoringCard('shenyang')!.points}</b>
+      <PostcardArt id="shenyang" />沈阳<b>+{scoringCard('shenyang')!.points}</b>
     </div>
   </>;
 }
@@ -44,9 +44,9 @@ function Total() {
 
 const lessons = [
   { duration: 4500, mark: '壹', title: '掷彩骰，拿车票', art: Roll,
-    lines: ['开局没有车票，掷到哪色拿哪色，GO 任选。', '用同色票走对应路线，车票不计分。'] },
+    lines: ['掷到哪色拿哪色，GO 任选，车票不计分。', '按票色逐站选路，点「提示」可自动找路。'] },
   { duration: 4500, mark: '贰', title: '沿途收集风物卡', art: Collect,
-    lines: ['路过或到达亮起的风物城市就能收卡。', '每张 1–4 分，停靠特色城市还有随机奇遇。'] },
+    lines: ['点公开卡听介绍，路过或到达就能收卡。', '每张 1–4 分，停靠特色城市还有随机奇遇。'] },
   { duration: 6000, mark: '叁', title: '到站满 ' + WIN_SCORE + ' 分即胜', art: Total,
     lines: ['停在自己的秘密目的地，', '加上目的地牌满 ' + WIN_SCORE + ' 分，先达成者获胜。', '分数不足就继续收卡，再回来。'] },
 ];

@@ -1,6 +1,6 @@
 import { CITY_IDS, START_CITY_ID } from '../data/cities';
 import { PIECES } from '../data/pieces';
-import { SCORING_CARDS } from '../data/scoringCards';
+import { scoringCard } from '../data/scoringCards';
 import { emptyShownFacts } from './facts';
 import { hopsFromBeijing } from './graph';
 import { shuffle } from './rng';
@@ -100,7 +100,7 @@ export function createInitialState(): GameState {
 // repeat collected cities but never the cards still face up or held in secret.
 export function dealScoringDeck(rng: Rng, players: PlayerState[], faceUp: CityId[] = []) {
   const held = new Set([...players.map(p => p.destinationId), ...faceUp]);
-  return shuffle(rng, SCORING_CARDS.map(card => card.cityId).filter(id => !held.has(id)));
+  return shuffle(rng, CITY_IDS.filter(id => scoringCard(id) && !held.has(id)));
 }
 
 export function startGame(rng: Rng, pieces?: PieceId[]): GameState {

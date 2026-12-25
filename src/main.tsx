@@ -4,6 +4,7 @@ import { PublicScreen } from './components/Projection';
 import App from './App';
 import './index.css';
 import './stage.css';
+import './components/postcards.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

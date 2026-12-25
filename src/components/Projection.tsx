@@ -16,6 +16,9 @@ import { WIN_SCORE } from '../game/settlement';
 import { EncounterCard } from './EncounterCard';
 import { JourneyIntro } from './JourneyIntro';
 import { PlayerHud } from './PlayerHud';
+import { ScoringOverlay } from './ScoringOverlay';
+import { scoringCard } from '../data/scoringCards';
+import { pendingGoIndex } from '../game/dice';
 import { PublicCards } from './PublicCards';
 import { Title } from './SetupScreen';
 import './projection.css';
@@ -136,9 +139,14 @@ export function PublicScreen() {
         <div className="broadcast">
           <div className="board-surface" data-moving={moving}>
             <MapBoard state={board} moving={moving} overview={wide && !moving}
+              manual={!rolling && !!board.dice && pendingGoIndex(board.dice) === null && !board.aim.length}
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>
+          {board.prize && <ScoringOverlay key={board.prize} moving={moving}
+            overlay={scoringCard(board.prize)!} volume={sound ? .88 : 0}
+            traveler={pieceById(board.players[board.currentPlayerIndex]!.pieceId).name}
+            score={board.scores[board.currentPlayerIndex]} />}
           {board.encounter && board.journey && <EncounterCard event={board.encounter}
             serial={board.journey.serial} moving={moving} volume={sound ? .88 : 0} />}
           {board.introStep !== null && <JourneyIntro step={board.introStep} />}
@@ -158,7 +166,7 @@ export function PublicScreen() {
           <TicketTray hand={hud.tickets} title={pieceById(hud.players[hud.currentPlayerIndex]!.pieceId).name + '的车票'} />
           <PublicCards cities={hud.scoringFaceUp} />
           {!moving && !rolling && board.stage === 'playing' && board.introStep === null &&
-            !board.encounter && !board.preview.length && !wide && <div className="goal-note">抵达自己的目的地 · 含目的地牌满 {WIN_SCORE} 分获胜</div>}
+            !board.prize && !board.encounter && !board.preview.length && !wide && <div className="goal-note">抵达自己的目的地 · 含目的地牌满 {WIN_SCORE} 分获胜</div>}
           {(!moving && !rolling && (board.stage === 'settlement' || board.preview.length > 1)) &&
             <div className="destination-ribbon">
               {board.stage === 'settlement'

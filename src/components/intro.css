@@ -40,7 +40,7 @@
 .intro-steps {position:absolute;display:flex;gap:.32em;top:70%}
 .intro-steps i {width:1.06em;height:.66em;border-radius:50%;background:#b4271c;border:.1em solid #fff3bf;box-shadow:0 .14em #974624; animation:intro-light .58s both}
 .intro-postcard {padding:.48em;background:linear-gradient(#fff0c8af,#fff0c8e0),url('/art/atlas.webp') center/cover;position:relative;border-radius:.4em;border:.18em double #926025;box-shadow:0 .22em .3em #37200675;transform:rotate(7deg);font-weight:800;animation:intro-pop .48s both}
-.intro-postcard svg {display:block;height:3.85em;width:3.85em}
+.intro-postcard .postcard-art { width: 3.85em; margin-bottom: .15em }
 .intro-postcard b {position:absolute;right:-.7em;top:-.5em;background:linear-gradient(#fffed3,#f3af32);color:#582009;border:.12em solid #9e5925;width:2em;line-height:1.8em;border-radius:50%;font-size:1.45em;animation:intro-pop .58s 1.28s both}
 .intro-sum {display:flex;align-items:center;gap:.45em;font-weight:bold;color:#974225;white-space:nowrap;font-size:.92em}
 .intro-sum b {padding:1em .65em;border:.18em double #c18a3d;border-radius:.5em;background:#fff4ce;color:#18382f;box-shadow:0 .24em .44em #56341455;animation:intro-pop .45s both}

@@ -1,4 +1,5 @@
 import { cityById } from '../data/cities';
+import { findEdge } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import {
   applyGoChoice,
@@ -11,7 +12,7 @@ import { grantTicket, makeNotice, replacePlayer, applySafetyNetToPlayer } from '
 import { discardRandomTicket } from './tickets';
 import { drawEncounter, effects, story } from '../data/encounters';
 import { selectLocalFact } from './facts';
-import { adjacentCities, pathToCity, payPath, reachableCityIds } from './movement';
+import { adjacentCities, canTraversePath, pathToCity, payPath, reachableCityIds } from './movement';
 import { collectScoringCardsAlongPath } from './scoring';
 import { hasWon, settleGame } from './settlement';
 import { createInitialState, dealScoringDeck, startGame } from './setup';
@@ -40,6 +41,7 @@ function withMoveOptions(state: GameState): GameState {
   return {
     ...state,
     phase: 'awaitMove',
+    routeHints: false, routeMessage: undefined,
     reachableCityIds: reachableCityIds(player),
     selectedPath: null,
     pendingGoIndex: null,
@@ -185,7 +187,8 @@ function applyMove(state: GameState, path: CityId[], rng: Rng, paid = true): Gam
     scoringFaceUp: collected.faceUp,
     scoringDeck: collected.deck,
     notices,
-    scoringOverlay: collected.overlays[0] ?? state.scoringOverlay,
+    scoringOverlay: collected.overlays[0] ?? null,
+    remainingScores: collected.overlays.slice(1),
     selectedPath: path,
     reachableCityIds: [],
   };
@@ -218,6 +221,8 @@ export function reduceGame(
   action: GameAction,
   rng: Rng,
 ): GameState {
+  // Awards are presented before the landing event, handoff or final result.
+  if (state.scoringOverlay && action.type !== 'DISMISS_SCORING' && action.type !== 'RESTART') return state;
   switch (action.type) {
     case 'START_GAME':
       return startGame(rng, action.pieces);
@@ -226,7 +231,8 @@ export function reduceGame(
     case 'DISMISS_INFO':
       return { ...state, infoPopup: null };
     case 'DISMISS_SCORING':
-      return { ...state, scoringOverlay: null };
+      return { ...state, scoringOverlay: state.remainingScores?.[0] ?? null,
+        remainingScores: state.remainingScores?.slice(1) };
     case 'DISMISS_NOTICE':
       return {
         ...state,
@@ -268,6 +274,29 @@ export function reduceGame(
       }
       return next;
     }
+    case 'TOGGLE_HINTS':
+      return state.phase === 'awaitMove'
+        ? { ...state, routeHints: !state.routeHints, routeMessage: undefined } : state;
+    case 'UNDO_STOP': {
+      if (state.phase !== 'awaitMove' || !state.selectedPath) return state;
+      const path = state.selectedPath.slice(0, -1);
+      return { ...state, selectedPath: path.length > 1 ? path : null, routeMessage: undefined };
+    }
+    case 'PLAN_STOP': {
+      if (state.phase !== 'awaitMove') return state;
+      const player = currentPlayer(state);
+      const path = state.selectedPath ?? [player.cityId];
+      const edge = findEdge(path.at(-1)!, action.cityId);
+      if (!edge || path.includes(action.cityId)) return state;
+      if (player.restriction === 'short' && path.length > 1) {
+        return { ...state, routeMessage: '台风来袭，本轮限走一站' };
+      }
+      const left = path.length > 1 ? payPath(player, path) : player.hand;
+      if (!left.includes(edge.color)) {
+        return { ...state, routeMessage: '去' + cityById(action.cityId).name + '还缺一张' + TICKETS[edge.color].label + '票' };
+      }
+      return { ...state, selectedPath: [...path, action.cityId], routeMessage: undefined };
+    }
     case 'SELECT_CITY': {
       if (state.phase === 'freeMove') {
         if (!state.reachableCityIds.includes(action.cityId)) {
@@ -285,11 +314,23 @@ export function reduceGame(
       if (!path) {
         return state;
       }
-      return { ...state, selectedPath: path };
+      return { ...state, selectedPath: path, routeMessage: undefined };
     }
     case 'CYCLE_OPTION': {
       if (state.phase === 'chooseGo') {
         return state;
+      }
+      if (state.phase === 'awaitMove' && !state.routeHints) {
+        // Keyboard arrows change only the last leg of a manual route.
+        const player = currentPlayer(state);
+        const prefix = state.selectedPath?.slice(0, -1) ?? [player.cityId];
+        const options = adjacentCities(prefix.at(-1)!).filter(id =>
+          !prefix.includes(id) && canTraversePath(player, [...prefix, id]));
+        if (!options.length) return state;
+        const last = state.selectedPath?.at(-1);
+        const i = last ? options.indexOf(last) : action.direction === 1 ? -1 : 0;
+        const city = options[(i + action.direction + options.length) % options.length]!;
+        return { ...state, selectedPath: [...prefix, city], routeMessage: undefined };
       }
       const options =
         state.phase === 'awaitMove' || state.phase === 'freeMove'
@@ -386,7 +427,7 @@ export function simulateMatch(
     if (state.infoPopup) {
       state = reduceGame(state, { type: 'DISMISS_INFO' }, rng);
     }
-    if (state.scoringOverlay) {
+    while (state.scoringOverlay) {
       state = reduceGame(state, { type: 'DISMISS_SCORING' }, rng);
     }
     if (state.phase === 'awaitRoll') {
