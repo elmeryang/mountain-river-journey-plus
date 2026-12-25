@@ -1,7 +1,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { cityById } from '../data/cities';
 import type { CityId } from '../game/types';
-import { ground } from './terrain';
+import { ground, pitch } from './terrain';
+import { extent, whole, type Atlas } from './atlas';
 import type { Table } from './travel';
 
 export type Shot = { center: Vector3; height: number; angle: number; yaw: number; fov: number };
@@ -9,17 +10,18 @@ export type View = Table & {
   turnSerial?: number;
   preview?: CityId[];
   overview?: boolean;
+  atlas?: Atlas;
   aim?: CityId[];
 };
 
-export function overview(aspect: number): Shot {
+export function overview(aspect: number, atlas = whole): Shot {
   // Keep the whole board visible between the two rows of corner controls.
-  return { center: new Vector3(0, 18, 0), height: Math.max(745, 1060/aspect),
+  return { center: new Vector3(atlas.x, 18, atlas.y / pitch), height: extent(aspect) / atlas.zoom,
     angle: .69, yaw: 0, fov: 4 };
 }
 
 export function follow(view: View, aspect: number, walk?: {x:number; y:number; onTrack:number}): Shot {
-  if (view.overview) return overview(aspect);
+  if (view.overview) return overview(aspect, view.atlas);
   const current = view.players[view.currentPlayerIndex]!;
   const here = cityById(current.cityId);
   const spot = walk ?? here;

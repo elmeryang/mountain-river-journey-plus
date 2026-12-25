@@ -59,11 +59,6 @@ export function playTone(
   osc.stop(when + duration + 0.02);
 }
 
-export function playFootstep(ctx: AudioContextLike, volume: number): void {
-  playTone(ctx, 140, 0.08, volume * 0.35, 'triangle');
-  playTone(ctx, 90, 0.1, volume * 0.25, 'sine', ctx.currentTime + 0.04);
-}
-
 export function playDice(ctx: AudioContextLike, volume: number): void {
   playTone(ctx, 520, 0.08, volume * 0.3, 'square');
   playTone(ctx, 680, 0.1, volume * 0.25, 'square', ctx.currentTime + 0.07);

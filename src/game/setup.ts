@@ -4,7 +4,6 @@ import { SCORING_CARDS } from '../data/scoringCards';
 import { emptyShownFacts } from './facts';
 import { hopsFromBeijing } from './graph';
 import { shuffle } from './rng';
-import { dealInitialHand } from './tickets';
 import type { CityId, GameState, PieceId, PlayerState, Rng } from './types';
 
 export const PLAYER_COUNT = 6;
@@ -67,7 +66,7 @@ export function createPlayers(rng: Rng, pieces?: PieceId[]): PlayerState[] {
     cityId: START_CITY_ID,
     previousCityId: START_CITY_ID,
     destinationId: destinations[index] as CityId,
-    hand: dealInitialHand(rng, 3),
+    hand: [],
     scoringCards: [],
     skipNextTurn: false,
     eventPoints: 0,

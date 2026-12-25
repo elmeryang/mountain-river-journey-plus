@@ -194,7 +194,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
       }
       const important = here || view.aim?.includes(city.id) || view.preview?.includes(city.id);
       const visible = !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
-        (important || shot!.height > 390 || view.scoringFaceUp.includes(city.id));
+        (important || view.overview || shot!.height > 390 || view.scoringFaceUp.includes(city.id));
       label.style.visibility = visible ? 'visible' : 'hidden';
       label.style.left = p.x + 'px';
       label.style.top = p.y + 'px';
@@ -240,6 +240,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
   }
   function update(state: View) {
     const newTurn = state.turnSerial !== view.turnSerial;
+    const manual = state.overview && view.overview && state.atlas !== view.atlas;
     view = state;
     const move = state.journey;
     const nextPath = state.preview?.join() ?? '';
@@ -253,7 +254,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
       if (pathLight) scene.add(pathLight);
     }
     const key = [state.turnSerial, move?.serial, state.currentPlayerIndex, state.overview,
-      nextPath, state.aim?.join(), ...state.players.map(p => p.cityId)].join('/');
+      state.atlas?.zoom, state.atlas?.x, state.atlas?.y, nextPath, state.aim?.join(), ...state.players.map(p => p.cityId)].join('/');
     if (previous === key) return;
     const first = !previous;
     previous = key;
@@ -262,7 +263,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     from = first ? overview(aspect) : shot;
     tweenStart = performance.now();
     transitionRise = newTurn && from && !state.overview ? Math.min(460, 84 + from.center.distanceTo(follow(state,aspect).center)*.48) : 0;
-    tweenLength = reduced.matches ? 0 : first ? 1080 : state.preview?.length ? 360 : newTurn ? 910 : 700;
+    tweenLength = reduced.matches || manual ? 0 : first ? 1080 : state.preview?.length ? 360 : newTurn ? 910 : 700;
     if (move && move.serial !== serial && !reduced.matches) journeyStart = tweenStart;
     serial = move?.serial;
     tick(tweenStart);

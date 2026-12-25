@@ -28,6 +28,10 @@ export function track(from: CityId, to: CityId) {
 const ease = (t: number) => t * t * (3 - 2*t);
 const hop = 740;
 const focus = 350;
+const stepsPerHop = 4;
+// At each multiple of π the foot touches down. Use the same clock for audio.
+export const footfalls = (legs: number) =>
+  Array.from({ length: legs * stepsPerHop }, (_, i) => (focus + (i + 1) * hop / stepsPerHop) / 1000);
 export const duration = (move: Journey) => 2 * focus + (move.path.length - 1) * hop;
 
 // One camera move per confirmed route. Footfalls land on the same curves as the tracks.
@@ -38,7 +42,7 @@ export function frame(move: Journey, elapsed: number) {
   const a = move.path[index]!, b = move.path[index + 1]!;
   const { x, y } = track(a, b).point(ease(t));
   const amount = ease(Math.max(0, Math.min(1, elapsed / focus, (duration(move) - elapsed) / focus)));
-  const stride = Math.sin(Math.PI * 4 * t);
+  const stride = Math.sin(Math.PI * stepsPerHop * t);
   // The display plinth is in front of the station. Ease onto the stepping
   // stones once clear of its roof, less on short or north-south crossings.
   const dx = cityById(b).x - cityById(a).x;

@@ -3,7 +3,6 @@ import {
   pentatonicNote,
   playDice,
   playEvent,
-  playFootstep,
   playScore,
   playTone,
   scheduleBgmLoop,
@@ -14,7 +13,6 @@ describe('audio placeholders', () => {
   it('synthesizes tones and event cues', () => {
     const ctx = new FakeAudioContext();
     playTone(ctx, 220, 0.1, 0.2);
-    playFootstep(ctx, 0.5);
     playDice(ctx, 0.5);
     playEvent(ctx, 0.5);
     playScore(ctx, 0.5);
@@ -29,7 +27,6 @@ describe('audio placeholders', () => {
     manager.setVolume(0.3);
     expect(manager.getVolume()).toBe(0.3);
     manager.playDice();
-    manager.playFootstep();
     manager.playEvent();
     manager.playScore();
     manager.setMuted(true);

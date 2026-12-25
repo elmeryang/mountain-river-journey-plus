@@ -1,7 +1,6 @@
 import {
   playDice,
   playEvent,
-  playFootstep,
   playScore,
   scheduleBgmLoop,
   type AudioContextLike,
@@ -66,10 +65,6 @@ export class AudioManager {
     if (!this.muted) {
       this.startBgm();
     }
-  }
-
-  playFootstep(): void {
-    this.withContext((ctx) => playFootstep(ctx, this.effectiveVolume()));
   }
 
   playDice(): void {

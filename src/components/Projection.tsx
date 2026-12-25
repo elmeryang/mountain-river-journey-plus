@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { readInvite, useLink } from './useLink';
-import { useJourney, useSettled } from './useJourney';
+import { useFootsteps, useJourney, useSettled } from './useJourney';
 import { TicketTray } from './TicketTray';
 import { CameraToggle } from './CameraToggle';
 import { cityById } from '../data/cities';
@@ -90,6 +90,7 @@ export function PublicScreen() {
   const wide = override ?? board?.overview ?? false;
   const rolling = useRoll(board?.dice ?? null, board?.turnSerial ?? 0);
   const moving = useJourney(board?.journey);
+  useFootsteps(board, sound ? .88 : 0, moving);
   const audioButton = <button className="tool sound-switch" aria-pressed={sound} onClick={async () => {
     if (sound) { rollSound.stop(); setSound(false); return; }
     const ok = await rollSound.arm();
@@ -134,7 +135,7 @@ export function PublicScreen() {
       ) : (
         <div className="broadcast">
           <div className="board-surface" data-moving={moving}>
-            <MapBoard state={board} moving={moving} overview={wide}
+            <MapBoard state={board} moving={moving} overview={wide && !moving}
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>

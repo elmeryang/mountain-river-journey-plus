@@ -242,6 +242,7 @@ export function reduceGame(
       const goIndex = pendingGoIndex(dice);
       const rolled: GameState = {
         ...state,
+        infoPopup: null,
         dice,
         pendingGoIndex: goIndex,
         phase: goIndex === null ? state.phase : 'chooseGo',

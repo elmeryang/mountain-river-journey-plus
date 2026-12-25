@@ -18,7 +18,7 @@ async function startAndRoll(user: ReturnType<typeof userEvent.setup>) {
 describe('app UI flows', () => {
   it('starts a match, rolls, and supports stay plus audio toggle', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    render(<App rng={() => 0} />);
     expect(screen.getAllByRole('heading', { name: '山河之旅 Plus' }).length).toBeGreaterThan(0);
     await startAndRoll(user);
     expect(screen.getByLabelText('山河地图')).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe('app UI flows', () => {
 
   it('cycles options with keyboard and d-pad', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    render(<App rng={() => 0} />);
     await startAndRoll(user);
     await user.click(screen.getByRole('button', { name: '下一项' }));
     await user.keyboard('{ArrowRight}{Enter}');

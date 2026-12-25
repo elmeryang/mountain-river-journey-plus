@@ -6,10 +6,6 @@ export function drawRandomTicket(rng: Rng): TicketColor {
   return pickOne(rng, TICKET_COLORS);
 }
 
-export function dealInitialHand(rng: Rng, count = 3): TicketColor[] {
-  return Array.from({ length: count }, () => drawRandomTicket(rng));
-}
-
 export function countColor(hand: TicketColor[], color: TicketColor): number {
   return hand.filter((item) => item === color).length;
 }

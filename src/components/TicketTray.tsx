@@ -6,11 +6,11 @@ export function TicketTray({ hand, title = '我的车票' }: { hand?: TicketColo
   return (
     <section aria-label="车票">
       {hand && <h3>{title} <small>{hand.length} 张</small></h3>}
-      <div className="ticket-tray">
+      {hand?.length === 0 ? <p className="empty-wallet">暂无车票 · 掷骰获得</p> : <div className="ticket-tray">
         {TICKET_COLORS.map((color) => (
           <TicketCard key={color} color={color} count={hand?.filter((item) => item === color).length} />
         ))}
-      </div>
+      </div>}
     </section>
   );
 }

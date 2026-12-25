@@ -16,7 +16,7 @@ describe('reducer and match lifecycle', () => {
     expect(state.players.every((player) => player.cityId === 'beijing')).toBe(true);
     expect(new Set(state.players.map((player) => player.pieceId)).size).toBe(6);
     expect(state.scoringFaceUp).toHaveLength(3);
-    expect(state.players.every((player) => player.hand.length === 3)).toBe(true);
+    expect(state.players.every((player) => player.hand.length === 0)).toBe(true);
   });
 
   it('rolls, optionally chooses GO, then allows stay or move', () => {

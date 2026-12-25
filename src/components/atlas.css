@@ -1,0 +1,60 @@
+.viewport.wide {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.viewport.wide:active { cursor: grabbing }
+.viewport.wide .city:disabled { pointer-events: none }
+.viewport.wide:not(.live) { container-type: size; overflow: hidden }
+.viewport.wide:not(.live) .map-board { left: 50%; margin: 0; min-width: 0 }
+.map-zoom {
+  position: absolute;
+  right: max(var(--margin), env(safe-area-inset-right));
+  top: 48%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  background: var(--glass);
+  box-shadow: var(--edge);
+  border: 1px solid #ffda87;
+  border-radius: 26px;
+  padding: 3px;
+  align-items: stretch;
+}
+.map-zoom button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: 23px/1 system-ui,sans-serif;
+  box-shadow: none;
+  color: #ffe7ad;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 22px;
+}
+.map-zoom button:enabled:active { background: #ffe7ad22 }
+.map-zoom .map-reset {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  border-radius: 0;
+  border-block: 1px solid #ffda8759;
+}
+.map-reset small { display: block; font-size: 10px; color: #fff2cd }
+@media (orientation: portrait) {
+  .handset .map-zoom {
+    flex-direction: row;
+    inset: auto auto 11px 50%;
+    transform: translateX(-50%);
+  }
+  .handset .map-zoom .map-reset {
+    min-width: 66px;
+    border: none;
+    border-inline: 1px solid #ffda8759;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .handset .map-zoom { right: auto; left: max(12px, env(safe-area-inset-left)); top: 47% }
+}

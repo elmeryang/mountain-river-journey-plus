@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { duration } from './travel';
+import { useEffect, useRef, useState } from 'react';
+import { duration, footfalls, type Table } from './travel';
+import { playSteps, prepareStep } from '../audio/steps';
 import type { Journey } from '../game/types';
 
 export function useJourney(move?: Journey | null) {
@@ -17,6 +18,25 @@ export function useJourney(move?: Journey | null) {
     return () => clearTimeout(timer);
   }, [moving, serial, delay]);
   return moving;
+}
+
+// The game can already have advanced to the next player while the last
+// player's piece is still moving. Never infer the walker from the turn.
+export function useFootsteps(table: Table | null, volume: number, moving: boolean) {
+  const player = table?.players[table.currentPlayerIndex]?.pieceId;
+  const move = table?.journey;
+  const serial = move?.serial;
+  const walker = move && table?.players[move.playerId]?.pieceId;
+  const legs = move ? move.path.length - 1 : 0;
+  const last = useRef(serial);
+  useEffect(() => {
+    if (volume && player) void prepareStep(player);
+  }, [player, volume]);
+  useEffect(() => {
+    if (last.current === serial) return;
+    last.current = serial;
+    if (walker && volume) return playSteps(walker, moving ? footfalls(legs) : [.08], volume);
+  }, [serial, walker, legs, moving, volume]);
 }
 
 // Keep the HUD and public cards on the moving player's turn until the

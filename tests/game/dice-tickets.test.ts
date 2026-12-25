@@ -1,7 +1,6 @@
 import { applyGoChoice, pendingGoIndex, rollTwoDice, ticketsFromDice } from '../../src/game/dice';
 import { createScriptedRng, mulberry32, pickOne, shuffle } from '../../src/game/rng';
 import {
-  dealInitialHand,
   discardRandomTicket,
   applyZeroHandSafetyNet,
 } from '../../src/game/tickets';
@@ -23,10 +22,7 @@ describe('dice and tickets', () => {
     expect(discardRandomTicket([], () => .1).discarded).toBeNull();
   });
 
-  it('deals, discards a ticket, and applies zero-hand safety net', () => {
-    const rng = mulberry32(7);
-    const hand = dealInitialHand(rng, 3);
-    expect(hand).toHaveLength(3);
+  it('discards a ticket and applies zero-hand safety net', () => {
     const discarded = discardRandomTicket(['red', 'black'], () => 0);
     expect(discarded.discarded).toBe('red');
     const rescued = applyZeroHandSafetyNet(

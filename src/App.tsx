@@ -26,7 +26,7 @@ import { sharedAudio } from './audio/AudioManager';
 import { cityById } from './data/cities';
 import { createInitialState, reduceGame } from './game/reducer';
 import { defaultRng } from './game/rng';
-import { useJourney, useSettled } from './components/useJourney';
+import { useFootsteps, useJourney, useSettled } from './components/useJourney';
 import type { GameAction, GameState, PieceId, Rng } from './game/types';
 
 const fallbackRng = defaultRng();
@@ -46,6 +46,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const projection = useProjection(snapshot);
   const rolling = useRoll(state.dice, state.turnSerial);
   const moving = useJourney(state.journey);
+  useFootsteps(state, muted ? 0 : volume, moving);
   const hud = useSettled(state, moving || rolling);
   const roster = useMemo(() => hud === state ? snapshot : publicBoard(hud), [hud, state, snapshot]);
   const current = hud.players[hud.currentPlayerIndex];
@@ -58,7 +59,8 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
     (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
 
   const dispatch = useCallback((action: GameAction) => {
-    if (action.type === 'ROLL_DICE' || action.type === 'CONFIRM') void rollSound.arm();
+    if (['ROLL_DICE','CONFIRM','FREE_MOVE'].includes(action.type)) void rollSound.arm();
+    if (action.type === 'CONFIRM' || action.type === 'FREE_MOVE') setWideTurn(null);
     setState((current) => reduceGame(current, action, rng));
   }, [rng]);
 
@@ -99,12 +101,6 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [state.notices]);
 
   useEffect(() => {
-    if (state.selectedPath && state.selectedPath.length > 1) {
-      sharedAudio.playFootstep();
-    }
-  }, [state.selectedPath]);
-
-  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (blocked || event.repeat) return;
       if (event.key.startsWith('Arrow') && event.target instanceof HTMLButtonElement) {
@@ -134,9 +130,11 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         {playing && current && <button className="badge" aria-label="当前旅人" aria-haspopup="dialog"
           title="查看积分与胜负规则" onClick={() => setPanel('scores')}>
           <PieceIcon pieceId={current.pieceId} size={56} />
-          <span><strong>{pieceById(current.pieceId).name}</strong>
-            <span className="score-medal">{roster.scores[current.id]} 分</span>
+          <span className="badge-name"><strong>{pieceById(current.pieceId).name}</strong>
             <small>{cityById(current.cityId).name} · 第 {hud.turnSerial+1} 回合</small></span>
+          <span className="score-medal" aria-live="polite">
+            <span>积分</span><b>{roster.scores[current.id]} 分</b><span> / {WIN_SCORE}</span>
+          </span>
         </button>}
         <nav aria-label="游戏菜单">
           <button className="tool" aria-label="大屏" data-link={projection.label} onClick={() => setPanel('display')}>
@@ -167,7 +165,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
       </header>
 
       {introStep !== null && <JourneyIntro step={introStep} onStep={setIntroStep} close={closeIntro} />}
-      {panel === 'scores' && <Dialog title="风物积分" close={closePanel}>
+      {panel === 'scores' && <Dialog title="当前积分" close={closePanel}>
         <div className="score-sheet"><PlayerHud state={roster} /></div>
         <VictoryRule />
       </Dialog>}
@@ -200,15 +198,19 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
               preview={moving ? [] : state.selectedPath ?? []}
               onSelectCity={cityId => dispatch({type:'SELECT_CITY',cityId})} />
             <DiceRoller dice={state.dice} turn={state.turnSerial} moving={moving} volume={muted ? 0 : volume} />
+            {state.infoPopup && !blocked && !wide && !state.dice &&
+              <InfoPopup popup={state.infoPopup} onClose={closeFact} />}
           </div>
-          <PlayerHud state={roster} />
-          {!state.dice && !moving && <div className="goal-tab">到站满 {WIN_SCORE} 分即胜</div>}
+          {!passing && panel !== 'scores' && <PlayerHud state={roster} />}
           <PublicCards cities={hud.scoringFaceUp} />
           <TicketTray hand={current.hand} title="手中车票" />
           <aside className="control-deck">
             {current.restriction && <p className="turn-limit">{current.restriction === 'single'
               ? '成都火锅 · 本轮单骰' : '广州台风 · 本轮限走一站'}</p>}
-            <CameraToggle wide={wide} toggle={() => setWideTurn(wide ? null : state.turnSerial)} />
+            <CameraToggle wide={wide} toggle={() => {
+              if (state.infoPopup) closeFact();
+              setWideTurn(wide ? null : state.turnSerial);
+            }} />
             {moving && state.journey
               ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
               : <DPad state={state} dispatch={dispatch} rolling={rolling} />}
@@ -228,6 +230,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
             <PieceIcon pieceId={current.pieceId} size={108} />
             <h2>请把手机交给{current.name}</h2>
             <p>{pieceById(current.pieceId).name} · {cityById(current.cityId).name}</p>
+            <div className="score-sheet"><PlayerHud state={roster} /></div>
             <button className="primary" onClick={() => accept(state.turnSerial)}>接过手机</button>
           </div>
         </div>
@@ -244,11 +247,9 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
       {!moving && !state.encounter && state.scoringOverlay ? (
         <ScoringOverlay
           overlay={state.scoringOverlay}
+          score={snapshot.scores[state.scoringOverlay.playerId]}
           onClose={() => dispatch({ type: 'DISMISS_SCORING' })}
         />
-      ) : null}
-      {state.infoPopup && !blocked ? (
-        <InfoPopup popup={state.infoPopup} onClose={closeFact} />
       ) : null}
     </div>
   );
