@@ -1,6 +1,6 @@
 import {
   AmbientLight, CanvasTexture, DirectionalLight, Mesh, MeshStandardMaterial,
-  OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderer,
+  OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderer, MeshBasicMaterial, PlaneGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TICKETS, TICKET_COLORS } from '../data/tickets';
@@ -38,47 +38,88 @@ export function faceOrder(front: DieFace): DieFace[] {
   return [other[0]!, other[1]!, other[2]!, other[3]!, front, other[4]!];
 }
 
+// The first impact and the subsequent hops are timed to the recorded clacks.
+// Each arc uses constant downward acceleration between consecutive contacts.
+export function tumble(ms: number, side: number) {
+  const t = Math.min(1, Math.max(0,(ms - (side > 0 ? 55 : 0))/1090));
+  const times = [0,.28,.5,.68,.82,.93,1];
+  const i = Math.max(1,times.findIndex(end => t <= end));
+  const a = times[i-1]!, b = times[i]!;
+  const height = (t-a)*(b-t)*1530 + (i === 1 ? (b-t)*175 : 0);
+  const drag = (1-t)**2;
+  return { height, x: side*(39+76*drag) + 16*drag, z: 60 + drag*150 + side*7,
+    pitch: -Math.PI/2 + Math.PI*3.5*drag,
+    yaw: side*(.23 + Math.PI*2.6*drag), bank: side*drag*3.4,
+    scale: Math.max(0,Math.min(1,(1950-ms)/220)) };
+}
+
 export function createDice(canvas: HTMLCanvasElement) {
   const scene = new Scene();
-  const camera = new OrthographicCamera(-80, 80, 42, -42, 1, 500);
-  camera.position.z = 200;
-  const light = new DirectionalLight(0xffefd4, 2.6);
-  light.position.set(-3, 6, 5);
-  scene.add(light, new AmbientLight(0xfffcf7, 1.82));
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setSize(384, 202, false);
-  const shape = new RoundedBoxGeometry(46, 46, 46, 4, 6);
-  const materials = new Map([...TICKET_COLORS, 'go' as const].map(f => [f, enamel(f)]));
-  const dice = [-1, 1].map(sign => {
-    const die = new Mesh(shape, [] as MeshStandardMaterial[]);
-    die.position.x = sign * 36;
-    scene.add(die);
-    return die;
+  const camera = new OrthographicCamera(-160,160,160,-160,1,1400);
+  camera.position.set(0,500,330);
+  camera.lookAt(0,0,0);
+  const light = new DirectionalLight(0xffefd4, 2.65);
+  light.position.set(-3,6,5);
+  scene.add(light,new AmbientLight(0xfffcf7,1.66));
+  const renderer = new WebGLRenderer({ canvas,alpha:true,antialias:true });
+  const shape = new RoundedBoxGeometry(53,53,53,5,7);
+  const materials = new Map([...TICKET_COLORS,'go' as const].map(f => [f,enamel(f)]));
+  const shadowImage = document.createElement('canvas');
+  shadowImage.width = shadowImage.height = 128;
+  const ctx = shadowImage.getContext('2d')!;
+  const gradient = ctx.createRadialGradient(64,64,14,64,64,64);
+  gradient.addColorStop(0,'#2c1109');
+  gradient.addColorStop(1,'#2c110900');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,128,128);
+  const map = new CanvasTexture(shadowImage);
+  const plane = new PlaneGeometry(108,108);
+  const dice = [-1,1].map(side => {
+    const die = new Mesh(shape,[] as MeshStandardMaterial[]);
+    const shadow = new Mesh(plane,new MeshBasicMaterial({map, transparent:true, depthWrite:false}));
+    shadow.rotation.x = -Math.PI/2;
+    scene.add(shadow,die);
+    return {side,die,shadow};
   });
-  let frame = 0;
+  let animation = 0;
   return {
-    show(faces: [DieFace, DieFace], roll: boolean) {
-      cancelAnimationFrame(frame);
-      dice.forEach((die, i) => {
+    show(faces: [DieFace,DieFace], roll: boolean) {
+      cancelAnimationFrame(animation);
+      const w = Math.max(canvas.clientWidth,1), h = Math.max(canvas.clientHeight,1);
+      const scale = Math.min(2, devicePixelRatio, 2000/Math.max(w,h));
+      renderer.setSize(w*scale,h*scale,false);
+      camera.left = -160*w/h;
+      camera.right = -camera.left;
+      camera.updateProjectionMatrix();
+      dice.forEach(({die},i) => {
         die.material = faceOrder(faces[i]!).map(face => materials.get(face)!);
       });
       const start = performance.now();
       const draw = (now: number) => {
-        const t = roll ? Math.min(1, Math.max(0, (now - start) / 570)) : 1;
-        const spin = 2 * Math.PI * (1 - t) ** 2;
-        dice.forEach((die, i) => {
-          const sign = i ? 1 : -1;
-          die.position.y = -3 + 11 * Math.abs(Math.sin(t * Math.PI * 2)) * (1 - t);
-          die.rotation.set(.36 + spin, sign * (.37 + spin), sign * (.11 + spin / 4), 'ZXY');
-        });
-        renderer.render(scene, camera);
-        if (t < 1) frame = requestAnimationFrame(draw);
+        const ms = Math.max(0, now-start);
+        const elapsed = roll ? ms : ms < 1750 ? 1200 : 1950;
+        for (const { side, die, shadow } of dice) {
+          const p = tumble(elapsed,side);
+          die.rotation.set(p.pitch,p.yaw,p.bank,'YXZ');
+          const m = die.matrix.makeRotationFromEuler(die.rotation).elements;
+          const contact = 7 + 19.5*(Math.abs(m[1])+Math.abs(m[5])+Math.abs(m[9]));
+          die.position.set(p.x,p.height+contact*p.scale,p.z);
+          die.scale.setScalar(p.scale);
+          shadow.position.set(p.x+5+p.height*.13,0,p.z-2);
+          shadow.scale.setScalar(p.scale*(1+p.height/135));
+          shadow.material.opacity = .66/(1+p.height/14);
+        }
+        renderer.render(scene,camera);
+        if (elapsed<1950) animation = requestAnimationFrame(draw);
       };
       draw(start);
     },
     dispose() {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(animation);
       materials.forEach(m => { m.map?.dispose(); m.dispose(); });
+      dice.forEach(({shadow}) => shadow.material.dispose());
+      map.dispose();
+      plane.dispose();
       shape.dispose();
       renderer.dispose();
     },

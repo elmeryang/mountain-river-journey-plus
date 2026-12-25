@@ -1,65 +1,62 @@
 import { useEffect, useRef, useState } from 'react';
 import { TICKETS } from '../data/tickets';
-import type { DiceRoll, DieFace } from '../game/types';
+import type { DiceRoll } from '../game/types';
 import type { createDice } from './diceScene';
-import './dice.css';
+import { rollSound } from '../audio/RollSound';
 
-interface Props {
-  dice: DiceRoll | null;
-  canRoll: boolean;
-  onRoll: () => void;
-}
-
-const waiting: [DieFace, DieFace] = ['red', 'go'];
-
-export function DiceRoller({ dice, canRoll, onRoll }: Props) {
+// Keep a single transparent 3D layer above the board for the entire game.
+export function DiceRoller({ dice, turn, volume, moving }: {
+  dice: DiceRoll | null; turn: number; volume: number; moving: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<ReturnType<typeof createDice>>();
-  const faces = dice?.faces ?? waiting;
+  const lastRoll = useRef(-1);
   useEffect(() => {
     if (!window.WebGL2RenderingContext) return;
-    let mounted = true;
-    const surface = canvas.current!;
-    const fallback = () => setScene(undefined);
-    surface.addEventListener('webglcontextlost', fallback);
+    let stopped = false;
     let resource: ReturnType<typeof createDice> | undefined;
-    void import('./diceScene').then(({ createDice }) => {
-      if (!mounted || !canvas.current) return;
+    void import('./diceScene').then(({createDice}) => {
+      if (stopped || !canvas.current) return;
       resource = createDice(canvas.current);
       setScene(resource);
-    }).catch(() => { /* An HTML pair stays visible if WebGL is unavailable. */ });
-    return () => {
-      mounted = false;
-      surface.removeEventListener('webglcontextlost', fallback);
-      resource?.dispose();
-    };
+    }).catch(() => { /* Keep the enamel result chips for non-WebGL browsers. */ });
+    return () => { stopped = true; resource?.dispose(); };
   }, []);
-  const [left, right] = faces;
-  const rolled = faces !== waiting;
+  const a = dice?.faces[0], b = dice?.faces[1];
   useEffect(() => {
-    scene?.show([left, right], rolled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, [scene, left, right, rolled]);
+    if (!volume) rollSound.stop();
+    if (!a || !b) { lastRoll.current = -1; return; }
+    if (lastRoll.current === turn) return;
+    lastRoll.current = turn;
+    void rollSound.play(volume);
+  }, [turn,a,b,volume]);
+  useEffect(() => {
+    if (!a || !b || !scene) return;
+    scene.show([a,b],!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, [scene,turn,a,b]);
+  return <>
+    <canvas className="dice-flight" ref={canvas} hidden={!dice || moving} aria-hidden="true" />
+    {dice && !moving && <div className="rolled" role="status" aria-label="骰子" key={turn}>
+      {dice.faces.map((face,i) => {
+        const color = dice.chosen[i] ?? face;
+        return <b key={i} style={color === 'go' ? {} : { background: TICKETS[color].hex, color:TICKETS[color].ink }}>
+          {color === 'go' ? 'GO' : TICKETS[color].label + '票'}
+        </b>;
+      })}
+    </div>}
+  </>;
+}
 
-  return (
-    <section className="dice" aria-label="骰子">
-      <div className="dice-pair">
-        <canvas ref={canvas} aria-hidden="true" hidden={!scene} />
-        {!scene && faces.map((face, i) => (
-          <span key={i} aria-hidden="true">
-            <b style={face === 'go' ? {} : { background: TICKETS[face].hex, color: TICKETS[face].ink }}>
-              {face === 'go' ? 'GO' : TICKETS[face].label}
-            </b>
-          </span>
-        ))}
-      </div>
-      {canRoll ? <button className="primary" onClick={onRoll}>掷骰</button> : (
-        <div aria-live="polite">
-          {faces.map((face, i) => {
-            const color = dice?.chosen[i];
-            return <div key={i}>{face === 'go' ? color ? 'GO → ' + TICKETS[color].label : 'GO' : TICKETS[face].label + '票'}</div>;
-          })}
-        </div>
-      )}
-    </section>
-  );
+// Do not advance the turn or cover the dice with GO choices before landing.
+export function useRoll(dice: DiceRoll | null, turn: number) {
+  const [landed, setLanded] = useState(-1);
+  const rolling = !!dice && landed !== turn && !!window.WebGL2RenderingContext &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    if (!dice) { setLanded(-1); return; }
+    if (!rolling) return;
+    const timer = setTimeout(() => setLanded(turn), 1730);
+    return () => clearTimeout(timer);
+  },[!!dice,rolling,turn]);
+  return rolling;
 }

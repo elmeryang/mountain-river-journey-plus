@@ -10,7 +10,7 @@ it('sends only the public table, even while viewing cards or choosing a route', 
   const board = publicBoard(state);
   expect(isPublicBoardState(board)).toBe(true);
   expect(Object.keys(board).sort()).toEqual([
-    'currentPlayerIndex', 'dice', 'journey', 'players', 'scoringFaceUp', 'stage', 'tickets', 'turnSerial', 'winnerIds',
+    'aim', 'currentPlayerIndex', 'dice', 'journey', 'overview', 'players', 'preview', 'scoringFaceUp', 'stage', 'tickets', 'turnSerial', 'winnerIds',
   ]);
   for (const player of board.players) {
     expect(Object.keys(player).sort()).toEqual(['cityId', 'id', 'pieceId']);
@@ -26,7 +26,11 @@ it('sends only the public table, even while viewing cards or choosing a route', 
   expect(rolled.tickets).toEqual(roll.players[0]?.hand);
   expect(isPublicBoardState({ ...rolled, tickets: ['unknown'] })).toBe(false);
   expect(isPublicBoardState({ ...rolled, dice: { ...rolled.dice, destinationId: 'xian' } })).toBe(false);
-  expect(publicBoard(reduceGame(roll, { type: 'SELECT_CITY', cityId: 'shenyang' }, () => 0))).toEqual(rolled);
+  const aiming = publicBoard(reduceGame(roll, { type: 'SELECT_CITY', cityId: 'shenyang' }, () => 0));
+  expect(aiming).toEqual({ ...rolled, preview:['beijing','shenyang'] });
+  expect(isPublicBoardState(aiming)).toBe(true);
+  expect(isPublicBoardState({ ...aiming, preview:['beijing','unknown'] })).toBe(false);
+  expect(JSON.stringify(aiming)).not.toContain('destinationId');
 });
 
 it('keeps the scoring card on screen through a turn change until collected', () => {

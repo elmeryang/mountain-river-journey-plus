@@ -40,6 +40,7 @@ export class FakeAudioContext {
 }
 
 Object.defineProperty(window, 'AudioContext', {
+  configurable: true,
   writable: true,
   value: FakeAudioContext,
 });

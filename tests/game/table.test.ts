@@ -1,9 +1,10 @@
-import { Box3 } from 'three';
+import { Box3, Matrix4 } from 'three';
+import type { Journey } from '../../src/game/types';
 import { EDGES } from '../../src/data/edges';
 import { cityById } from '../../src/data/cities';
 import { release } from '../../src/components/models';
 import { cliffs, scenery } from '../../src/components/scenery';
-import { cast } from '../../src/components/tableScene';
+import { cast, trail } from '../../src/components/tableScene';
 import { duration, frame, track } from '../../src/components/travel';
 import { ground, pitch, tilt } from '../../src/components/terrain';
 import { isPublicBoardState, publicBoard } from '../../src/game/publicBoard';
@@ -20,6 +21,21 @@ it('keeps station touch targets aligned with the 3D track in both directions', (
     expect(forward.point(0)).toEqual({ x:a.x, y:a.y });
     expect(forward.point(.25)).toEqual(track(to, from).point(.75));
   }
+});
+
+it('places the route in the scene on top of each ticket step, in either direction', () => {
+  const path = trail(['shenyang', 'beijing', 'zhengzhou']);
+  const first = track('beijing','shenyang');
+  expect(path.count).toBe(first.count + track('beijing','zhengzhou').count - 2);
+  expect(path.material.depthTest).toBe(true);
+  const m = new Matrix4();
+  path.getMatrixAt(0, m);
+  const p = first.point(1 - 1/first.count);
+  const step = ground(p.x,p.y);
+  expect(m.elements[12]).toBeCloseTo(step.x);
+  expect(m.elements[13]).toBeGreaterThan(step.y+5);
+  expect(m.elements[14]).toBeCloseTo(step.z);
+  release(path);
 });
 
 it('constructs and animates the six figures on the relief, including shared stations', () => {
@@ -41,6 +57,20 @@ it('constructs and animates the six figures on the relief, including shared stat
   expect(extent.max.x - extent.min.x).toBeGreaterThan(600);
   expect(cliff.geometry.attributes.position!.count).toBeGreaterThan(1000);
   for (const obj of [figures.root, terrain, cliff]) release(obj);
+});
+
+it('keeps companions on the same side and walks over the middle of a long route', () => {
+  const initial = startGame(mulberry32(20), ['panda','lion']);
+  const figures = cast(initial);
+  for (const zoom of [0, .44, .46, 1]) {
+    figures.place(initial, undefined, zoom);
+    expect(figures.root.children[2]!.position.x).toBeLessThan(figures.root.children[1]!.position.x);
+  }
+  const journey: Journey = { serial: 1, playerId: 0, path: ['beijing','shenyang'] };
+  const step = frame(journey, duration(journey)/2);
+  figures.place({ ...initial, journey }, step, 1);
+  expect(figures.root.children[1]!.position.z).toBeCloseTo(ground(step.x,step.y).z);
+  release(figures.root);
 });
 
 it('retains confirmed detours without revealing a tentative destination', () => {

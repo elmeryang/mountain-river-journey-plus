@@ -5,9 +5,9 @@ import {
 import type { PieceId } from '../game/types';
 
 const primitives = {
-  ball: () => new SphereGeometry(1, 16, 12),
+  ball: () => new SphereGeometry(1, 20, 14),
   block: () => new BoxGeometry(),
-  post: () => new CylinderGeometry(1, 1, 1, 24),
+  post: () => new CylinderGeometry(1, 1, 1, 32),
   peak: () => new CylinderGeometry(.025, 1, 1, 7),
   roof: () => new CylinderGeometry(.35, 1, 1, 4).rotateY(Math.PI / 4),
 };
@@ -142,6 +142,56 @@ export function traveler(id: PieceId) {
     ball(0xffffff, x-.6, 2, z+1.55, 1);
     if (crane || panda) ball(0xff9988, 10*s, -4, 10, 2.5, 1.2, 1);
   }
+  // The cast shares a carved wooden base. Small inlaid stars and a raised
+  // brass rim stay readable when the camera comes down to the tabletop.
+  for (let i = 0; i < 20; i++) {
+    const a = i*Math.PI/10;
+    base.add('ball', 0xffdb65, 11.7*Math.sin(a), 3.75, 11.7*Math.cos(a), .42,.24,.42);
+  }
+  body.add('ball', 0xbf5813, 0,18,11.1,2.3,2.3,2.6);
+  body.add('ball', gold, 0,18,11.6,2,2,2.4);
+  body.add('block', 0x914415, 0,18,14,.91,.91,.32,Math.PI/4);
+  if (soldier) {
+    head.add('ball', 0xef8a50, 0,-2.7,12.6,2,2.35,1.4);
+    head.add('post', red, 0,13,-2,6.3,1.6);
+    head.add('block', gold, 0,13,4.6,2.4,2.4,.9, Math.PI/4);
+    body.add('post', 0x342634, 0,11.5,0,11.2,3);
+    for (let i=-2; i<=2; i++) {
+      head.add('ball', 0x39243a,i*2.4,8,10.9-Math.abs(i)*.36,1.3,3.85,.72,.05*i);
+      for (let j=0; j<3; j++) {
+        const z = 9.8-i*i*.45;
+        body.add('block', j%2 ? 0x923f29 : 0xb45c36,3.64*i,8+j*3.4,z,3.4,3.2,1.4,0,.22*i);
+        body.add('ball', gold,3.64*i,9+j*3.4,z+.75,.47);
+      }
+    }
+  }
+  if (panda) {
+    body.add('post', 0x3a8b41, -12,16,11,1,21,1,.43);
+    for (const i of [0,1,2]) {
+      body.add('ball', i===0 ? 0x6aab27 : 0x95c440,-15-i*2,24-i*2,11,1.6,4.9,.54,1.2-i*.85);
+    }
+    ball(0xff8891,0,-7.5,15,1.1,.56,.4);
+  }
+  if (bronze) {
+    head.add('block',gold,0,12,10,6,6,2,Math.PI/4);
+    head.add('block',jade,0,12,11.2,3,3,1,Math.PI/4);
+    head.add('block',0x12382d,0,-7,9.6,8,1.2,.7);
+  }
+  for (const s of sides) {
+    if (soldier || bronze) {
+      body.add('ball',soldier ? 0x66352d : jade,11*s,18,2,6,3,6);
+      body.add('ball',gold,11*s,17,7,1.2);
+      ball(soldier ? 0xf19256 : 0x235241,15.5*s,-1,0,2,3.3,2);
+    }
+    if (lion) {
+      for (let i=0; i<5; i++) ball(cream,s*(4+2.3*i),7.3+2*Math.sin(i*.8),11,2.55);
+      ball(0xff7b12,14*s,-2,9,2.6);
+      ball(jade,13*s,-1,11,1.6);
+    }
+    if (fish) ball(gold,14*s,0,-2,4,2,9,-s*.5);
+    if (panda || crane || fish) ball(0xff9b86,10*s,-4,11.25,2.5,1.06,.6);
+    ball(0xffebbb,s*(lion || fish ? 9:6.4)+.85,-.1,lion ? 19.5 : panda || fish ? 15.5 : 13.5,.41);
+  }
   const face = head.build();
   face.position.y = 30;
   face.rotation.x = -.44;
@@ -158,10 +208,11 @@ export function traveler(id: PieceId) {
   });
   torso.add(body.build(), face);
   root.add(base.build(), torso);
-  return { root, pose(stride: number, lift: number, turn: number) {
-    torso.position.y = lift;
+  return { root, pose(stride: number, lift: number, turn: number, idle = 0) {
+    torso.position.y = lift + .75*idle;
+    face.rotation.y = idle*.084;
     torso.rotation.set(.12*turn*turn, turn * .96, -.09*stride);
-    face.rotation.z = .09*stride;
+    face.rotation.z = .09*stride + .042*idle;
     for (const { hand, leg, s } of limbs) {
       hand.rotation.x = -.38 + .83*stride*s;
       leg.rotation.x = -.68*stride*s;

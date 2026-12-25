@@ -16,6 +16,7 @@ export function track(from: CityId, to: CityId) {
     : edge?.from === 'beijing' && edge.to === 'harbin' ? [746, 158]
     : [x + 6, y - 6];
   return {
+    count: Math.round(Math.hypot(b.x-a.x, b.y-a.y) / 13),
     d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`,
     point(t: number) {
       const s = 1 - t;
@@ -38,7 +39,11 @@ export function frame(move: Journey, elapsed: number) {
   const { x, y } = track(a, b).point(ease(t));
   const amount = ease(Math.max(0, Math.min(1, elapsed / focus, (duration(move) - elapsed) / focus)));
   const stride = Math.sin(Math.PI * 4 * t);
-  return { x, y, stride, lift: 12 * Math.abs(stride),
-    turn: Math.sin(t*Math.PI) * Math.sign(cityById(b).x - cityById(a).x),
+  // The display plinth is in front of the station. Ease onto the stepping
+  // stones once clear of its roof, less on short or north-south crossings.
+  const dx = cityById(b).x - cityById(a).x;
+  const onTrack = Math.sin(Math.PI*t)**2 * Math.min(1, Math.abs(dx)/112);
+  return { x, y, stride, onTrack, lift: 12 * Math.abs(stride),
+    turn: Math.sin(t*Math.PI) * Math.sign(dx),
     zoom: 1 + 0.78 * amount };
 }

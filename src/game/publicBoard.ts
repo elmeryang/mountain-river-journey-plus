@@ -1,3 +1,4 @@
+import { findEdge } from '../data/edges';
 import { CITY_IDS } from '../data/cities';
 import { PIECE_IDS } from '../data/pieces';
 import { TICKET_COLORS } from '../data/tickets';
@@ -13,12 +14,18 @@ export interface PublicBoardState {
   tickets: TicketColor[];
   dice: DiceRoll | null;
   journey: Journey | null;
+  overview: boolean;
+  aim: CityId[];
+  preview: CityId[];
 }
 
-// Only the active hand, public draw and confirmed movement belong on TV.
-// Never serialize a PlayerState, a route preview or a settlement breakdown.
-export function publicBoard(state: GameState): PublicBoardState {
+// Mirror the pointer and the route deliberately selected on the handset.
+// Never serialize a PlayerState, a destination card or a settlement breakdown.
+export function publicBoard(state: GameState, overview = false): PublicBoardState {
   return {
+    overview,
+    aim: state.phase === 'awaitMove' ? [...state.reachableCityIds] : [],
+    preview: state.phase === 'awaitMove' && state.selectedPath ? [...state.selectedPath] : [],
     stage: state.phase === 'setup' || state.phase === 'settlement' ? state.phase : 'playing',
     players: state.players.map(({ id, pieceId, cityId }) => ({ id, pieceId, cityId })),
     currentPlayerIndex: state.currentPlayerIndex,
@@ -42,7 +49,11 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
   const cities = (ids: CityId[]) => Array.isArray(ids) && ids.every(id => CITY_IDS.includes(id));
   const dice = b.dice;
   const move = b.journey;
-  return Object.keys(b).length === 9 &&
+  return Object.keys(b).length === 12 && typeof b.overview === 'boolean' &&
+    cities(b.aim) && b.aim.length <= CITY_IDS.length &&
+    cities(b.preview) && b.preview.length <= CITY_IDS.length &&
+    (!b.preview.length || (b.preview.length > 1 && b.aim.includes(b.preview.at(-1)!) &&
+      b.preview.every((id,i) => i === 0 || !!findEdge(b.preview[i-1]!,id)))) &&
     (b.stage === 'setup' ? count === 0 && b.currentPlayerIndex === 0 :
       (b.stage === 'playing' || b.stage === 'settlement') && count >= 2 &&
         count <= PIECE_IDS.length && index(b.currentPlayerIndex)) &&

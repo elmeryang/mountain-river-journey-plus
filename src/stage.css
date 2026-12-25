@@ -1,0 +1,373 @@
+/* The table is the viewport. Only game pieces and floating instruments sit above it. */
+.app-shell.showing, .app-shell.handset {
+  --margin: clamp(12px, 2.3vmin, 40px);
+  --glass: linear-gradient(150deg, #174739f7, #082927f2);
+  --edge: inset 0 0 0 2px #133b30, inset 0 0 0 3px #ffdf8f60, 0 3px 0 #523a21, 0 7px 12px #1b1b1173;
+  padding: 0;
+  height: 100dvh;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #092f2c;
+}
+.broadcast, .tabletop, .board-surface, .board-surface .viewport {
+  position: absolute;
+  inset: 0;
+}
+.board-surface { overflow: hidden; isolation: isolate; background: #66bfb6 }
+.board-surface .viewport { border-radius: 0 }
+.board-surface .viewport:not(.live) .map-board { margin: auto; top: 50%; transform: translateY(-50%) }
+.board-surface .live { overflow: hidden }
+.live .map-board {
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: auto;
+}
+.live .map-board::after {
+  background: radial-gradient(ellipse at 50% 42%, transparent 48%, #102b2420 77%, #061a17a8 120%);
+  box-shadow: inset 0 0 6vmin #12342a4d;
+}
+.live .sea, .live .routes, .live .legend { display: none }
+.live .city { width: 5.9%; height: 48px; font-size: clamp(14px, 1.36vw, 34px) }
+.live.focused .city { font-size: clamp(16px, 1.68vw, 42px) }
+.live .city .coin { left: calc(50% + 1.48em); top: 24% }
+.live .city .place { top: 56%; padding: .12em .48em; border-radius: .25em }
+.live .city.here { z-index: 1 }
+.live.focused .here .place {
+  top: 42%;
+  padding: .16em .8em;
+  background: linear-gradient(#cf5026,#9e210f);
+  border: 2px solid #ffe6a5;
+  color: #fff3c5;
+  font: 400 1.4em/1 Brush,serif;
+  box-shadow: inset 0 0 0 2px #8b2b12,0 3px 0 #692315,0 4px 9px #29150775;
+}
+.live.focused .here .coin { left: calc(50% + 2.3em) }
+.live .city.reachable::before { inset: 23% 7%; border-radius: 50% }
+.live .city.selected::before { box-shadow: 0 0 0 .16em #fffde6,0 0 0 .36em #f67f25,0 0 16px 8px #ffcf22 }
+.live .city.reachable .place { border-color: white; box-shadow: 0 0 0 2px #165f49,0 4px 6px #134d30a6 }
+.live .city.selected .place { background: #c93615; box-shadow: 0 0 0 3px #ffb625,0 4px 6px #38170990 }
+.board-surface[data-moving=true] .city.here .place { opacity: .68 }
+.dice-flight { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 2px 2px #6132113b) }
+.rolled, .destination-ribbon {
+  position: absolute;
+  top: max(18px,env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+.rolled { animation: result 1.88s both }
+@keyframes result { 0%, 83% { opacity:0; translate:0 12px } 100% { opacity: 1 } }
+.rolled b {
+  font-size: clamp(14px,1.6vw,32px);
+  border-radius: 12px;
+  border: 3px solid #fff4cb;
+  box-shadow: 0 3px #b87c33, 0 6px 9px #371d1359;
+  background: #094636;
+  padding: .26em .56em;
+}
+.destination-ribbon {
+  top: auto;
+  bottom: calc(var(--margin) + 6px);
+  font-weight: 800;
+  font-size: clamp(17px,1.7vw,38px);
+  max-width: 36%;
+  text-align: center;
+  padding: .42em 1em;
+  color: #fff2c3;
+  background: #822c16f0;
+  border: 2px solid var(--gold);
+  box-shadow: 0 5px 9px #2e190c78;
+  border-radius: 12px;
+}
+.watch-tools, .handset .top-bar {
+  position: absolute;
+  right: max(var(--margin),env(safe-area-inset-right));
+  top: max(var(--margin),env(safe-area-inset-top));
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+.showing .watch-tools .tool, .connect .tool { font-size: clamp(15px,1.2vw,30px); padding: .56em 1em }
+.showing .watch-tools .tool svg { width: 1.25em }
+.connect .sound-switch { background: #fff2c7; color: #114735; box-shadow: 0 2px 0 #db992e }
+.connect .invite { width: min(66vw,39svh) }
+.roster, .handset .players {
+  position: absolute;
+  left: max(var(--margin),env(safe-area-inset-left));
+  top: max(var(--margin),env(safe-area-inset-top));
+  pointer-events: none;
+}
+.roster .turn {
+  width: fit-content;
+  margin-left: .55em;
+  font-size: clamp(15px, 1.25vw, 32px);
+  color: #712d0e;
+  padding: .24em 1em .55em;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(#fff1b9,#d69b48);
+  box-shadow: 0 1px 5px #49210aa6;
+}
+.roster .players, .tabletop .players {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: min(.85vh,12px);
+}
+.roster .players { margin-top: -.36em }
+.roster .player, .tabletop .player, .handset .badge {
+  display: flex;
+  text-align: left;
+  flex-direction: row;
+  gap: .56em;
+  padding: .24em 1.1em .24em .24em;
+  white-space: nowrap;
+  background: var(--glass);
+  border: 1.5px solid #ffd587;
+  box-shadow: var(--edge);
+  border-radius: 4em 1.4em 1.4em 4em;
+  line-height: 1.2;
+  font-size: clamp(12px, min(1.25vw, 1.88vh), 34px);
+}
+.roster .player .piece, .tabletop .player .piece, .handset .badge .piece {
+  width: 3em;
+  max-width: none;
+  height: 3em;
+  background: radial-gradient(ellipse at 50% 30%, #fffad8,#ecb859);
+  border: 1px solid #ffe7a1;
+  border-radius: 50%;
+  padding: 2px;
+}
+.roster .player[aria-current=true], .handset .badge {
+  order: -1;
+  font-size: clamp(16px, min(1.67vw,2.6vh), 50px);
+  color: #541f0b;
+  background: linear-gradient(140deg, #ffe794,#fff4c8 45%,#efb35f);
+  box-shadow: inset 0 0 0 2px #b17735, 0 3px 0 #732f12, 0 6px 12px #43271666;
+}
+.player[aria-current=true] .piece { border: 2px solid #ffefae; background: radial-gradient(#e6fff4,#1e7562) }
+.roster .player[aria-current=true] b, .handset .badge strong { font: 400 1.33em/1 Brush, serif }
+.roster .player small { padding-top: .13em }
+.broadcast > [aria-label="车票"], .tabletop > [aria-label="车票"], .broadcast .postcards, .tabletop .postcards {
+  position: absolute;
+  bottom: max(var(--margin),env(safe-area-inset-bottom));
+  width: min(28vw, 48vh);
+  font-size: clamp(13px,1.25vw,28px);
+  border: 1.5px solid #efd18a;
+  border-radius: 14px;
+  padding: .75em;
+  box-shadow: var(--edge);
+  background: var(--glass);
+  pointer-events: none;
+}
+.broadcast > [aria-label="车票"], .tabletop > [aria-label="车票"] { left: max(var(--margin),env(safe-area-inset-left)) }
+.broadcast .postcards, .tabletop .postcards {
+  width: min(23vw,38vh);
+  right: max(var(--margin),env(safe-area-inset-right));
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.broadcast h3, .tabletop h3 { font-size: 1em; margin: 0 0 .54em }
+.broadcast h3 small, .tabletop h3 small { font-size: .76em }
+.broadcast .postcards h3, .tabletop .postcards h3 {
+  border-radius: 8px;
+  background: #0f352ee8;
+  border: 1px solid #f7d894;
+  padding: .26em .62em;
+  margin: 0 0 .6em;
+}
+.broadcast .postcard, .tabletop .postcard {
+  border: 2px solid #f7d696;
+  font-size: 1em;
+  padding: .7em 0 .38em;
+}
+.broadcast .postcard:first-child, .tabletop .postcard:first-child { transform: rotate(-6deg) translateY(.2em) }
+.broadcast .postcard:last-child, .tabletop .postcard:last-child { transform: rotate(6deg) translateY(.2em) }
+.broadcast .ticket, .tabletop .ticket { min-height: 2.35em; font-size: 1em; padding-inline: .34em }
+.broadcast .ticket span, .tabletop .ticket span { font-size: 1em }
+.broadcast .ticket small, .tabletop .ticket small { display: none }
+.broadcast .ticket-tray, .tabletop .ticket-tray { gap: .4em }
+.broadcast .ticket.empty, .tabletop .ticket.empty { opacity: .6 }
+.handset .top-bar {
+  left: max(var(--margin),env(safe-area-inset-left));
+  width: auto;
+  margin: 0;
+  justify-content: space-between;
+}
+.handset .badge { align-items: center; font-size: 16px }
+.handset .badge small { display: block; font-size: .8em }
+.tabletop .players { top: calc(max(var(--margin),env(safe-area-inset-top)) + 76px) }
+.tabletop .player[aria-current=true] { display: none }
+.control-deck {
+  position: absolute;
+  bottom: max(var(--margin), env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(38vw, 470px);
+  min-width: 304px;
+  border-radius: 68px;
+  border: 2px solid #ffdd8e;
+  background: var(--glass);
+  box-shadow: var(--edge);
+  text-align: center;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.control-deck .tool {
+  position: absolute;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 66px;
+  min-height: 66px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.control-deck .tool svg { width: 28px; height: 28px }
+.control-deck .camera-switch { left: 6% }
+.control-deck .my-card { right: 6% }
+.control-deck .route-controls { display: grid; place-items: center }
+.roll-now {
+  border-radius: 50%;
+  border: 3px solid #fff1af;
+  box-shadow: inset 0 0 0 3px #a3270b,inset 0 0 0 5px #f9a35f,0 6px 0 #781a0d,0 9px 0 #f1b251,0 14px 20px #2817048f;
+  height: 120px;
+  width: 120px;
+  font: 30px/1 Brush, serif;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  background: radial-gradient(circle at 42% 20%,#fc843d,#c3371e 60%,#9d1a0e);
+  padding: 0;
+  margin-top: -9px;
+}
+.roll-now svg { width: 65px; filter: drop-shadow(0 2px 0 #8f2e17) }
+.roll-now:active { box-shadow: inset 0 0 0 3px #b72d13,0 3px 0 #8d2812; translate:0 4px }
+.throwing { color: var(--gold); font: 25px Brush,serif }
+.en-route { max-width: 44%; color: var(--gold) }
+.control-deck .frozen { position: absolute; top:-30px; background: #145b7b; padding: 4px 10px }
+.aiming .control-deck { height: 210px; border-radius: 26px }
+.aiming .route-controls { width: 100%; gap: 5px; padding: 7px 14px 12px }
+.route-controls .route-picker, .route-controls .move-actions { width: 100%; margin: 0 }
+.route-picker > div { max-height: 50px; overflow: auto; scrollbar-width: thin }
+.route-picker button { height: 44px }
+.stick {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: radial-gradient(#163e31,#001915 66%,#a57434 67%,#ffd985 70%);
+  border-radius: 50%;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  box-shadow: 0 2px 0 #fbecab66,inset 0 4px 6px #130700bd;
+}
+.stick > * { pointer-events: none }
+.stick span {
+  display: grid;
+  margin: auto;
+  place-items: center;
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  background: radial-gradient(#458571, #165441);
+  border: 2px solid #edbe70;
+  box-shadow: 0 0 0 2px #b08042,0 6px 7px #050e0e;
+}
+.stick span svg { width: 73% }
+.stick i {
+  position:absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d5ae5f;
+  transform: translate(-50%,-50%);
+}
+.stick .lit { background: #fffbc0; box-shadow: 0 0 0 2px #da8514,0 0 9px 3px #ffbb3b }
+@media (max-width: 850px) {
+  .handset .top-bar .tool { font-size: 0; gap: 0; padding: 0 }
+  .handset .top-bar nav { gap: 4px }
+  .handset .top-bar { gap: 4px }
+  .tabletop .players { display: none }
+  .showing .watch-tools { gap: 4px }
+  .showing .watch-tools .tool { font-size: 13px; padding: 4px 7px }
+  .showing .ticket-tray { grid-template-columns: repeat(2,1fr) }
+  .showing h3 small { display:none }
+  .showing .postcard { font-size: 12px }
+}
+@media (max-width: 820px) and (orientation: portrait) {
+  .handset { --margin: 9px }
+  .handset .badge { padding: 3px 10px 3px 3px; gap: 6px; font-size: 15px }
+  .handset .badge .piece { width: 36px; height: 36px }
+  .handset .badge small { font-size: 11px }
+  .handset .badge strong { font-size: 17px }
+  .tabletop { --bottom: max(env(safe-area-inset-bottom),12px); --deck: 146px }
+  .tabletop.aiming { --deck: 226px }
+  .tabletop .board-surface { bottom: calc(var(--deck) + var(--bottom) + 35px) }
+  .handset .control-deck {
+    width: min(95%,490px);
+    bottom: calc(var(--bottom) + 5px);
+  }
+  .tabletop > [aria-label="车票"] {
+    width: min(95%,490px);
+    bottom: calc(var(--deck) + var(--bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .tabletop > [aria-label="车票"] h3, .tabletop .postcards h3 { display: none }
+  .tabletop .ticket-tray { grid-template-columns: repeat(6,1fr); gap: 4px }
+  .tabletop .ticket { padding: 4px; min-height: 34px; gap: 0; font-size: min(3.6vw,16px) }
+  .tabletop .ticket b { padding-left: 4px }
+  .tabletop .postcards {
+    pointer-events: none; top: calc(58px + max(env(safe-area-inset-top),9px)); right: 9px;
+    bottom: auto; width: 165px;
+  }
+  .tabletop .postcard { padding: 3px 4px; font-size: 10px; white-space: nowrap }
+  .tabletop .postcard svg { width: 62% }
+  .tabletop .postcard .coin { left: -4px; top: -3px; font-size: 12px }
+  .tabletop .rolled { left: 12px; top:calc(58px + max(env(safe-area-inset-top),9px)); transform: none }
+  .tabletop .viewport.wide .city { font-size: 11px; min-width: 31px }
+  .tabletop .viewport.wide .city .place { padding-inline: 2px }
+  .tabletop .live .city { font-size: 13px }
+  .tabletop .live .city .coin { font-size: 13px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .tabletop .control-deck { left: auto; transform: none; right: 12px }
+  .tabletop .postcards, .tabletop .players, .tabletop .ticket small, .tabletop h3 small { display: none }
+  .tabletop > [aria-label="车票"] { width: 31vw }
+  .tabletop.aiming .board-surface { right: 315px }
+  .tabletop .live .city { font-size: 13px }
+}
+@media (max-width: 360px) {
+  .handset .badge .piece { display: none }
+  .handset .badge { padding: 5px 10px }
+}
+
+@media (max-width: 650px) {
+  .handset .top-bar { top: max(6px, env(safe-area-inset-top)) }
+  .handset .top-bar nav { gap: 3px }
+  .handset .badge { min-height: 44px }
+  .handset .tool[data-link="已连大屏"] { border-color:#9bf3a9 }
+  .handset .tool[data-link="连接中断"] { border: 3px solid #fc7534 }
+  .tabletop .live.wide .city { min-width: 44px; width: 44px; font-size: 11px }
+}
+@media (max-height: 650px) and (orientation:portrait) {
+  .tabletop .postcards { display: none }
+  .tabletop.aiming { --deck:214px }
+  .aiming .control-deck { height:198px }
+  .aiming .stick { height:76px; width:76px }
+}

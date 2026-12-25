@@ -23,3 +23,7 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 ## 微缩棋盘
 
 地表轮廓依据 [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 公共领域数据，经 [world-atlas](https://github.com/topojson/world-atlas) 简化到游戏坐标。城市位置为棋盘可读性作了调整。人物、车站、地标和地形侧面由 Three.js 建模。选角和状态栏沿用旅行棋子图集。
+
+## 回合镜头和掷骰
+
+三维镜头按棋子、所选路线和屏幕比例取景。大屏直接使用棋盘视角，牌面和车票单独覆盖在画面上。骰子投掷音效 `public/dice.wav` 使用 Sound 原创生成，录音长度 1.5 秒。

@@ -7,7 +7,7 @@ import { coast } from '../data/coast';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import type { CityId } from '../game/types';
-import { Carving } from './models';
+import { Towns, districts } from './districts';
 import { ground, makePlate } from './terrain';
 import { track } from './travel';
 
@@ -71,24 +71,9 @@ export function continent(image: HTMLImageElement) {
   return { land, dispose() { texture.dispose(); alphaMap.dispose(); } };
 }
 
-function landmark(c: Carving, id: CityId) {
+function landmark(c: Towns, id: CityId) {
   const add = c.add.bind(c);
-  const hall = (x: number, h: number, z: number, w: number, roof: number, wall = red) => {
-    add('block', wall, x, h+5, z, w, 10, w*.55);
-    add('block', ivory, x, h+1, z, w*1.12, 2, w*.66);
-    for (const s of [-1, 0, 1]) {
-      add('block', dark, x+s*w*.28, h+4, z+w*.32, w*.14, 7, 1);
-      add('block', gold, x+s*w*.28, h+6, z+w*.33, w*.1, 2, 1);
-    }
-    add('roof', dark, x, h+10, z, w*1.04, 3, w*.61);
-    add('roof', roof, x, h+13, z, w, 7, w*.6);
-    add('block', gold, x, h+17, z, .78*w, 1.5, 2);
-    for (const side of [-1,1]) {
-      add('block', gold, x+side*w*.41, h+6, z+w*.29, 1.4, 9, 1.4);
-      add('block', roof, x+side*w*.65, h+11, z, .3*w, 2, w*.8, side*.38);
-      add('ball', gold, x+side*w*.77, h+12, z+w*.36, 1.1);
-    }
-  };
+  const hall = c.hall.bind(c);
   const lake = () => add('post', 0x2ac4dc, 0, 1, 0, 18, 2, 15);
   switch (id) {
     case 'urumqi': case 'golmud': case 'kunming':
@@ -102,6 +87,9 @@ function landmark(c: Carving, id: CityId) {
     case 'lhasa':
       for (const s of [-1,1]) hall(s*12, 0, 1, 13, red, white);
       add('block', ivory, 0, 7, -4, 28, 14, 18);
+      for (const x of [-6,0,6]) {
+        for (const y of [4,10]) add('block', dark,x,y,5,3,3,1);
+      }
       hall(0,14,-5,22,gold);
       break;
     case 'lanzhou': case 'hangzhou':
@@ -112,7 +100,10 @@ function landmark(c: Carving, id: CityId) {
         if (i%3 === 0) add('block', dark, i*4,h/2,4,3,h,8);
       }
       if (id === 'hangzhou') hall(7, 2, -10, 11, jade);
-      else add('block', red, 0, 15, 5, 35, 2, 2);
+      else {
+        add('block', red, 0, 19, 5, 35, 2, 2);
+        for (let i = -4; i <= 4; i++) add('block', red,i*4,13,5,1,12,1,i%2 ? -.43 : .43);
+      }
       break;
     case 'guangzhou': case 'shanghai':
       for (const s of [-1,1]) {
@@ -122,7 +113,13 @@ function landmark(c: Carving, id: CityId) {
       }
       add('post', white, 0, 23, 3, 2, 46);
       if (id === 'shanghai') {
-        for (const y of [13,31]) add('ball', 0xef2856, 0,y,3,y === 13 ? 8 : 6);
+        for (const side of [-1,1]) add('post', ivory,side*5,8,3,1.7,18,1.7,side*.45);
+        for (const y of [13,31]) {
+          const r = y === 13 ? 8 : 6;
+          add('ball', 0xef2856, 0,y,3,r);
+          add('post', gold,0,y,3,r+.3,1.3);
+        }
+        add('post', red,0,48,3,1,9);
       } else {
         for (let i = -4; i <= 4; i++) add('post', i < 0 ? 0x239dd3 : 0xc94faf, 0,19+i*4,3,4+i*i*.28,3.8);
       }
@@ -131,7 +128,9 @@ function landmark(c: Carving, id: CityId) {
       for (const i of [-1,1,0]) {
         const h = i === 0 ? 26 : 13;
         add('post', 0xb34822, i*13,h/2,0,8,h);
+        for (const j of [-1,0,1]) add('block', ivory, i*13+j*4,h*.48,7,1.6,h*.37,1);
         add('ball', jade, i*13,h,0,9,11,9);
+        add('post', gold, i*13,h-1,0,9.2,1.2);
         add('post', gold, i*13,h+10,0,1.6,9);
       }
       break;
@@ -151,8 +150,22 @@ function landmark(c: Carving, id: CityId) {
       hall(0, 12, -2, 19, id === 'xian' ? jade : blue);
       break;
     case 'beijing': case 'shenyang':
-      hall(0,0,0,31,gold);
-      hall(0,16,-4,id === 'beijing' ? 24 : 17,gold);
+      if (id === 'beijing') {
+        add('block', red,0,3,0,34,7,15);
+        for (const x of [-12,-6,0,6,12]) {
+          add('block', dark,x,2.5,7.5,3.8,5,1);
+          add('ball', dark,x,5,7.5,1.9,1.6,.5);
+        }
+        hall(0,6,0,28,gold);
+        c.roof(0,21,0,31,15,8,gold);
+        for (const s of [-1,1]) {
+          add('post', gold,13*s,12,10,.6,6);
+          add('ball', red,13*s,14,10,1.8,2.2,1.8);
+        }
+      } else {
+        hall(0,0,0,27,red);
+        hall(0,14,-4,17,gold);
+      }
       break;
     case 'dunhuang': case 'wuhan': case 'zhengzhou':
       for (let i = 0; i < 3; i++) {
@@ -171,18 +184,22 @@ function landmark(c: Carving, id: CityId) {
 }
 
 export function scenery() {
-  const c = new Carving();
+  const c = new Towns();
+  districts(c);
   const add = c.add.bind(c);
   for (const edge of EDGES) {
-    const { point } = track(edge.from, edge.to);
-    const a = point(0), b = point(1);
-    const count = Math.round(Math.hypot(b.x-a.x, b.y-a.y) / 13);
+    const { point, count } = track(edge.from, edge.to);
+    const bridge = edge.from === 'haikou' || edge.to === 'haikou' ||
+      (edge.from === 'shenyang' && edge.to === 'shanghai');
     for (let i = 1; i < count; i++) {
       const { x,y } = point(i/count);
       c.base = ground(x, y);
+      if (bridge) add('post', 0x864024, 0,-12,0,2.65,26);
       add('post', dark, 0,1,0,6.6,3.5);
       add('post', ivory, 0,3,0,6.5,2);
       add('post', TICKETS[edge.color].hex, 0,4.4,0,5.2,1);
+      add('block', dark,0,4.94,0,2.7,.2,2.7,0,.785);
+      add('block', ivory,0,5.08,0,1.85,.2,1.85,0,.785);
     }
   }
   for (const city of CITIES) {
@@ -202,9 +219,13 @@ export function scenery() {
       c.base = ground(x+i*20,y+i*5);
       add('peak', i === 0 ? 0x3c8792 : 0x7caca2, 0,h*.44,0,h*.68,h);
       add('peak', white, 0,h*.755,0,h*.28,h*.4);
+      for (const side of [-1,1]) {
+        add('peak', 0x477d86, side*h*.22,h*.34,6,h*.4,h*.76,h*.3,side*.16);
+        add('peak', ivory, side*h*.17,h*.61,6,h*.16,h*.26,h*.12,side*.16);
+      }
     }
   }
-  for (const [x,y] of [[372,380],[405,415],[431,446],[507,456],[566,365],[667,286],
+  for (const [x,y] of [[372,380],[405,415],[431,446],[507,456],[571,349],[595,296],
     [633,199],[534,244],[768,184],[895,152],[835,182],[739,252],[284,285],[221,350],[473,237],[510,376]]) {
     for (let i = 0; i < 7; i++) {
       c.base = ground(x+Math.sin(i*4)*i*3, y+Math.cos(i*4)*i*2);
@@ -214,7 +235,8 @@ export function scenery() {
     }
   }
   for (const [x,y] of [[895,436],[820,564],[725,607],[846,319]]) {
-    c.base = ground(x,y);
+    c.base = ground(x,y-15);
+    c.base.y = -23.8;
     c.heading = y > 440 ? -.24 : .32;
     add('ball', 0xb9f5eb, 0,0,0,23,1,6);
     add('ball', 0x85371e, 0,4,0,19,5,6);

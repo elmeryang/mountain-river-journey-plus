@@ -1,11 +1,65 @@
 import {
-  DirectionalLight, Group, HemisphereLight, OrthographicCamera, PCFSoftShadowMap, Scene, WebGLRenderer,
+  DirectionalLight, Group, HemisphereLight, Fog, Mesh, MeshStandardMaterial, PerspectiveCamera, PCFSoftShadowMap, PlaneGeometry, Scene, WebGLRenderer,
 } from 'three';
-import { cityById } from '../data/cities';
-import { ground, pitch, tilt } from './terrain';
+import { CanvasTexture, InstancedMesh, Matrix4, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, TorusGeometry } from 'three';
+import type { CityId } from '../game/types';
+import { follow, interpolate, overview, positionCamera, type Shot, type View } from './camera';
+import { CITIES, cityById } from '../data/cities';
+import { ground } from './terrain';
 import { continent, scenery } from './scenery';
 import { Carving, release, traveler } from './models';
-import { duration, frame, type Table } from './travel';
+import { duration, frame, track, type Table } from './travel';
+
+function seaTile() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  const fade = ctx.createLinearGradient(0,0,0,512);
+  fade.addColorStop(0,'#42adb4');
+  fade.addColorStop(.5,'#49b7ba');
+  fade.addColorStop(1,'#42adb4');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0,0,512,512);
+  ctx.strokeStyle = '#beffed48';
+  ctx.lineWidth = 1.8;
+  for (let i=0; i<64; i++) {
+    const x = 26+(i*953)%450, y = 13+(i*1237)%476;
+    ctx.beginPath();
+    ctx.moveTo(x-12,y);
+    ctx.quadraticCurveTo(x,y+7,x+12,y-2);
+    ctx.stroke();
+    if (i%3) continue;
+    ctx.beginPath();
+    ctx.moveTo(x-3,y+8);
+    ctx.lineTo(x+16,y+7);
+    ctx.stroke();
+  }
+  const tile = new CanvasTexture(canvas);
+  tile.colorSpace = SRGBColorSpace;
+  tile.wrapS = tile.wrapT = RepeatWrapping;
+  tile.repeat.set(18,18);
+  return tile;
+}
+
+// Each chosen step gets a raised golden rim. The same depth test as the
+// rest of the scene keeps the route behind figurines and buildings.
+export function trail(path: CityId[]) {
+  const steps = [];
+  for (let i = 1; i < path.length; i++) {
+    const { point, count } = track(path[i-1]!, path[i]!);
+    for (let j = 1; j < count; j++) {
+      const { x, y } = point(j/count);
+      const p = ground(x,y);
+      p.y += 5.35;
+      steps.push(p);
+    }
+  }
+  const rings = new InstancedMesh(new TorusGeometry(5.7,1.65,8,28).rotateX(-Math.PI/2),
+    new MeshBasicMaterial({color: 0xffef56}), steps.length);
+  const matrix = new Matrix4();
+  steps.forEach((p,i) => rings.setMatrixAt(i, matrix.makeTranslation(p.x, p.y, p.z)));
+  return rings;
+}
 
 export function cast(table: Table) {
   const root = new Group();
@@ -16,42 +70,44 @@ export function cast(table: Table) {
   ring.add('post', 0xfff6b3, 0, 2.6,0,22,1);
   const spotlight = ring.build();
   root.add(spotlight, ...pieces.map(p => p.root));
-  function place(state: Table, step?: ReturnType<typeof frame>) {
+  function place(state: Table, step?: ReturnType<typeof frame>, zoom = 0, idle = 0) {
     const active = step && state.journey ? state.journey.playerId : state.currentPlayerIndex;
     const heroCity = step && state.journey ? state.journey.path[0] : state.players[active]!.cityId;
     state.players.forEach((player, i) => {
       const hero = i === active;
       const group = state.players.filter(p => p.cityId === player.cityId && p.id !== active);
       const city = cityById(player.cityId);
-      const centered = group.indexOf(player) - (group.length-1)/2;
       const sharing = !hero && heroCity === player.cityId;
-      const offset = sharing
-        ? group.length > 2 ? centered * 34 : centered < 0 ? -48 : 48
-        : centered * 34;
+      // Keep each companion on its side of the active traveler while zooming.
+      const slot = group.indexOf(player);
+      const row = Math.floor(slot/2);
+      const offset = sharing ? (slot%2 ? 1 : -1) * (48 + zoom + row*(33 + 6*zoom))
+        : (slot - (group.length-1)/2) * 34;
+      const back = sharing ? 17 - 10*zoom + (row ? 16 : 0) : 0;
       const motion = hero ? step : undefined;
       const x = motion?.x ?? city.x + (hero ? 0 : offset);
-      const y = motion?.y ?? city.y - (sharing ? group.length > 2 ? 61 - Math.abs(offset)*.45 : 17 : 0);
+      const y = motion?.y ?? city.y - back;
       const piece = pieces[i]!;
       piece.root.position.copy(ground(x, y));
-      // Lift the figures over the landmark but keep feet at the station.
-      piece.root.position.y += hero ? 48 : 45;
-      piece.root.position.z += 37;
+      // In close-up the front row stands on the ground beside the town.
+      // Higher overview shots lift the pieces so the roofs never occlude them.
+      piece.root.position.y += (hero ? 48 : 45)*(1-zoom) + (hero ? 5.6 : 4)*zoom;
+      piece.root.position.z += (37 + zoom*(hero ? 6 : 2)) * (1 - (motion?.onTrack ?? 0));
       piece.root.scale.setScalar(hero ? 1.52 : group.length > 1 ? .92 : 1.11);
-      piece.pose(motion?.stride ?? 0, motion?.lift ?? 0, motion?.turn ?? 0);
+      piece.root.rotation.y = hero ? 0 : offset * -.002;
+      piece.pose(motion?.stride ?? 0, motion?.lift ?? 0, motion?.turn ?? 0, hero ? idle : 0);
       if (hero) spotlight.position.copy(piece.root.position);
     });
   }
   return { root, place };
 }
 
-export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, initial: Table) {
+export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, initial: View) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-  const width = Math.min(2400, Math.max(1280, canvas.clientWidth * (devicePixelRatio || 1) * 1.4));
-  renderer.setSize(width, width*.66, false);
-  const camera = new OrthographicCamera(-500, 500, 330, -330, 1, 2500);
-  camera.position.set(0, pitch * 1200, tilt * 1200);
-  camera.lookAt(0, 0, 0);
+  const camera = new PerspectiveCamera();
   const scene = new Scene();
+  const mist = new Fog(0xfff1c5, 400, 1200);
+  scene.fog = mist;
   const sun = new DirectionalLight(0xffefd3, 2.5);
   sun.position.set(-460, 1040, 310);
   sun.castShadow = true;
@@ -66,48 +122,141 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, i
   const figures = cast(initial);
   scene.add(new HemisphereLight(0xfffaff, 0xffdba4, 1.62), sun, terrain.land, scenery(), figures.root);
 
+  const waves = seaTile();
+  const water = new Mesh(new PlaneGeometry(4800, 4800), new MeshStandardMaterial({
+    map: waves, roughness: .73 }));
+  water.rotation.x = -Math.PI/2;
+  water.position.y = -24;
+  water.receiveShadow = true;
+  scene.add(water);
   const world = canvas.parentElement!;
-  const viewport = world.parentElement!.parentElement!;
+  const labels = Array.from(world.querySelectorAll<HTMLButtonElement>('.city'));
+  let pathLight: ReturnType<typeof trail> | undefined;
+  let pathKey = '';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let serial = initial.journey?.serial;
   let animation = 0;
   let previous = '';
-  function draw(state: Table, step?: ReturnType<typeof frame>) {
-    figures.place(state, step);
+  let view = initial;
+  let aspect = 1, width = 1, height = 1;
+  let shot: Shot | undefined;
+  let journeyStart = 0;
+  let from: Shot | undefined;
+  let tweenStart = 0;
+  let tweenLength = 0;
+  let transitionRise = 0;
+  let breathe: ReturnType<typeof setTimeout> | undefined;
+
+  function project(x: number,y: number) {
+    const p = ground(x,y);
+    p.project(camera);
+    return { x: (1+p.x)*width/2, y: (1-p.y)*height/2, behind: Math.abs(p.z)>1 };
+  }
+  function draw(next: Shot, step?: ReturnType<typeof frame>) {
+    shot = next;
+    const distance = positionCamera(camera, shot, aspect);
+    mist.near = distance + shot.height*.32;
+    mist.far = distance + shot.height*2.35;
+    const near = Math.min(1,Math.max(0,(465-shot.height)/183));
+    const idle = !reduced.matches && !step ? Math.sin(performance.now()*.0028)*near : 0;
+    figures.place(view, step, near, idle);
+    if (pathLight) pathLight.visible = !step;
     renderer.render(scene, camera);
-    if (step) {
-      const { x, y, zoom } = step;
-      world.style.transformOrigin = x/10 + '% ' + y/6.6 + '%';
-      world.style.transform = 'scale(' + zoom + ')';
-      if (viewport.clientWidth < world.clientWidth) {
-        viewport.scrollLeft = world.clientWidth*x/1000 - viewport.clientWidth/2;
+    const current = view.players[step && view.journey ? view.journey.playerId : view.currentPlayerIndex]!;
+    labels.forEach((label,i) => {
+      const city = CITIES[i]!;
+      const here = city.id === current.cityId;
+      const p = project(city.x,city.y);
+      if (here && !step && near) {
+        const foot = ground(city.x,city.y);
+        foot.z += 61*near;
+        foot.project(camera);
+        p.x = (1+foot.x)*width/2;
+        p.y = (1-foot.y)*height/2;
       }
-    } else {
-      world.style.transform = '';
-    }
+      const important = here || view.aim?.includes(city.id) || view.preview?.includes(city.id);
+      const visible = !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
+        (important || shot!.height > 390 || view.scoringFaceUp.includes(city.id));
+      label.style.visibility = visible ? 'visible' : 'hidden';
+      label.style.left = p.x + 'px';
+      label.style.top = p.y + 'px';
+    });
   }
-  function update(state: Table) {
-    const move = state.journey;
-    const key = [move?.serial, state.currentPlayerIndex, ...state.players.map(p => p.cityId)].join('/');
-    if (previous === key) return;
-    previous = key;
-    cancelAnimationFrame(animation);
-    if (!move || move.serial === serial || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      draw(state);
-      return;
-    }
-    serial = move.serial;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const elapsed = now - start;
+  function tick(now: number) {
+    const move = view.journey;
+    if (move && journeyStart) {
+      const elapsed = now - journeyStart;
       if (elapsed < duration(move)) {
-        draw(state, frame(move, elapsed));
+        const step = frame(move, Math.max(elapsed,0));
+        const target = follow(view, aspect, step);
+        draw(from ? interpolate(from,target,Math.min(1, Math.max(elapsed/350,0))) : target, step);
         animation = requestAnimationFrame(tick);
-      } else draw(state);
-    };
-    tick(start);
+        return;
+      }
+      journeyStart = 0;
+      from = shot;
+      tweenStart = now;
+      tweenLength = 850;
+    }
+    const target = follow(view,aspect);
+    const t = tweenLength ? Math.max(0,Math.min(1,(now-tweenStart)/tweenLength)) : 1;
+    const next = from ? interpolate(from,target,t) : target;
+    if (transitionRise && t<1) {
+      const arc = Math.sin(t*Math.PI)**2;
+      next.height += transitionRise*arc;
+      next.angle += .1*arc;
+    }
+    draw(next);
+    if (t < 1) animation = requestAnimationFrame(tick);
+    else if (!view.overview && !view.aim?.length && !reduced.matches) {
+      breathe = setTimeout(() => { animation = requestAnimationFrame(tick); },85);
+    }
   }
+  function resize() {
+    width = Math.max(canvas.clientWidth,1);
+    height = Math.max(canvas.clientHeight,1);
+    aspect = width / height;
+    const scale = Math.min(devicePixelRatio || 1, 2, 2300/Math.max(width,height));
+    renderer.setSize(width*scale, height*scale, false);
+    if (!journeyStart) draw(follow(view,aspect));
+  }
+  function update(state: View) {
+    const newTurn = state.turnSerial !== view.turnSerial;
+    view = state;
+    const move = state.journey;
+    const nextPath = state.preview?.join() ?? '';
+    if (nextPath !== pathKey) {
+      pathKey = nextPath;
+      if (pathLight) {
+        scene.remove(pathLight);
+        release(pathLight);
+      }
+      pathLight = state.preview && state.preview.length > 1 ? trail(state.preview) : undefined;
+      if (pathLight) scene.add(pathLight);
+    }
+    const key = [state.turnSerial, move?.serial, state.currentPlayerIndex, state.overview,
+      nextPath, state.aim?.join(), ...state.players.map(p => p.cityId)].join('/');
+    if (previous === key) return;
+    const first = !previous;
+    previous = key;
+    clearTimeout(breathe);
+    cancelAnimationFrame(animation);
+    from = first ? overview(aspect) : shot;
+    tweenStart = performance.now();
+    transitionRise = newTurn && from && !state.overview ? Math.min(460, 84 + from.center.distanceTo(follow(state,aspect).center)*.48) : 0;
+    tweenLength = reduced.matches ? 0 : first ? 1080 : state.preview?.length ? 360 : newTurn ? 910 : 700;
+    if (move && move.serial !== serial && !reduced.matches) journeyStart = tweenStart;
+    serial = move?.serial;
+    tick(tweenStart);
+  }
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
   update(initial);
   return { update, dispose() {
+    observer.disconnect();
+    clearTimeout(breathe);
+    waves.dispose();
     cancelAnimationFrame(animation);
     sun.shadow.dispose();
     terrain.dispose();

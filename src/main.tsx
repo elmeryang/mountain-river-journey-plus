@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { PublicScreen } from './components/Projection';
 import App from './App';
 import './index.css';
+import './stage.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

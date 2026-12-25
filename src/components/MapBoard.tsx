@@ -6,6 +6,7 @@ import { scoringCard } from '../data/scoringCards';
 import { pathEdges } from '../game/graph';
 import { coast } from '../data/coast';
 import { track, type Table } from './travel';
+import type { View } from './camera';
 import type { tableScene } from './tableScene';
 import type { CityId, GameState } from '../game/types';
 import { LandmarkIcon } from './landmarks/LandmarkIcon';
@@ -17,19 +18,22 @@ const outline = coast.map(loop => 'M' + loop.join('L') + 'Z').join(' ');
 interface Props {
   state: Table & Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
   moving?: boolean;
+  overview?: boolean;
+  aim?: CityId[];
+  preview?: CityId[];
   onSelectCity?: (cityId: CityId) => void;
 }
 
-export function MapBoard({ state, moving, onSelectCity }: Props) {
+export function MapBoard({ state, moving, overview = false, onSelectCity, aim = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
   const player = state.players[moving && state.journey ? state.journey.playerId : state.currentPlayerIndex]!;
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof tableScene>>(undefined);
-  const latest = useRef(state);
+  const latest = useRef<View>({ ...state, overview, aim, preview });
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    latest.current = state;
-    scene.current?.update(state);
-  }, [state]);
+    latest.current = { ...state, overview, aim, preview };
+    scene.current?.update(latest.current);
+  }, [state, overview, aim, preview]);
   useEffect(() => {
     if (!window.WebGL2RenderingContext) return;
     let stopped = false;
@@ -54,23 +58,23 @@ export function MapBoard({ state, moving, onSelectCity }: Props) {
       scene.current?.dispose();
     };
   }, []);
-  const target = state.selectedPath?.at(-1);
-  const selected = new Set(pathEdges(state.selectedPath ?? []).map(edge => edge.id));
+  const target = preview?.at(-1);
+  const selected = new Set(pathEdges(preview ?? []).map(edge => edge.id));
   const viewport = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = viewport.current;
-    if (!el || moving) return;
+    if (!el || moving || ready) return;
     const center = () => {
       el.scrollLeft = cityById(target ?? player.cityId).x / 1000 * el.scrollWidth - el.clientWidth / 2;
     };
     center();
     window.addEventListener('resize', center);
     return () => window.removeEventListener('resize', center);
-  }, [player.id, player.cityId, target, moving]);
+  }, [player.id, player.cityId, target, moving, ready]);
 
   return (
-    <div ref={viewport} className="viewport" role="region" aria-label="山河地图">
+    <div ref={viewport} className={'viewport' + (ready ? ' live' : '') + (overview ? ' wide' : ' focused')} role="region" aria-label="山河地图">
       <div className="map-board">
         <div className={ready ? 'world rendered' : 'world'}>
           <svg className="sea" viewBox="0 0 1000 660" aria-hidden="true">
@@ -109,15 +113,15 @@ export function MapBoard({ state, moving, onSelectCity }: Props) {
             ))}
           </svg>
           {CITIES.map(city => {
-            const canSelect = state.reachableCityIds?.includes(city.id);
+            const canSelect = aim?.includes(city.id);
             const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
             const here = player.cityId === city.id;
-            const className = ['city', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
+            const className = ['city', canSelect && 'waypoint', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
               .filter(Boolean).join(' ');
             return (
               <button type="button" key={city.id} className={className}
                 style={{ left: city.x / 10 + '%', top: city.y / 6.6 + '%' }}
-                disabled={!canSelect} aria-label={city.name} aria-pressed={target === city.id}
+                disabled={!onSelectCity || !canSelect} aria-label={city.name} aria-pressed={target === city.id}
                 onClick={() => onSelectCity?.(city.id)}>
                 <span className="plinth" />
                 <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>

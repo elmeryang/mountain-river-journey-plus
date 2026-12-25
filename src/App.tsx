@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AudioControls } from './components/AudioControls';
 import { DPad } from './components/DPad';
-import { DiceRoller } from './components/DiceRoller';
+import { rollSound } from './audio/RollSound';
+import { CameraToggle } from './components/CameraToggle';
+import { TicketTray } from './components/TicketTray';
+import { DiceRoller, useRoll } from './components/DiceRoller';
 import { EventModals } from './components/EventModals';
 import { InfoPopup } from './components/InfoPopup';
 import { MapBoard } from './components/MapBoard';
@@ -32,31 +35,37 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
 
   const [panel, setPanel] = useState<'guide' | 'log' | 'cards' | 'display' | null>(null);
   const closePanel = useCallback(() => setPanel(null), []);
-  const projection = useProjection(useMemo(() => publicBoard(state), [state]));
+  const [wideTurn, setWideTurn] = useState<number | null>(null);
+  const wide = wideTurn === state.turnSerial;
+  const projection = useProjection(useMemo(() => publicBoard(state, wide), [state,wide]));
+  const rolling = useRoll(state.dice, state.turnSerial);
   const moving = useJourney(state.journey);
-  const hud = useSettled(state, moving);
+  const hud = useSettled(state, moving || rolling);
   const current = hud.players[hud.currentPlayerIndex];
   const [accepted, accept] = useState(0);
   const passing = !moving && state.phase === 'awaitRoll' && accepted !== state.turnSerial && !state.scoringOverlay;
-  const eventOpen = moving || passing || Boolean(state.scoringOverlay) ||
+  const eventOpen = rolling || moving || passing || Boolean(state.scoringOverlay) ||
     ['chooseGo', 'shanghaiBonus', 'guangzhouFreeMove', 'xianSteal'].includes(state.phase);
   const playing = state.phase !== 'setup' && (moving || state.phase !== 'settlement');
   const blocked = eventOpen || panel || state.scoringOverlay ||
     (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
 
   const dispatch = useCallback((action: GameAction) => {
+    if (action.type === 'ROLL_DICE' || action.type === 'CONFIRM') void rollSound.arm();
     setState((current) => reduceGame(current, action, rng));
   }, [rng]);
 
   const closeFact = useCallback(() => dispatch({ type: 'DISMISS_INFO' }), [dispatch]);
 
   const unlockAudio = useCallback(async () => {
-    await sharedAudio.unlock();
+    void rollSound.arm();
+    await sharedAudio.unlock().catch(() => {});
   }, []);
 
   const startGame = useCallback(async (pieces?: PieceId[]) => {
     accept(0);
-    await unlockAudio();
+    setWideTurn(null);
+    void unlockAudio();
     dispatch({ type: 'START_GAME', pieces });
   }, [dispatch, unlockAudio]);
 
@@ -67,12 +76,6 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   useEffect(() => {
     sharedAudio.setVolume(volume);
   }, [volume]);
-
-  useEffect(() => {
-    if (state.dice) {
-      sharedAudio.playDice();
-    }
-  }, [state.turnSerial, state.dice]);
 
   useEffect(() => {
     if (state.scoringOverlay) {
@@ -116,10 +119,14 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [blocked, dispatch]);
 
   return (
-    <div className={state.phase === 'setup' ? 'cover' : 'app-shell'}>
+    <div className={state.phase === 'setup' ? 'cover' : playing ? 'app-shell handset' : 'app-shell'}>
       <header className="top-bar" inert={eventOpen}>
-        {state.phase !== 'setup' && <Title />}
-        {playing && <span className="turn">第 {hud.turnSerial + 1} 回合</span>}
+        {!playing && state.phase !== 'setup' && <Title />}
+        {playing && current && <section className="badge" aria-label="当前旅人">
+          <PieceIcon pieceId={current.pieceId} size={56} />
+          <div><strong>{pieceById(current.pieceId).name}</strong>
+            <small>{cityById(current.cityId).name} · 第 {hud.turnSerial+1} 回合</small></div>
+        </section>}
         <nav aria-label="游戏菜单">
           <button className="tool" aria-label="大屏" data-link={projection.label} onClick={() => setPanel('display')}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -171,34 +178,28 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         <SettlementScreen state={state} onRestart={() => dispatch({ type: 'RESTART' })} />
       )}
       {playing && current && (
-        <main className="layout" inert={eventOpen}>
-          <div className="board-frame">
-            <MapBoard state={state} moving={moving} onSelectCity={cityId => dispatch({ type: 'SELECT_CITY', cityId })} />
+        <main className={'tabletop' + (state.phase === 'awaitMove' && !rolling ? ' aiming' : '')} inert={eventOpen}>
+          <div className="board-surface" data-moving={moving}>
+            <MapBoard state={state} overview={wide} moving={moving} aim={rolling || moving ? [] : state.reachableCityIds}
+              preview={moving ? [] : state.selectedPath ?? []}
+              onSelectCity={cityId => dispatch({type:'SELECT_CITY',cityId})} />
+            <DiceRoller dice={state.dice} turn={state.turnSerial} moving={moving} volume={muted ? 0 : volume} />
           </div>
           <PlayerHud state={hud} />
-          <aside className="tray">
-            <div className="turn-area">
-              <section className="current" aria-label="当前旅人">
-                <PieceIcon pieceId={current.pieceId} size={62} />
-                <div>
-                  <strong>{pieceById(current.pieceId).name}</strong> <small>{current.name}</small>
-                  <div>当前在{cityById(current.cityId).name}</div>
-                </div>
-              </section>
-              {current.frozenThisTurn && <p>本回合冰冻，每段需两张同色票。</p>}
-              <DiceRoller dice={hud.dice} canRoll={!moving && state.phase === 'awaitRoll'}
-                onRoll={() => dispatch({ type: 'ROLL_DICE' })} />
-              {moving && state.journey
-                ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
-                : <DPad state={state} dispatch={dispatch} />}
-            </div>
-            <button className="hand-button" onClick={() => setPanel('cards')}>
+          <PublicCards cities={hud.scoringFaceUp} />
+          <TicketTray hand={current.hand} title="手中车票" />
+          <aside className="control-deck">
+            {current.frozenThisTurn && <p className="frozen">冰冻 · 每段需两张同色票</p>}
+            <CameraToggle wide={wide} toggle={() => setWideTurn(wide ? null : state.turnSerial)} />
+            {moving && state.journey
+              ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
+              : <DPad state={state} dispatch={dispatch} rolling={rolling} />}
+            <button className="my-card tool" aria-label="查看我的卡牌" onClick={() => setPanel('cards')}>
               <svg viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z" />
               </svg>
-              查看我的卡牌
+              手牌
             </button>
-            <PublicCards cities={hud.scoringFaceUp} />
           </aside>
         </main>
       )}
@@ -213,7 +214,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
           </div>
         </div>
       )}
-      {!moving && !state.scoringOverlay && <EventModals
+      {!rolling && !moving && !state.scoringOverlay && <EventModals
         state={state}
         onGoColor={(color) => dispatch({ type: 'CHOOSE_GO_COLOR', color })}
         onBonusColor={(color) => dispatch({ type: 'CHOOSE_BONUS_COLOR', color })}

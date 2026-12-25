@@ -3,7 +3,10 @@ import { QRCodeSVG } from 'qrcode.react';
 import { readInvite, useLink } from './useLink';
 import { useJourney, useSettled } from './useJourney';
 import { TicketTray } from './TicketTray';
-import { DiceRoller } from './DiceRoller';
+import { CameraToggle } from './CameraToggle';
+import { cityById } from '../data/cities';
+import { rollSound } from '../audio/RollSound';
+import { DiceRoller, useRoll } from './DiceRoller';
 import { pieceById } from '../data/pieces';
 import { isPublicBoardState, type PublicBoardState } from '../game/publicBoard';
 import { Dialog } from './Guide';
@@ -77,8 +80,21 @@ export function PublicScreen() {
   const pairing = usePairScreen({ role: 'display', onReceive: setBoard });
   const link = useLink(pairing.connected ? '' : invite, { receive: setBoard });
   const linked = pairing.connected || link.status === 'linked';
+  const [sound,setSound] = useState(false);
+  const [unavailable,setUnavailable] = useState(false);
+  const [override, setOverride] = useState<boolean | null>(null);
+  useEffect(() => setOverride(null), [board?.turnSerial,board?.overview]);
+  const wide = override ?? board?.overview ?? false;
+  const rolling = useRoll(board?.dice ?? null, board?.turnSerial ?? 0);
   const moving = useJourney(board?.journey);
-  const hud = useSettled(board, moving) ?? board;
+  const audioButton = <button className="tool sound-switch" aria-pressed={sound} onClick={async () => {
+    if (sound) { rollSound.stop(); setSound(false); return; }
+    const ok = await rollSound.arm();
+    setUnavailable(!ok);
+    setSound(ok);
+    if (ok) void rollSound.play(.88);
+  }}>{sound ? '大屏静音' : unavailable ? '重试音效' : '开启音效'}</button>;
+  const hud = useSettled(board, moving || rolling) ?? board;
   useEffect(() => {
     if (pairing.connected) setOptions(false);
   }, [pairing.connected]);
@@ -94,7 +110,7 @@ export function PublicScreen() {
 
   const waiting = !hud || !board || board.stage === 'setup' || (!room && !linked);
   return (
-    <main className="app-shell display">
+    <main className={waiting ? 'app-shell display' : 'app-shell display showing'}>
       {waiting ? (
         <section className="connect">
           <Title />
@@ -107,33 +123,39 @@ export function PublicScreen() {
                 : <p>正在准备二维码…</p>}
             <p>2–6 人轮流传递手机 · 目的地仅自己可见</p>
           </>}
+          {audioButton}
           {!room && link.status !== 'linked' && <details open={pairing.connected}>
             <summary>手动配对</summary>{pairing.panel}
           </details>}
         </section>
       ) : (
-        <div className="projected-table">
-          <div className="board-frame"><MapBoard state={board} moving={moving} />
-            {board.dice && <div className="casting" hidden={moving} key={board.turnSerial}>
-              <DiceRoller dice={board.dice} canRoll={false} onRoll={() => {}} />
-            </div>}</div>
-          <aside className="tray">
-            <Title />
-            <div className="turn">
-              {moving && board.journey ? pieceById(board.players[board.journey.playerId]!.pieceId).name + ' · 旅途中'
-                : board.stage === 'settlement'
-                ? '胜者 · ' + board.winnerIds.map(id => pieceById(board.players[id]!.pieceId).name).join('、')
-                : '第 ' + (board.turnSerial + 1) + ' 回合'}
-            </div>
+        <div className="broadcast">
+          <div className="board-surface" data-moving={moving}>
+            <MapBoard state={board} moving={moving} overview={wide}
+              aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
+            <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
+          </div>
+          <div className="watch-tools">
+            {pairing.connected && <button className="tool" onClick={() => setOptions(true)}>配对</button>}
+            {audioButton}
+            <CameraToggle wide={wide} toggle={() => setOverride(!wide)} />
+            {document.fullscreenEnabled && <button className="tool" onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void document.documentElement.requestFullscreen();
+            }}>全屏</button>}
+          </div>
+          <section className="roster">
+            <div className="turn">{moving ? '旅途中' : '第 ' + (hud.turnSerial + 1) + ' 回合'}</div>
             <PlayerHud state={hud} />
-            <TicketTray hand={hud.tickets} title={pieceById(hud.players[hud.currentPlayerIndex]!.pieceId).name + '的车票'} />
-            <PublicCards cities={hud.scoringFaceUp} />
-            {pairing.connected && (
-              <button className="tool" onClick={() => setOptions(true)}>
-                大屏已连接
-              </button>
-            )}
-          </aside>
+          </section>
+          <TicketTray hand={hud.tickets} title={pieceById(hud.players[hud.currentPlayerIndex]!.pieceId).name + '的车票'} />
+          <PublicCards cities={hud.scoringFaceUp} />
+          {(!moving && !rolling && (board.stage === 'settlement' || board.preview.length > 1)) &&
+            <div className="destination-ribbon">
+              {board.stage === 'settlement'
+                ? '胜者 · ' + board.winnerIds.map(id => pieceById(board.players[id]!.pieceId).name).join('、')
+                : board.preview.map(id => cityById(id).name).join(' → ')}
+            </div>}
           {options && <Dialog title="大屏配对" close={() => setOptions(false)}>{pairing.panel}</Dialog>}
         </div>
       )}

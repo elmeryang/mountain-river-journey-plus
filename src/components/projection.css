@@ -2,32 +2,6 @@
 .connect { margin: auto }
 .guide h3 { margin-top: 20px }
 .guide a { color: var(--seal); display: inline-flex; align-items: center; min-height: 44px }
-.projected-table {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(270px, 21vw, 450px);
-  gap: 16px;
-  margin: auto;
-  width: min(100%, calc(150svh + clamp(270px, 21vw, 450px) - 58px));
-  grid-template-areas: "map actions";
-}
-.projected-table .players { grid-template-columns: repeat(2, 1fr); row-gap: 10px }
-.projected-table .player { flex-direction: column; text-align: center; font-size: clamp(14px, 1.15vw, 30px) }
-.projected-table .player .piece { width: min(60%, 6svh); max-width: none }
-.projected-table .tray { padding: 14px; gap: 10px }
-.projected-table .turn { text-align: center; font-size: clamp(20px, 1.45vw, 34px) }
-.projected-table .title { justify-content: center; font-size: clamp(30px, 3vw, 72px) }
-.projected-table .map-board { min-width: 0 }
-.projected-table .city { min-width: 0; min-height: 0 }
-@media (max-width: 940px) {
-  .projected-table { grid-template-areas: "map" "actions"; grid-template-columns: 100% }
-  .projected-table .tray { display: flex; align-items: stretch }
-  .projected-table .players { grid-template-columns: repeat(3, 1fr) }
-}
-@media (max-height: 740px) and (min-width: 941px) {
-  .projected-table .player { flex-direction: row; font-size: 13px }
-  .projected-table .postcard svg { width: 43px }
-}
-
 .pair-panel { display: grid; gap: 12px; margin-top: 14px; color: var(--ink) }
 .pair-panel input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #ae8049; border-radius: 7px; padding: 8px; font-size: 16px; background: #fffaf0 }
 .pair-panel small { color: var(--seal) }
@@ -53,33 +27,3 @@
 .connect details { width: min(100%, 420px); color: var(--gold) }
 .connect summary { cursor: pointer; padding: 8px }
 .connect .pair-panel, .connect .pair-panel small { color: var(--paper) }
-.projected-table .tray { align-self: stretch; gap: 1svh; min-width: 0 }
-.projected-table .players { gap: 5px }
-.projected-table .player { flex-direction: row; padding: .68svh 0; font-size: clamp(13px,1.65svh,32px); gap: 3% }
-.projected-table .player .piece { width: min(30%, 5svh) }
-.projected-table .ticket-tray { gap: 5px }
-.projected-table .ticket { padding: 4px; min-height: 4.7svh; font-size: clamp(14px, 1.9svh, 32px) }
-.projected-table .ticket span { font-size: inherit }
-.projected-table .ticket small { display: none }
-.projected-table .board-frame { position: relative }
-.projected-table .title { font-size: clamp(26px, 4.4svh, 66px) }
-.projected-table h3 { font-size: clamp(15px,2.1svh,32px) }
-.projected-table h3 small { font-size: .78em }
-.casting {
-  position: absolute;
-  bottom: 5%;
-  left: 4%;
-  width: 24%;
-  padding: 5px;
-  background: linear-gradient(145deg,#205249,#0f3934);
-  border: 2px solid var(--gold);
-  border-radius: 14px;
-  box-shadow: 0 6px 12px #0d2c2cb0;
-  font-size: clamp(14px,1.4vw,32px);
-  animation: reveal 1.45s ease both;
-}
-@keyframes reveal {
-  0%, 50% { transform: translate(145%,-165%) scale(1.55) }
-  100% { transform: translate(0,0) scale(1) }
-}
-@media (prefers-reduced-motion: reduce) { .casting { animation: none } }

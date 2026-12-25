@@ -15,6 +15,8 @@ describe('pass and play and projection', () => {
     expect(screen.queryByText('秘密目的地')).not.toBeInTheDocument();
     await click('查看我的卡牌');
     expect(screen.getByRole('dialog')).toHaveTextContent('旅人一');
+    expect(screen.queryByText('秘密目的地')).not.toBeInTheDocument();
+    await click('翻开目的地');
     expect(screen.getByRole('dialog')).toHaveTextContent('秘密目的地');
     fireEvent.blur(window);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -89,6 +91,8 @@ describe('pass and play and projection', () => {
       await click('掷骰');
       expect(controls.getByRole('button', { name: '沈阳' })).toBeEnabled();
       expect(audience.getByRole('button', { name: '沈阳' })).toBeDisabled();
+      await click('沈阳');
+      expect(audience.getByRole('button', { name: '沈阳' })).toHaveAttribute('aria-pressed', 'true');
       expect(audience.getByLabelText('车票')).toHaveTextContent('兵马俑的车票');
       expect(audience.getByLabelText('骰子')).toBeInTheDocument();
       expect(audience.queryByRole('button', { name: '掷骰' })).toBeNull();
