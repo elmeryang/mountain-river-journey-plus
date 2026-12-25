@@ -1,6 +1,7 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh,
   Matrix4, MeshStandardMaterial, Vector3 } from 'three';
 import { Carving } from './models';
+import { CITIES, isStation } from '../data/cities';
 import { ground } from './terrain';
 
 const gold = 0xfbb836, scarlet = 0xb52e16, ecru = 0xffedc4, timber = 0x522418;
@@ -109,7 +110,11 @@ function ramparts(c: Towns) {
   }
 }
 
+const crowded = (x: number, y: number, gap: number) =>
+  CITIES.some(city => isStation(city.id) && Math.hypot(city.x-x,city.y-y) < gap);
+
 function court(c: Towns, x: number, y: number, tile: number, heading: number) {
+  if (crowded(x,y,41)) return;
   c.base = ground(x,y);
   c.heading = heading;
   c.add('block',0x928464,0,.2,0,41,3,31);
@@ -168,6 +173,7 @@ export function districts(c: Towns) {
     [789,146,0x4a83a9],[828,74,0x3788aa],[577,502,jade],
   ]) {
     c.base = ground(x,y);
+    if (crowded(x,y,32)) continue;
     c.heading = x%2 ? .42 : -.29;
     c.hall(-4,0,-3,10,tile,ecru);
     c.hall(6,0,5,7,tile,ecru);
@@ -175,10 +181,11 @@ export function districts(c: Towns) {
   }
   for (const [x,y] of [[581,250],[613,222],[757,316],[731,217],[841,204],[879,133],[663,317],
     [467,242],[406,434],[432,527],[512,384],[597,373],[679,435],[281,369],[169,235],[300,361]]) {
+    if (crowded(x,y,25)) continue;
     maple(c,x,y,true);
     maple(c,x+8,y+5,false);
   }
-  harbor(c,747,298,.22);
+  harbor(c,793,286,.22);
   harbor(c,761,410,-.32);
   harbor(c,716,507,.38);
   harbor(c,581,607,2.97);

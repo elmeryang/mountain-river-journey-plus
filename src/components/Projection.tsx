@@ -5,6 +5,7 @@ import { useFootsteps, useJourney, useSettled } from './useJourney';
 import { TicketTray } from './TicketTray';
 import { CameraToggle } from './CameraToggle';
 import { cityById } from '../data/cities';
+import { useSoundtrack } from '../audio/soundtrack';
 import { rollSound } from '../audio/RollSound';
 import { DiceRoller, useRoll } from './DiceRoller';
 import { pieceById } from '../data/pieces';
@@ -94,13 +95,17 @@ export function PublicScreen() {
   const rolling = useRoll(board?.dice ?? null, board?.turnSerial ?? 0);
   const moving = useJourney(board?.journey);
   useFootsteps(board, sound ? .88 : 0, moving);
-  const audioButton = <button className="tool sound-switch" aria-pressed={sound} onClick={async () => {
+  const { music, failed, toggleMusic } = useSoundtrack(sound, !!(board?.prize || board?.encounter) && !moving);
+  const audioButton = <><button className="tool sound-switch" aria-pressed={sound} onClick={async () => {
     if (sound) { rollSound.stop(); setSound(false); return; }
     const ok = await rollSound.arm();
     setUnavailable(!ok);
     setSound(ok);
     if (ok) void rollSound.play(.88);
-  }}>{sound ? '大屏静音' : unavailable ? '重试音效' : '开启音效'}</button>;
+  }}>{sound ? '大屏静音' : unavailable ? '重试声音' : '开启声音'}</button>
+    {sound && <button className="tool music-switch" aria-pressed={music} onClick={toggleMusic}>
+      {failed ? '重试音乐' : music ? '音乐开' : '音乐关'}
+    </button>}</>;
   const hud = useSettled(board, moving || rolling) ?? board;
   useEffect(() => {
     if (pairing.connected) setOptions(false);

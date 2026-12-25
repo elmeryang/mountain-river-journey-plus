@@ -2,6 +2,8 @@ import { findReachablePaths, payPath, reachableCityIds } from '../../src/game/mo
 import { selectLocalFact, emptyShownFacts } from '../../src/game/facts';
 import { collectScoringCardsAlongPath } from '../../src/game/scoring';
 import { WIN_SCORE, scorePlayer, hasWon, settleGame } from '../../src/game/settlement';
+import { TICKET_COLORS } from '../../src/data/tickets';
+import { shortestHops } from '../../src/game/graph';
 import { CITY_IDS } from '../../src/data/cities';
 import type { PlayerState } from '../../src/game/types';
 
@@ -29,6 +31,17 @@ describe('movement events facts scoring settlement', () => {
     expect(reachableCityIds(hero).length).toBeGreaterThan(0);
     const paid = payPath(hero, ['beijing', 'xian']);
     expect(paid).toEqual(['red']);
+  });
+
+  it('finds shortest affordable routes even with many saved tickets on the expanded board', () => {
+    const hero = player({ hand: Array(14).fill(TICKET_COLORS).flat() });
+    const paths = findReachablePaths(hero);
+    expect(new Set(paths.map(p => p.cityId)).size).toBe(CITY_IDS.length - 1);
+    for (const { path, cityId } of paths) {
+      expect(path.length - 1).toBe(shortestHops(hero.cityId, cityId));
+      expect(new Set(path).size).toBe(path.length);
+      expect(payPath(hero, path)).toHaveLength(hero.hand.length - path.length + 1);
+    }
   });
 
   it('enforces the typhoon limit in both planning and payment', () => {

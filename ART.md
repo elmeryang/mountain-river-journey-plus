@@ -35,3 +35,13 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 ## 公开风物卡
 
 `public/art/postcards-0.webp` 至 `postcards-2.webp` 为 ImageGen 制作的原创城市插画。前两张图集按 3 × 3、最后一张按 2 × 2 排列。按行读取，与 `src/data/scoringCards.ts` 中的 21 个城市依次对应，最后一格为未发牌的北京。桌面缩略图、开场示范和收卡特写共用这些插画。翻牌声 `public/collect.wav` 由 Sound 制作，时长 1.1 秒。
+
+## 备用棋盘
+
+`public/art/board.webp` 是用游戏自己的 Three.js 场景离线渲染的无字底图。复用大陆、山脊、地标、轨道、海面和主光源，省略棋子与城市名。正交相机朝向原点，位置为 `(0, 2000 * pitch, 2000 * tilt)`，显示范围左右各 700、上下各 480，输出 2800 × 1920 WebP。这样中央 1000 × 660 个地图单位与城市按钮坐标一致。修改地标或线路后应重新渲染。仅在实时 3D 不可用时按需载入。
+
+## 驿站和声音
+
+驿站使用青绿色小底座，按位置搭配灯塔、帐篷、高原白房或飘旗驿馆。位置和路线为 Plus 版自行设计。手机上可放大查看站名。
+
+`public/mountains.mp3` 为 Sound 原创的拨弦与笛声配乐，从生成的录音中按乐句交叉淡化成 40 秒循环。`public/spark.mp3` 和 `public/tumble.mp3` 为 Sound 制作的闪光与滚落音效。粒子用 CSS 绘制，随风物卡、好事或波折分别播放，系统开启减少动态效果时隐藏。

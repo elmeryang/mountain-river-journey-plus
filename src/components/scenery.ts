@@ -2,7 +2,7 @@ import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
   SRGBColorSpace,
 } from 'three';
-import { CITIES } from '../data/cities';
+import { CITIES, isStation } from '../data/cities';
 import { shore, shorePath } from './shore';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
@@ -38,9 +38,8 @@ export function cliffs() {
   return new Mesh(geometry, new MeshStandardMaterial({ side: DoubleSide, vertexColors: true }));
 }
 
-export function continent(image: HTMLImageElement, greenery: HTMLImageElement) {
+export function continent(image: HTMLImageElement, greenery: HTMLImageElement, scale = 1.2) {
   const sheet = document.createElement('canvas');
-  const scale = 1.2;
   sheet.width = page.width*scale;
   sheet.height = page.height*scale;
   const ctx = sheet.getContext('2d')!;
@@ -91,6 +90,39 @@ export function continent(image: HTMLImageElement, greenery: HTMLImageElement) {
   top.receiveShadow = true;
   land.add(top, cliffs());
   return { land, dispose() { texture.dispose(); } };
+}
+
+// Smaller, jade-rimmed plinths distinguish way stations from card cities.
+function wayStation(c: Towns, id: CityId, x: number, y: number) {
+  const add = c.add.bind(c);
+  if (id === 'yantai' || id === 'xiamen') {
+    add('post', blue, 0,1,0,11,2,10);
+    add('post', white, 0,7,0,5,12);
+    add('post', red, 0,7,0,5.2,3);
+    add('post', dark, 0,14,0,6,2);
+    add('post', gold, 0,17,0,3.7,5);
+    add('peak', red, 0,21,0,6,5);
+  } else if (x < 300 && y < 330) {
+    // Caravan stop with a striped canopy.
+    add('post', ivory, 0,4,0,9,8);
+    add('post', red, 0,7,0,9.4,1.5);
+    add('ball', white, 0,8,0,9,6,9);
+    add('post', jade, 0,13,0,5,1.4);
+    add('ball', gold, 0,15,0,2);
+    add('block', dark, 0,3.5,9,5,7,1);
+  } else if (x < 420 && y > 300) {
+    add('block', white, 0,5,0,17,10,12);
+    add('block', red, 0,10,0,19,3,14);
+    add('block', ivory, 0,14,0,11,6,9);
+    add('block', gold, 0,17,0,14,2,11);
+    for (const i of [-1,0,1]) add('block', dark,i*5,6,6,2.5,4,1);
+    add('block', red, 0,14,4.5,5,3,1);
+  } else {
+    c.hall(-2,0,0,12,y < 290 ? blue : y > 440 ? jade : red,ivory);
+    add('post', dark, 9,10,4,.7,20);
+    add('block', red, 6,17,4,6,5,.7);
+    add('ball', gold, 9,20,4,1.1);
+  }
 }
 
 function landmark(c: Towns, id: CityId) {
@@ -233,7 +265,7 @@ export function scenery() {
   for (const edge of EDGES) {
     const { point, count } = track(edge.from, edge.to);
     const bridge = edge.from === 'haikou' || edge.to === 'haikou' ||
-      (edge.from === 'shenyang' && edge.to === 'shanghai');
+      edge.from === 'yantai' || edge.to === 'yantai';
     for (let i = 1; i < count; i++) {
       const { x,y } = point(i/count);
       c.base = ground(x, y);
@@ -247,12 +279,15 @@ export function scenery() {
   }
   for (const city of CITIES) {
     c.base = ground(city.x, city.y);
-    add('post', 0x673015, 0, 2,0,23,6,20);
-    add('post', gold, 0, 6,0,23,3,20);
-    add('post', ivory, 0, 8,0,21,2,18);
+    const small = isStation(city.id);
+    const r = small ? 15 : 23;
+    add('post', 0x673015, 0, 2,0,r,6,r-3);
+    add('post', small ? jade : gold, 0, 6,0,r,3,r-3);
+    add('post', ivory, 0, 8,0,r-2,2,r-5);
     c.base.y += 9;
     c.heading = city.x > 690 ? -.31 : .28;
-    landmark(c, city.id);
+    if (small) wayStation(c, city.id, city.x, city.y);
+    else landmark(c, city.id);
     c.heading = 0;
   }
   for (const [x,y] of [[895,436],[820,564],[725,607],[846,319]]) {

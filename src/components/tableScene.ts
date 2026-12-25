@@ -4,7 +4,7 @@ import {
 import { CanvasTexture, InstancedMesh, Matrix4, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, TorusGeometry } from 'three';
 import type { CityId } from '../game/types';
 import { follow, interpolate, overview, positionCamera, type Shot, type View } from './camera';
-import { CITIES, cityById } from '../data/cities';
+import { CITIES, cityById, isStation } from '../data/cities';
 import { ground } from './terrain';
 import { continent, scenery } from './scenery';
 import { Carving, release } from './models';
@@ -119,8 +119,9 @@ export function cast(table: Table, sheet: Sculptures) {
   return { root, place };
 }
 
-export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, greenery: HTMLImageElement, pieces: HTMLImageElement, initial: View) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, greenery: HTMLImageElement, pieces: HTMLImageElement, initial: View, light = false) {
+  const renderer = new WebGLRenderer({ canvas, antialias: !light, alpha: true });
+  const compact = light || renderer.capabilities.maxTextureSize < 3072;
   const camera = new PerspectiveCamera();
   const scene = new Scene();
   const mist = new Fog(0xfff2d1, 400, 1200);
@@ -130,12 +131,13 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -750, right: 750, top: 750, bottom: -750, near: 10, far: 2200 });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowSize = compact ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.normalBias = 1;
   sun.shadow.bias = -.00016;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
-  const terrain = continent(image, greenery);
+  const terrain = continent(image, greenery, compact ? .8 : 1.2);
   const sheet = sculptures(pieces);
   const figures = cast(initial, sheet);
   scene.add(new HemisphereLight(0xfffaff, 0xffdba4, 1.62), sun, terrain.land, ridges(), scenery(), figures.root);
@@ -193,7 +195,10 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
         p.y = (1-foot.y)*height/2;
       }
       const important = here || view.aim?.includes(city.id) || view.preview?.includes(city.id);
-      const visible = !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
+      // In a portrait overview, keep the buildings but reveal their small
+      // plaques on zoom. Stops a player can act on must always stay labeled.
+      const legible = !isStation(city.id) || height / next.height >= .7;
+      const visible = (important || legible) && !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
         (important || view.overview || shot!.height > 390 || view.scoringFaceUp.includes(city.id));
       label.style.visibility = visible ? 'visible' : 'hidden';
       label.style.left = p.x + 'px';
@@ -234,7 +239,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     width = Math.max(canvas.clientWidth,1);
     height = Math.max(canvas.clientHeight,1);
     aspect = width / height;
-    const scale = Math.min(devicePixelRatio || 1, 2, 2300/Math.max(width,height));
+    const scale = Math.min(devicePixelRatio || 1, 2, (compact ? 1500 : 2300)/Math.max(width,height));
     renderer.setSize(width*scale, height*scale, false);
     if (!journeyStart) draw(follow(view,aspect));
   }
@@ -268,12 +273,16 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     serial = move?.serial;
     tick(tweenStart);
   }
-  resize();
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
-  update(initial);
-  return { update, dispose() {
-    observer.disconnect();
+  const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+  function dispose() {
+    observer?.disconnect();
+    window.removeEventListener('resize', resize);
+    // A 2D board uses percentage coordinates, not the last camera projection.
+    labels.forEach((label, i) => {
+      label.style.visibility = '';
+      label.style.left = CITIES[i]!.x / 10 + '%';
+      label.style.top = CITIES[i]!.y / 6.6 + '%';
+    });
     clearTimeout(breathe);
     waves.dispose();
     cancelAnimationFrame(animation);
@@ -282,5 +291,16 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     terrain.dispose();
     release(scene);
     renderer.dispose();
-  } };
+  }
+  try {
+    resize();
+    if (observer) observer.observe(canvas);
+    else window.addEventListener('resize', resize);
+    update(initial);
+    if (renderer.getContext().isContextLost()) throw new Error('WebGL context lost on first frame');
+    return { update, dispose };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }

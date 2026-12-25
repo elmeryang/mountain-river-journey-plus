@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { cityById } from '../data/cities';
 import { preparePostcard, readPostcard } from '../audio/postcard';
+import { Particles } from './Particles';
 import { PostcardArt } from './PublicCards';
 import type { ScoringCardDef } from '../game/types';
 
@@ -23,13 +24,13 @@ export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, i
     }
     // Only the phone advances the award queue. Leave time for a TV with
     // sound enabled to finish its line even when the handset is muted.
-    if (inspect || !onClose) return readPostcard(cityId, volume, () => {});
+    if (inspect || !onClose) return readPostcard(cityId, volume, () => {}, !inspect);
     const advance = onClose;
     let timer = window.setTimeout(advance, volume ? 9600 : 8200);
     const stop = readPostcard(cityId, volume, () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(advance, 750);
-    });
+    }, true);
     return () => { window.clearTimeout(timer); stop?.(); };
   }, [cityId, volume, moving, inspect, onClose]);
 
@@ -38,6 +39,7 @@ export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, i
     <div className="overlay reveal-scene"
       role={onClose ? 'dialog' : 'status'} aria-label={inspect ? '风物卡介绍' : '得分卡'} data-city={cityId}>
       <div className="reveal-content">
+        {!inspect && <Particles />}
         <div className="reveal-banner">{inspect ? '公开风物卡 · 路过即可收集' : (traveler ?? '') + ' 收集了风物卡'}</div>
         <div className="reveal-flip">
           <div className="reveal-back" aria-hidden="true">山<br/>河<br/>之<br/>旅</div>

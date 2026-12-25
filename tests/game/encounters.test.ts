@@ -38,6 +38,27 @@ it('draws at paid stops only with predictable boundary values', () => {
   expect(publicBoard(next).scores).toEqual([1,0]);
 });
 
+it.each([0, .5])('shares a city’s one encounter across the table (%s)', n => {
+  const first = land(['beijing','tianjin'], n);
+  expect(first.encounterCities).toEqual(['tianjin']);
+  expect(publicBoard(first)).not.toHaveProperty('encounterCities');
+  const second = finish(first);
+  expect(second.currentPlayerIndex).toBe(1);
+  const again = act({
+    ...second, phase: 'awaitMove', selectedPath: ['beijing','tianjin'],
+    players: second.players.map(p => p.id === 1 ? { ...p, hand: ['green','blue'] } : p),
+  }, {type:'CONFIRM'}, n === 0 ? .5 : 0);
+  expect(again.encounter).toBeNull();
+  expect(again.players[1]).toMatchObject({ cityId: 'tianjin', eventPoints: 0 });
+  expect(again.encounterCities).toEqual(['tianjin']);
+  expect(startGame(mulberry32(3)).encounterCities).toEqual([]);
+});
+
+it('a quiet landing or a pass-through does not use up an encounter', () => {
+  expect(land(['beijing','tianjin'],.9).encounterCities).toEqual([]);
+  expect(land(['beijing','tianjin','nanjing'],0).encounterCities).toEqual([]);
+});
+
 it('wins immediately before a setback or after a bonus, never on points alone', () => {
   const path: CityId[] = ['beijing','harbin'];
   expect(land(path,.6,{destinationId:'harbin',eventPoints:9}).phase).toBe('settlement');
@@ -93,7 +114,7 @@ it('consumes single-die GO, storm and altitude limits only on the affected turn'
   const typhoon = nextRound(finish(land(['changsha','guangzhou'],.5)));
   expect(typhoon.players[0]?.restriction).toBe('short');
   expect(nextRound(typhoon).players[0]?.restriction).toBeUndefined();
-  const rest = nextRound(finish(land(['chengdu','lhasa'],.5)));
+  const rest = nextRound(finish(land(['chengdu','chamdo','lhasa'],.5)));
   expect(rest.currentPlayerIndex).toBe(1);
   expect(rest.players[0]?.skipNextTurn).toBe(false);
   expect(nextRound(rest).currentPlayerIndex).toBe(0);

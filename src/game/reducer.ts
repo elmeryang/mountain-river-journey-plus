@@ -158,8 +158,14 @@ function landed(state: GameState, path: CityId[], rng: Rng, paid: boolean): Game
     journey: { serial: (state.journey?.serial ?? 0) + 1, playerId: player.id, path },
   };
   if (hasWon(player)) return beginSettlement(next);
-  const encounter = paid ? drawEncounter(player.cityId, rng) : null;
-  if (encounter) return { ...next, phase: 'encounter', encounter, infoPopup: null };
+  if (paid && !state.encounterCities.includes(player.cityId)) {
+    const encounter = drawEncounter(player.cityId, rng);
+    // Reserve it for the whole table on the draw, even if the animation is skipped.
+    if (encounter) return {
+      ...next, phase: 'encounter', encounter, infoPopup: null,
+      encounterCities: [...state.encounterCities, player.cityId],
+    };
+  }
   return advanceTurn(showFact(next, player.cityId, rng));
 }
 

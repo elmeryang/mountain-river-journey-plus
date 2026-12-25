@@ -1,0 +1,58 @@
+.particles {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 2;
+  --start: .12s;
+  --light: #fff29a;
+  --tint: #ffa52d;
+  --drift: 0em;
+}
+.particles.award { --start: .54s }
+.particles.snow { --light: #fff; --tint: #78e2ff; --drift: -4em }
+.particles.wind { --light: #d1f3fe; --tint: #87c4ed; --drift: -7em }
+.particles.sand { --light: #fff2b7; --tint: #e78e37; --drift: -6em }
+.particles i {
+  position: absolute;
+  left: calc(50% + 7em * var(--x));
+  top: calc(42% + 8em * var(--y));
+  width: var(--size);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 .28em var(--tint));
+  animation: scatter var(--life) calc(var(--delay) + var(--start)) cubic-bezier(.18,.77,.24,1) both;
+}
+.particles i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(132deg, white, var(--light) 52%, var(--tint));
+  clip-path: polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+}
+.particles i:nth-child(3n)::before { border-radius: 50%; inset: 24%; clip-path: none }
+.particles.award i:nth-child(2n)::before {
+  border-radius: 18% 4% 20% 8%;
+  clip-path: none;
+  inset: 12% 26%;
+  background: linear-gradient(128deg,#fffaca,#ffcf45 46%,#ee862e 48%,#ffc44c);
+}
+.particles.snow i:nth-child(odd)::before {
+  content: '❄';
+  font: 1.3em/1 sans-serif;
+  color: white;
+  background: none;
+  clip-path: none;
+}
+.particles.wind i::before, .particles.sand i::before {
+  clip-path: none;
+  border-radius: 90% 0;
+  inset: 25% 4%;
+}
+@keyframes scatter {
+  0% { opacity: 0; transform: scale(.06) }
+  9% { opacity: 1 }
+  48% { opacity: 1; transform: translate(calc(9em * var(--x)),calc(8em * var(--y) - 3em)) rotate(var(--spin)) }
+  100% { opacity: 0; transform: translate(calc(12em * var(--x) + var(--drift)),calc(10em * var(--y) + 6em)) rotate(calc(1.7 * var(--spin))) scale(.42) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .particles { display: none }
+}

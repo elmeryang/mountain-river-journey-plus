@@ -1,3 +1,4 @@
+import { burst, prepareEffect } from './particles';
 import { prepareLine } from './encounter';
 import { rollSound } from './RollSound';
 import type { CityId } from '../game/types';
@@ -7,6 +8,7 @@ let flip: Promise<AudioBuffer | null> | undefined;
 export function preparePostcard(city: CityId) {
   const ctx = rollSound.output;
   if (!ctx?.decodeAudioData) return;
+  void prepareEffect(ctx, 'spark');
   flip ??= fetch(import.meta.env.BASE_URL + 'collect.wav')
     .then(response => response.arrayBuffer())
     .then(bytes => ctx.decodeAudioData(bytes))
@@ -15,7 +17,7 @@ export function preparePostcard(city: CityId) {
 }
 
 // The flip and the voice load independently so a missing clip can't silence both.
-export function readPostcard(city: CityId, volume: number, ended: () => void) {
+export function readPostcard(city: CityId, volume: number, ended: () => void, earned = false) {
   const ctx = rollSound.output;
   if (!volume || !ctx?.decodeAudioData) return;
   const voice = preparePostcard(city);
@@ -24,6 +26,7 @@ export function readPostcard(city: CityId, volume: number, ended: () => void) {
   const bus = ctx.createGain();
   bus.gain.value = volume * 1.35;
   bus.connect(ctx.destination);
+  const stopBurst = earned ? burst(ctx, bus, 'spark', .54) : undefined;
   const start = ctx.currentTime;
   const play = async (pending: typeof voice, speech: boolean) => {
     const buffer = await pending;
@@ -41,6 +44,7 @@ export function readPostcard(city: CityId, volume: number, ended: () => void) {
   void play(voice, true).catch(() => {});
   return () => {
     active = false;
+    stopBurst?.();
     for (const source of sources) source.stop();
     bus.disconnect();
   };

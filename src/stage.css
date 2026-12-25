@@ -17,6 +17,52 @@
 }
 .board-surface { overflow: hidden; isolation: isolate; background: #66bfb6 }
 .board-surface .viewport { border-radius: 0 }
+.world:not(.rendered) > canvas { visibility: hidden }
+/* Orthographic render of the same scene, padded by 200 × 150 map units. */
+.printed-board { display: none; pointer-events: none }
+.board-surface .printed { container-type: size; overflow-y: hidden }
+.board-surface .printed.wide { overflow: hidden }
+.board-surface .printed .map-board {
+  overflow: visible;
+  background: transparent;
+  width: min(100%, 140cqh);
+}
+.printed .map-board::after, .printed .sea, .printed .model,
+.printed .plinth, .printed .legend { display: none }
+.printed .printed-board {
+  display: block; position: absolute;
+  width: 140%; height: 145.45455%; top: -22.72727%; left: -20%;
+}
+.printed .city .place { top: 50%; font-size: .86em }
+.printed .pawn::before {
+  content: '';
+  position: absolute;
+  left: 14%; bottom: -2%; width: 72%; height: 22%; border-radius: 50%;
+  background: #0d6059; border: 2px solid #ffdb88; box-shadow: 0 3px #90542a;
+}
+.printed .pawn .piece { position: relative }
+.map-recovery {
+  position: absolute;
+  z-index: 2;
+  top: max(12%, 82px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 4px 3px 14px;
+  background: var(--glass);
+  color: var(--paper);
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: var(--edge);
+  font-size: clamp(14px, 1.15vw, 24px);
+  white-space: nowrap;
+}
+.map-recovery button { padding-inline: 10px }
+@media (orientation: portrait) and (max-width: 820px) {
+  .map-recovery { top: auto; bottom: 6px; font-size: 13px }
+}
 .board-surface .viewport:not(.live) .map-board { margin: auto; top: 50%; transform: translateY(-50%) }
 .board-surface .live { overflow: hidden }
 .live .map-board {
@@ -492,4 +538,24 @@
 }
 @media (min-width:821px) and (max-width:850px) and (orientation:portrait) {
   .board-surface .fact-popup { bottom: 134px }
+}
+
+/* Keep relay labels light so the gold city plaques remain easy to scan. */
+.viewport .station:not(.here,.waypoint,.selected) .place {
+  background: #15483ef2;
+  color: #fff7d6;
+  font-size: max(10px,.83em);
+  border: 1px solid #ddba76;
+  box-shadow: 0 1px 3px #0b322ea3;
+  border-radius: 1em;
+  padding: .1em .44em;
+}
+.viewport .station:not(.here,.waypoint,.selected) { pointer-events: none }
+.viewport .waypoint { z-index: 2 }
+.connect .music-switch { background: #15483e; color: #fff7d6 }
+.watch-tools .music-switch[aria-pressed="false"] { color: #ffd690 }
+@media (max-width: 640px) {
+  .viewport.printed.wide[data-zoom="1"] .station:not(.here,.waypoint,.selected) .place {
+    display: none;
+  }
 }

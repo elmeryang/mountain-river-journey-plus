@@ -39,8 +39,10 @@
   backdrop-filter: blur(3px);
   color: var(--paper);
   overflow: auto;
+  overflow-x: clip;
 }
 .reveal-content {
+  position: relative;
   width: min(88vw, 49svh, 460px);
   display: grid;
   gap: clamp(10px,2svh,20px);

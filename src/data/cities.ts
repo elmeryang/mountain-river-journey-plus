@@ -1,6 +1,14 @@
-import type { CityDef, CityId } from '../game/types';
+import type { CityDef, CityId, FactCategory } from '../game/types';
 
 export const START_CITY_ID: CityId = 'beijing';
+
+// Way stations count as full paid stops but have no destination or score card.
+function station(id: CityId, name: string, x: number, y: number, elevation: number,
+  category: FactCategory, text: string): CityDef {
+  return { id, name, x, y, elevation, landmark: 'station',
+    band: elevation >= 3000 ? 'plateau' : elevation >= 600 ? 'highland' : elevation > 40 ? 'central' : 'coast',
+    facts: [{ id: id + '-stop', category, text }] };
+}
 
 export const CITIES: CityDef[] = [
   {
@@ -335,6 +343,34 @@ export const CITIES: CityDef[] = [
       { id: 'haikou-dialect', category: '方言', text: '海南方言属闽语一支，听起来轻快又有海味。' },
     ],
   },
+  station('hami', '哈密', 283, 207, 760, '美食', '切开一只哈密瓜，果肉清甜，瓜瓤透着金黄。'),
+  station('korla', '库尔勒', 186, 242, 930, '美食', '库尔勒香梨皮薄多汁，咬开时有清脆的响声。'),
+  station('ruoqiang', '若羌', 264, 282, 890, '地貌', '从若羌向东，戈壁一直延伸到天边。'),
+  station('zhangye', '张掖', 400, 258, 1480, '地貌', '山坡上的红黄岩层一层叠一层，像打翻了调色盘。'),
+  station('nagqu', '那曲', 303, 372, 4500, '地貌', '牦牛散在羌塘草原上，远处的雪峰连成一线。'),
+  station('yushu', '玉树', 405, 353, 3700, '地貌', '走进三江源，溪流穿过高山草甸。'),
+  station('chamdo', '昌都', 367, 410, 3240, '地貌', '山谷里两条河水相汇，奔向澜沧江。'),
+  station('nyingchi', '林芝', 317, 466, 3000, '地貌', '春日的桃花开在雪山脚下。'),
+  station('lijiang', '丽江', 388, 480, 2400, '历史', '沿着水渠走过石桥，能看到古城层层叠叠的瓦屋顶。'),
+  station('xichang', '西昌', 452, 448, 1510, '地貌', '湖边芦苇轻摇，邛海映着远山。'),
+  station('guiyang', '贵阳', 526, 475, 1100, '美食', '酸汤鱼的汤底酸香开胃，蘸水里还加了折耳根。'),
+  station('nanning', '南宁', 540, 538, 80, '美食', '老友粉里有酸笋和豆豉，一碗端上来又酸又辣。'),
+  station('nanchang', '南昌', 657, 464, 25, '历史', '登上滕王阁，赣江的水光尽收眼底。'),
+  station('yantai', '烟台', 767, 306, 20, '地貌', '站在海边的礁石上，看渔船从黄海归来。'),
+  station('yining', '伊宁', 104, 188, 650, '地貌', '伊犁河谷的草场一直铺到远山脚下。'),
+  station('kashgar', '喀什', 65, 305, 1290, '美食', '走进老城，馕坑旁的烤包子刚出炉。'),
+  station('hotan', '和田', 151, 296, 1370, '历史', '古时驼队沿着昆仑山北麓的绿洲向西而行。'),
+  station('shigatse', '日喀则', 205, 417, 3840, '地貌', '雅鲁藏布江流过河谷，两岸铺开青稞田。'),
+  station('xiamen', '厦门', 685, 544, 15, '美食', '沙茶面里有浓浓的花生香，还能加上新鲜海味。'),
+  station('zhangjiakou', '张家口', 587, 190, 720, '历史', '风从山口吹过，长城沿着山脊蜿蜒。'),
+  station('hohhot', '呼和浩特', 507, 171, 1060, '美食', '清晨的茶馆里，烧麦配着一壶热奶茶。'),
+  station('yinchuan', '银川', 468, 224, 1110, '地貌', '贺兰山脚下，黄河水流进一条条灌渠。'),
+  station('qiqihar', '齐齐哈尔', 788, 115, 145, '地貌', '扎龙湿地的芦苇丛里，丹顶鹤展开双翅。'),
+  station('hulunbuir', '呼伦贝尔', 712, 64, 620, '地貌', '河道在草原上来回弯曲，像一条银色丝带。'),
+  station('xilinhot', '锡林浩特', 621, 102, 990, '地貌', '云影掠过草原，远处的羊群像一团团白云。'),
+  station('changchun', '长春', 850, 207, 220, '历史', '绿皮有轨电车沿着街道慢慢驶过。'),
+  station('hanzhong', '汉中', 498, 364, 510, '地貌', '汉江从盆地中流过，春天两岸铺满油菜花。'),
+  station('yichang', '宜昌', 589, 401, 60, '地貌', '长江冲出西陵峡，江面渐渐开阔。'),
 ];
 
 export const CITY_IDS: CityId[] = CITIES.map((city) => city.id);
@@ -345,4 +381,8 @@ export const CITY_BY_ID: Record<CityId, CityDef> = Object.fromEntries(
 
 export function cityById(id: CityId): CityDef {
   return CITY_BY_ID[id];
+}
+
+export function isStation(id: CityId) {
+  return cityById(id).landmark === 'station';
 }

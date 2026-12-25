@@ -1,5 +1,7 @@
+import { CITY_IDS } from '../data/cities';
 import { edgesFrom, otherEnd } from '../data/edges';
-import { removeOne } from './tickets';
+import { TICKET_COLORS } from '../data/tickets';
+import { countColor, removeOne } from './tickets';
 import { pathEdges } from './graph';
 import type { CityId, EdgeDef, PlayerState, TicketColor } from './types';
 
@@ -45,35 +47,33 @@ export interface ReachablePath {
 }
 
 export function findReachablePaths(player: PlayerState): ReachablePath[] {
+  // Search in order of fare (one ticket per link). A different mix of
+  // remaining colors can still open a new route from an already seen stop.
+  const counts = TICKET_COLORS.map(color => countColor(player.hand, color));
+  const arrivals = new Map<CityId, number[][]>([[player.cityId, [counts]]]);
+  const queue = [{ cityId: player.cityId, path: [player.cityId], counts }];
   const results: ReachablePath[] = [];
-  const bestLength = new Map<CityId, number>();
-
-  const walk = (cityId: CityId, hand: TicketColor[], path: CityId[]) => {
-    for (const edge of edgesFrom(cityId)) {
-      if (!canPayEdge(hand, edge)) {
-        continue;
+  for (const current of queue) {
+    for (const edge of edgesFrom(current.cityId)) {
+      const color = TICKET_COLORS.indexOf(edge.color);
+      if (!current.counts[color]) continue;
+      const cityId = otherEnd(edge, current.cityId);
+      const remaining = [...current.counts];
+      remaining[color]--;
+      const seen = arrivals.get(cityId);
+      // Revisiting the same stop with fewer of every available color
+      // cannot improve any onward trip. This also eliminates all cycles.
+      if (seen?.some(prior => prior.every((n, i) => n >= remaining[i]))) continue;
+      const path = [...current.path, cityId];
+      if (seen) seen.push(remaining);
+      else {
+        arrivals.set(cityId, [remaining]);
+        results.push({ cityId, path });
       }
-      const nextCity = otherEnd(edge, cityId);
-      if (path.includes(nextCity)) {
-        continue;
-      }
-      const nextHand = removeOne(hand, edge.color);
-      const nextPath = [...path, nextCity];
-      const previous = bestLength.get(nextCity);
-      if (previous === undefined || nextPath.length < previous) {
-        bestLength.set(nextCity, nextPath.length);
-        const existing = results.findIndex((item) => item.cityId === nextCity);
-        if (existing >= 0) {
-          results[existing] = { cityId: nextCity, path: nextPath };
-        } else {
-          results.push({ cityId: nextCity, path: nextPath });
-        }
-      }
-      if (player.restriction !== 'short') walk(nextCity, nextHand, nextPath);
+      if (player.restriction !== 'short') queue.push({ cityId, path, counts: remaining });
     }
-  };
-
-  walk(player.cityId, [...player.hand], [player.cityId]);
+    if (arrivals.size === CITY_IDS.length) break;
+  }
   return results;
 }
 

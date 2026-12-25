@@ -44,9 +44,9 @@ it('lets a traveler choose which intermediate station to collect and undo withou
 });
 
 it('presents each award in route order before the return journey, without paying twice', () => {
-  const state = planning(['red','blue','green']);
+  const state = planning(['red','purple','blue','green']);
   state.scoringFaceUp[0] = 'shenyang';
-  const route = stop(stop(state,'shenyang'),'harbin');
+  const route = stop(stop(stop(state,'shenyang'),'changchun'),'harbin');
   const landed = reduceGame(route, {type:'CONFIRM'}, rng);
   const first = publicBoard(landed);
   expect(first).toMatchObject({prize:'shenyang', scores:[2,0], encounter:null});
@@ -59,7 +59,8 @@ it('presents each award in route order before the return journey, without paying
   const finished = collect(second);
   expect(publicBoard(finished)).toMatchObject({prize:null, encounter:{cityId:'harbin',outcome:'bad'}});
   const back = reduceGame(finished, storm, rng);
-  expect(back.journey?.path).toEqual(['harbin','shenyang']);
+  expect(back.journey?.path).toEqual(['harbin','changchun']);
+  expect(back.players[0]!.hand).toEqual(['green']);
   expect(back.players[0]!.scoringCards).toEqual(['shenyang','harbin']);
   expect(publicBoard(back)).toMatchObject({prize:null, scores:[5,0]});
 });

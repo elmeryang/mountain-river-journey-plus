@@ -38,7 +38,35 @@ export type CityId =
   | 'hangzhou'
   | 'fuzhou'
   | 'guangzhou'
-  | 'haikou';
+  | 'haikou'
+  | 'hami'
+  | 'korla'
+  | 'ruoqiang'
+  | 'zhangye'
+  | 'nagqu'
+  | 'yushu'
+  | 'chamdo'
+  | 'nyingchi'
+  | 'lijiang'
+  | 'xichang'
+  | 'guiyang'
+  | 'nanning'
+  | 'nanchang'
+  | 'yantai'
+  | 'yining'
+  | 'kashgar'
+  | 'hotan'
+  | 'shigatse'
+  | 'xiamen'
+  | 'zhangjiakou'
+  | 'hohhot'
+  | 'yinchuan'
+  | 'qiqihar'
+  | 'hulunbuir'
+  | 'xilinhot'
+  | 'changchun'
+  | 'hanzhong'
+  | 'yichang';
 
 export interface TicketDef {
   color: TicketColor;
@@ -144,6 +172,7 @@ export interface ScoreBreakdown {
 export interface GameState {
   phase: GamePhase;
   encounter: Encounter | null;
+  encounterCities: CityId[];
   bonusRemaining?: 1 | 2;
   players: PlayerState[];
   currentPlayerIndex: number;

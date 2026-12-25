@@ -115,6 +115,7 @@ export function createDice(canvas: HTMLCanvasElement) {
         }
         renderer.render(scene,camera);
         if (elapsed<1950) animation = requestAnimationFrame(draw);
+        else renderer.setSize(1, 1, false); // Release the full-screen drawing buffer between rolls.
       };
       draw(start);
     },

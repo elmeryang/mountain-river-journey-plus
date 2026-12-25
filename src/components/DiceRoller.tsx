@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TICKETS } from '../data/tickets';
 import type { DiceRoll } from '../game/types';
-import type { createDice } from './diceScene';
+import { createDice } from './diceScene';
 import { rollSound } from '../audio/RollSound';
 
 // Keep a single transparent 3D layer above the board for the entire game.
@@ -9,18 +9,11 @@ export function DiceRoller({ dice, turn, volume, moving }: {
   dice: DiceRoll | null; turn: number; volume: number; moving: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [scene, setScene] = useState<ReturnType<typeof createDice>>();
+  const scene = useRef<ReturnType<typeof createDice>>(undefined);
   const lastRoll = useRef(-1);
-  useEffect(() => {
-    if (!window.WebGL2RenderingContext) return;
-    let stopped = false;
-    let resource: ReturnType<typeof createDice> | undefined;
-    void import('./diceScene').then(({createDice}) => {
-      if (stopped || !canvas.current) return;
-      resource = createDice(canvas.current);
-      setScene(resource);
-    }).catch(() => { /* Keep the enamel result chips for non-WebGL browsers. */ });
-    return () => { stopped = true; resource?.dispose(); };
+  useEffect(() => () => {
+    scene.current?.dispose();
+    scene.current = undefined;
   }, []);
   const a = dice?.faces[0], b = dice?.faces[1];
   useEffect(() => {
@@ -31,9 +24,16 @@ export function DiceRoller({ dice, turn, volume, moving }: {
     void rollSound.play(volume);
   }, [turn,a,b,volume]);
   useEffect(() => {
-    if (!a || !scene) return;
-    scene.show(b ? [a,b] : [a],!matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, [scene,turn,a,b]);
+    if (!a || !canvas.current || !window.WebGL2RenderingContext) return;
+    try {
+      // Let the board acquire its graphics context before the first roll.
+      scene.current ??= createDice(canvas.current);
+      scene.current.show(b ? [a,b] : [a],!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch {
+      scene.current?.dispose();
+      scene.current = undefined;
+    }
+  }, [turn,a,b]);
   return <>
     <canvas className="dice-flight" ref={canvas} hidden={!dice || moving} aria-hidden="true" />
     {dice && !moving && <div className="rolled" role="status" aria-label="骰子" key={turn}>

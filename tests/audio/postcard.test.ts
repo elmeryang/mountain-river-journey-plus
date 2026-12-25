@@ -22,7 +22,7 @@ it('preloads the illustration sound and name-specific narration and stops both o
   await preparePostcard('harbin');
   const stop = readPostcard('harbin', .8, ended);
   await vi.waitFor(() => expect(sources).toHaveLength(2));
-  expect(request).toHaveBeenCalledTimes(2);
+  expect(request).toHaveBeenCalledTimes(3);
   expect(request).toHaveBeenCalledWith(expect.stringContaining('collect.wav'));
   expect(request).toHaveBeenCalledWith(expect.stringContaining('voice/card-harbin.mp3'));
   expect(sources[0]?.start).toHaveBeenCalledWith(.08);
@@ -33,9 +33,10 @@ it('preloads the illustration sound and name-specific narration and stops both o
     s.onended?.();
   }
   expect(ended).not.toHaveBeenCalled();
-  const cleanup = readPostcard('harbin', .8, ended);
-  await vi.waitFor(() => expect(sources).toHaveLength(4));
-  sources[3]?.onended?.();
+  const cleanup = readPostcard('harbin', .8, ended, true);
+  await vi.waitFor(() => expect(sources).toHaveLength(5));
+  expect(sources[2]?.start).toHaveBeenCalledWith(.54);
+  sources[4]?.onended?.();
   expect(ended).toHaveBeenCalledOnce();
   cleanup?.();
 });

@@ -11,7 +11,7 @@ export const PLAYER_COUNT = 6;
 const PLAYER_NAMES = ['旅人一', '旅人二', '旅人三', '旅人四', '旅人五', '旅人六'];
 
 export function destinationPool(): CityId[] {
-  return CITY_IDS.filter((id) => id !== START_CITY_ID);
+  return CITY_IDS.filter((id) => id !== START_CITY_ID && scoringCard(id));
 }
 
 export function pickDestinations(rng: Rng): CityId[] {
@@ -77,6 +77,7 @@ export function createInitialState(): GameState {
   return {
     phase: 'setup',
     encounter: null,
+    encounterCities: [],
     players: [],
     currentPlayerIndex: 0,
     scoringFaceUp: [],

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CITIES, cityById } from '../data/cities';
+import { CITIES, cityById, isStation } from '../data/cities';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { scoringCard } from '../data/scoringCards';
@@ -8,13 +8,12 @@ import { pathEdges } from '../game/graph';
 import { shorePath as outline } from './shore';
 import { track, type Table } from './travel';
 import { useAtlas } from './useAtlas';
-import type { View } from './camera';
-import type { tableScene } from './tableScene';
+import { useBoardScene } from './useBoardScene';
 import type { CityId, GameState } from '../game/types';
 import { LandmarkIcon } from './landmarks/LandmarkIcon';
 import { PieceIcon } from './PieceIcon';
 
-const tracks = EDGES.map(edge => ({ ...edge, d: track(edge.from, edge.to).d }));
+const tracks = EDGES.map(edge => ({ ...edge, ...track(edge.from, edge.to) }));
 
 interface Props {
   state: Table & Partial<Pick<GameState, 'selectedPath' | 'reachableCityIds'>>;
@@ -29,44 +28,12 @@ interface Props {
 export function MapBoard({ state, moving, overview = false, manual = false, onSelectCity, aim: hints = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
   const player = state.players[moving && state.journey ? state.journey.playerId : state.currentPlayerIndex]!;
   const aim = manual ? adjacentCities(preview?.at(-1) ?? player.cityId) : hints;
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<ReturnType<typeof tableScene>>(undefined);
   const viewport = useRef<HTMLDivElement>(null);
   const { atlas, controls } = useAtlas(viewport, overview && !moving);
-  const latest = useRef<View>({ ...state, overview, atlas, aim, preview, manual });
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    latest.current = { ...state, overview, atlas, aim, preview, manual };
-    scene.current?.update(latest.current);
-  }, [state, overview, atlas, aim, preview, manual]);
-  useEffect(() => {
-    if (!window.WebGL2RenderingContext) return;
-    let stopped = false;
-    const surface = canvas.current!;
-    const image = new Image();
-    const figures = new Image();
-    const greenery = new Image();
-    greenery.src = import.meta.env.BASE_URL + 'art/land.webp';
-    image.src = import.meta.env.BASE_URL + 'art/atlas.webp';
-    figures.src = import.meta.env.BASE_URL + 'art/travelers.webp';
-    const fallback = () => {
-      scene.current?.dispose();
-      scene.current = undefined;
-      surface.parentElement!.style.transform = '';
-      setReady(false);
-    };
-    surface.addEventListener('webglcontextlost', fallback);
-    void Promise.all([import('./tableScene'), image.decode(), greenery.decode(), figures.decode()]).then(([{ tableScene }]) => {
-      if (stopped) return;
-      scene.current = tableScene(surface, image, greenery, figures, latest.current);
-      setReady(true);
-    }).catch(() => { /* SVG routes and touch targets work without a GPU. */ });
-    return () => {
-      stopped = true;
-      surface.removeEventListener('webglcontextlost', fallback);
-      scene.current?.dispose();
-    };
-  }, []);
+  const { canvas, attempt, ready, message, retry } = useBoardScene({
+    ...state, overview, atlas, aim, preview, manual,
+  });
+  const [printed, setPrinted] = useState(false);
   const target = preview?.at(-1);
   const selected = new Set(pathEdges(preview ?? []).map(edge => edge.id));
 
@@ -75,20 +42,24 @@ export function MapBoard({ state, moving, overview = false, manual = false, onSe
     if (!el || moving || ready) return;
     if (overview) { el.scrollLeft = 0; return; }
     const center = () => {
-      el.scrollLeft = cityById(target ?? player.cityId).x / 1000 * el.scrollWidth - el.clientWidth / 2;
+      const board = el.querySelector<HTMLElement>('.map-board')!;
+      el.scrollLeft = cityById(target ?? player.cityId).x / 1000 * board.clientWidth - el.clientWidth / 2;
     };
     center();
     window.addEventListener('resize', center);
     return () => window.removeEventListener('resize', center);
-  }, [player.id, player.cityId, target, moving, ready, overview]);
+  }, [player.id, player.cityId, target, moving, ready, overview, printed]);
 
   return (
     <>
-      <div ref={viewport} data-zoom={overview ? atlas.zoom : undefined} className={'viewport' + (ready ? ' live' : '') + (overview ? ' wide' : ' focused')} role="region" aria-label="山河地图">
+      <div ref={viewport} data-zoom={overview ? atlas.zoom : undefined} className={'viewport' + (ready ? ' live' : printed ? ' printed' : '') + (overview ? ' wide' : ' focused')} role="region" aria-label="山河地图">
         <div className="map-board" style={overview && !ready ? {
           width: 'calc(min(102.67cqw, 140.85cqh) * ' + atlas.zoom + ')',
           transform: 'translate(' + (-50-atlas.x/10) + '%, ' + (-50-atlas.y/6.6) + '%)',
         } : undefined}>
+          {!ready && (message || printed) && <img alt="" className="printed-board"
+            src={import.meta.env.BASE_URL + 'art/board.webp'} draggable={false}
+            onLoad={() => setPrinted(true)} onError={() => setPrinted(false)} />}
           <div className={ready ? 'world rendered' : 'world'}>
             <svg className="sea" viewBox="0 0 1000 660" aria-hidden="true">
               <defs>
@@ -114,9 +85,16 @@ export function MapBoard({ state, moving, overview = false, manual = false, onSe
               <path d={outline} transform="translate(0,14)" fill="#155769" stroke="#f4ffe4" strokeWidth="2" />
               {!ready && <image clipPath="url(#land)" width="1000" height="660" href={import.meta.env.BASE_URL + 'art/atlas.webp'} />}
             </svg>
-            <canvas ref={canvas} aria-hidden="true" />
+            <canvas key={attempt} ref={canvas} aria-hidden="true" />
             <svg className="routes" viewBox="0 0 1000 660" fill="none" aria-hidden="true">
-              {tracks.map(edge => (
+              {printed && !ready ? tracks.filter(edge => selected.has(edge.id)).map(edge =>
+                <g key={edge.id} stroke="#fff24b" strokeWidth="2.6">
+                  {Array.from({length:edge.count - 1}, (_, i) => {
+                    const p = edge.point((i + 1) / edge.count);
+                    return <ellipse key={i} cx={p.x} cy={p.y - 4} rx="5.8" ry="3.8" />;
+                  })}
+                </g>
+              ) : tracks.map(edge => (
                 <g key={edge.id} className={selected.has(edge.id) ? 'chosen' : undefined}>
                   <path d={edge.d} stroke="#704323" strokeWidth="11" opacity=".62" />
                   <path d={edge.d} stroke="#fff4d8" strokeWidth="9" />
@@ -129,7 +107,7 @@ export function MapBoard({ state, moving, overview = false, manual = false, onSe
               const canSelect = aim?.includes(city.id) && !(manual && preview?.includes(city.id));
               const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
               const here = player.cityId === city.id;
-              const className = ['city', canSelect && 'waypoint', here && 'here', canSelect && !manual && 'reachable', target === city.id && 'selected']
+              const className = ['city', isStation(city.id) && 'station', canSelect && 'waypoint', here && 'here', canSelect && !manual && 'reachable', target === city.id && 'selected']
                 .filter(Boolean).join(' ');
               return (
                 <button type="button" key={city.id} className={className}
@@ -159,6 +137,10 @@ export function MapBoard({ state, moving, overview = false, manual = false, onSe
           <div className="legend"><b>分</b> 风物城</div>
         </div>
       </div>
+      {message && <div className="map-recovery">
+        <span role="status">{message}</span>
+        <button type="button" onClick={retry}>重试 3D</button>
+      </div>}
       {controls}
     </>
   );
