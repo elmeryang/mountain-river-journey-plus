@@ -23,7 +23,8 @@ export function scorePlayer(player: PlayerState): ScoreBreakdown {
     playerId: player.id,
     name: player.name,
     pieceId: player.pieceId,
-    scoringPoints: scoring,
+    scoringPoints: scoring - player.eventPoints,
+    eventPoints: player.eventPoints,
     destinationPoints: destination,
     total: scoring + destination,
   };

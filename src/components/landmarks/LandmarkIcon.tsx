@@ -56,6 +56,15 @@ const art: Record<string, React.ReactNode> = {
     <path stroke="#fff0bb" strokeWidth="6" strokeDasharray="5 3" d="M5 37h54" />
     <path fill="#32271f" d="M24 59V49a8 8 0 0 1 16 0v10Z" />
   </>,
+  ferriswheel: <>
+    <circle cx="32" cy="27" r="23" fill="#e5faf2" stroke="#b67821" strokeWidth="3" />
+    {Array.from({ length: 12 }, (_, i) => <g key={i} transform={`rotate(${i * 30} 32 27)`}>
+      <path d="M32 27V4" stroke="#b67821" />
+      <circle cx="32" cy="5" r="3.2" fill={i%2 ? '#1e716a' : '#c84329'} />
+    </g>)}
+    <path d="M15 57L32 27l17 30M6 57H58" fill="none" stroke="#694227" strokeWidth="4" />
+    <circle cx="32" cy="27" r="5" fill="#cd4332" />
+  </>,
   tianshan: <>{peaks}{lake}</>,
   saltlake: <><g transform="translate(4 17) scale(.86 .65)">{peaks}</g>{lake}<path stroke={cream} strokeWidth="4" d="m35 50-10 10" /></>,
   potala: <>

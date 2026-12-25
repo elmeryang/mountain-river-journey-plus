@@ -13,6 +13,7 @@ import { Dialog } from './Guide';
 import { MapBoard } from './MapBoard';
 import { usePairScreen } from './PairScreen';
 import { WIN_SCORE } from '../game/settlement';
+import { EncounterCard } from './EncounterCard';
 import { JourneyIntro } from './JourneyIntro';
 import { PlayerHud } from './PlayerHud';
 import { PublicCards } from './PublicCards';
@@ -137,6 +138,8 @@ export function PublicScreen() {
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>
+          {board.encounter && board.journey && <EncounterCard event={board.encounter}
+            serial={board.journey.serial} moving={moving} volume={sound ? .88 : 0} />}
           {board.introStep !== null && <JourneyIntro step={board.introStep} />}
           <div className="watch-tools">
             {pairing.connected && <button className="tool" onClick={() => setOptions(true)}>配对</button>}
@@ -154,7 +157,7 @@ export function PublicScreen() {
           <TicketTray hand={hud.tickets} title={pieceById(hud.players[hud.currentPlayerIndex]!.pieceId).name + '的车票'} />
           <PublicCards cities={hud.scoringFaceUp} />
           {!moving && !rolling && board.stage === 'playing' && board.introStep === null &&
-            !board.preview.length && !wide && <div className="goal-note">抵达自己的目的地 · 含目的地牌满 {WIN_SCORE} 分获胜</div>}
+            !board.encounter && !board.preview.length && !wide && <div className="goal-note">抵达自己的目的地 · 含目的地牌满 {WIN_SCORE} 分获胜</div>}
           {(!moving && !rolling && (board.stage === 'settlement' || board.preview.length > 1)) &&
             <div className="destination-ribbon">
               {board.stage === 'settlement'

@@ -11,7 +11,7 @@ it('sends only the public table, even while viewing cards or choosing a route', 
   const board = publicBoard(state);
   expect(isPublicBoardState(board)).toBe(true);
   expect(Object.keys(board).sort()).toEqual([
-    'aim', 'currentPlayerIndex', 'dice', 'introStep', 'journey', 'overview', 'players', 'preview', 'scores', 'scoringFaceUp', 'stage', 'tickets', 'turnSerial', 'winnerIds',
+    'aim', 'currentPlayerIndex', 'dice', 'encounter', 'introStep', 'journey', 'overview', 'players', 'preview', 'scores', 'scoringFaceUp', 'stage', 'tickets', 'turnSerial', 'winnerIds',
   ]);
   for (const player of board.players) {
     expect(Object.keys(player).sort()).toEqual(['cityId', 'id', 'pieceId']);

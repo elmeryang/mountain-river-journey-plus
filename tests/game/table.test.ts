@@ -99,9 +99,11 @@ it('retains confirmed detours without revealing a tentative destination', () => 
   expect(() => startGame(rng, ['lion','lion'])).toThrow();
   Object.assign(state.players[0]!, { cityId: 'golmud', hand: ['red'], destinationId: 'shanghai' });
   const result = reduceGame({ ...state, phase: 'awaitMove', selectedPath: ['golmud','dunhuang'] },
-    { type: 'CONFIRM' }, rng);
-  const board = publicBoard(result);
-  expect(board.journey?.path).toEqual(['golmud','dunhuang','golmud']);
+    { type: 'CONFIRM' }, () => .5);
+  expect(result.journey?.path).toEqual(['golmud','dunhuang']);
+  const board = publicBoard(reduceGame(result, { type: 'FINISH_ENCOUNTER', serial: 1 }, rng));
+  expect(board.journey?.serial).toBe(2);
+  expect(board.journey?.path).toEqual(['dunhuang','golmud']);
   expect(isPublicBoardState(board)).toBe(true);
   expect(isPublicBoardState({ ...board, journey: { ...board.journey, path: ['golmud', 'dunhuang'] } })).toBe(false);
   expect(JSON.stringify(board)).not.toContain('destinationId');

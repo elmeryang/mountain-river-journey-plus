@@ -2,7 +2,6 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { cityById } from '../data/cities';
 import { TICKETS } from '../data/tickets';
 import { pathEdges } from '../game/graph';
-import { stepCost } from '../game/movement';
 import type { CityId, GameAction, GameState } from '../game/types';
 
 interface Props {
@@ -33,7 +32,6 @@ export function pointCity(from: CityId, options: CityId[], dx: number, dy: numbe
 export function DPad({ state, dispatch, rolling }: Props) {
   const player = state.players[state.currentPlayerIndex]!;
   const path = state.selectedPath;
-  const cost = stepCost(player);
   const canMove = state.reachableCityIds.length > 0;
   const held = useRef<number | null>(null);
   const [offset,setOffset] = useState({x:0,y:0});
@@ -61,7 +59,7 @@ export function DPad({ state, dispatch, rolling }: Props) {
             <div aria-live="polite">
               {path ? <>
                 <strong>{path.map(id => cityById(id).name).join(' → ')}</strong>
-                <small>支付 {pathEdges(path).map(edge => TICKETS[edge.color].label + '×' + cost).join(' · ')}</small>
+                <small>支付 {pathEdges(path).map(edge => TICKETS[edge.color].label + '×1').join(' · ')}</small>
               </> : canMove ? '拖动指针选择城市' : '没有可走的路线'}
             </div>
             <button aria-label="下一项" disabled={!canMove}

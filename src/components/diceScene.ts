@@ -83,7 +83,7 @@ export function createDice(canvas: HTMLCanvasElement) {
   });
   let animation = 0;
   return {
-    show(faces: [DieFace,DieFace], roll: boolean) {
+    show(faces: [DieFace] | [DieFace,DieFace], roll: boolean) {
       cancelAnimationFrame(animation);
       const w = Math.max(canvas.clientWidth,1), h = Math.max(canvas.clientHeight,1);
       const scale = Math.min(2, devicePixelRatio, 2000/Math.max(w,h));
@@ -91,7 +91,9 @@ export function createDice(canvas: HTMLCanvasElement) {
       camera.left = -160*w/h;
       camera.right = -camera.left;
       camera.updateProjectionMatrix();
-      dice.forEach(({die},i) => {
+      dice.forEach(({die,shadow},i) => {
+        die.visible = shadow.visible = i < faces.length;
+        if (!die.visible) return;
         die.material = faceOrder(faces[i]!).map(face => materials.get(face)!);
       });
       const start = performance.now();
@@ -99,7 +101,9 @@ export function createDice(canvas: HTMLCanvasElement) {
         const ms = Math.max(0, now-start);
         const elapsed = roll ? ms : ms < 1750 ? 1200 : 1950;
         for (const { side, die, shadow } of dice) {
+          if (!die.visible) continue;
           const p = tumble(elapsed,side);
+          if (faces.length === 1) p.x += 39;
           die.rotation.set(p.pitch,p.yaw,p.bank,'YXZ');
           const m = die.matrix.makeRotationFromEuler(die.rotation).elements;
           const contact = 7 + 19.5*(Math.abs(m[1])+Math.abs(m[5])+Math.abs(m[9]));

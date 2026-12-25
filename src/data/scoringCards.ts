@@ -3,6 +3,7 @@ import { CITIES, START_CITY_ID } from './cities';
 
 const POINTS: Record<CityId, number> = {
   beijing: 0,
+  tianjin: 1,
   harbin: 3,
   shenyang: 2,
   zhengzhou: 1,
@@ -27,6 +28,7 @@ const POINTS: Record<CityId, number> = {
 
 const BLURBS: Record<CityId, string> = {
   beijing: '京华烟云',
+  tianjin: '海河夜色与茶馆相声',
   harbin: '冰城灯火与红肠香',
   shenyang: '关外宫殿与饺子热气',
   zhengzhou: '中原枢纽的烩面香',

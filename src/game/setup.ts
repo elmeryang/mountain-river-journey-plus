@@ -70,15 +70,14 @@ export function createPlayers(rng: Rng, pieces?: PieceId[]): PlayerState[] {
     hand: dealInitialHand(rng, 3),
     scoringCards: [],
     skipNextTurn: false,
-    frozenNextTurn: false,
-    frozenThisTurn: false,
-    halfStepEdgeId: null,
+    eventPoints: 0,
   }));
 }
 
 export function createInitialState(): GameState {
   return {
     phase: 'setup',
+    encounter: null,
     players: [],
     currentPlayerIndex: 0,
     scoringFaceUp: [],

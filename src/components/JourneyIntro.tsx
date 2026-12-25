@@ -46,7 +46,7 @@ const lessons = [
   { duration: 4500, mark: '壹', title: '掷彩骰，拿车票', art: Roll,
     lines: ['掷到哪色就拿哪色票，GO 任选。', '用同色票走对应路线，车票不计分。'] },
   { duration: 4500, mark: '贰', title: '沿途收集风物卡', art: Collect,
-    lines: ['路过或到达亮起的风物城市就能收卡。', '每张 1–4 分，点头像查看积分。'] },
+    lines: ['路过或到达亮起的风物城市就能收卡。', '每张 1–4 分，停靠特色城市还有随机奇遇。'] },
   { duration: 6000, mark: '叁', title: '到站满 ' + WIN_SCORE + ' 分即胜', art: Total,
     lines: ['停在自己的秘密目的地，', '加上目的地牌满 ' + WIN_SCORE + ' 分，先达成者获胜。', '分数不足就继续收卡，再回来。'] },
 ];

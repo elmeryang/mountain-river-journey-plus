@@ -2,6 +2,11 @@
 // sample during setup and replay the decoded buffer on a new roll only.
 export class RollSound {
   private context?: AudioContext;
+
+  // Reuse the device's gesture-unlocked context for the city voice tracks.
+  get output() {
+    return this.context;
+  }
   private sample?: Promise<AudioBuffer>;
   private source?: AudioBufferSourceNode;
   private gain?: GainNode;

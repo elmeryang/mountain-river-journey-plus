@@ -1,3 +1,5 @@
+import type { Encounter } from '../data/encounters';
+
 export type TicketColor = 'red' | 'blue' | 'green' | 'yellow' | 'purple' | 'black';
 
 export type DieFace = TicketColor | 'go';
@@ -16,6 +18,7 @@ export type PieceId =
 
 export type CityId =
   | 'beijing'
+  | 'tianjin'
   | 'harbin'
   | 'shenyang'
   | 'zhengzhou'
@@ -36,15 +39,6 @@ export type CityId =
   | 'fuzhou'
   | 'guangzhou'
   | 'haikou';
-
-export type CityEventKind =
-  | 'shanghaiBonus'
-  | 'guangzhouFreeMove'
-  | 'chengduDraw'
-  | 'lhasaSkip'
-  | 'chongqingDiscard'
-  | 'harbinFreeze'
-  | 'dunhuangSandstorm';
 
 export interface TicketDef {
   color: TicketColor;
@@ -73,7 +67,6 @@ export interface CityDef {
   elevation: number;
   band: ElevationBand;
   landmark: string;
-  event?: CityEventKind;
   facts: LocalFact[];
 }
 
@@ -101,9 +94,8 @@ export interface PlayerState {
   hand: TicketColor[];
   scoringCards: CityId[];
   skipNextTurn: boolean;
-  frozenNextTurn: boolean;
-  frozenThisTurn: boolean;
-  halfStepEdgeId: string | null;
+  eventPoints: number;
+  restriction?: 'single' | 'short';
 }
 
 export type GamePhase =
@@ -112,11 +104,12 @@ export type GamePhase =
   | 'chooseGo'
   | 'awaitMove'
   | 'shanghaiBonus'
-  | 'guangzhouFreeMove'
+  | 'freeMove'
+  | 'encounter'
   | 'settlement';
 
 export interface DiceRoll {
-  faces: [DieFace, DieFace];
+  faces: [DieFace] | [DieFace, DieFace];
   chosen: [TicketColor | null, TicketColor | null];
 }
 
@@ -143,12 +136,15 @@ export interface ScoreBreakdown {
   name: string;
   pieceId: PieceId;
   scoringPoints: number;
+  eventPoints: number;
   destinationPoints: number;
   total: number;
 }
 
 export interface GameState {
   phase: GamePhase;
+  encounter: Encounter | null;
+  bonusRemaining?: 1 | 2;
   players: PlayerState[];
   currentPlayerIndex: number;
   scoringFaceUp: CityId[];
@@ -182,6 +178,7 @@ export type GameAction =
   | { type: 'CYCLE_OPTION'; direction: 1 | -1 }
   | { type: 'CONFIRM' }
   | { type: 'STAY' }
+  | { type: 'FINISH_ENCOUNTER'; serial: number }
   | { type: 'CHOOSE_BONUS_COLOR'; color: TicketColor }
   | { type: 'FREE_MOVE'; cityId: CityId }
   | { type: 'SKIP_FREE_MOVE' }

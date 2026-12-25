@@ -11,7 +11,6 @@ export const CITIES: CityDef[] = [
     elevation: 3650,
     band: 'plateau',
     landmark: 'potala',
-    event: 'lhasaSkip',
     facts: [
       { id: 'lhasa-food', category: '美食', text: '甜茶馆里一碗酥油茶，配糌粑，是高原清晨最常见的味道。' },
       { id: 'lhasa-land', category: '地貌', text: '拉萨河谷开阔，四周雪山环抱，日光城的天空显得格外高远。' },
@@ -42,7 +41,6 @@ export const CITIES: CityDef[] = [
     elevation: 1140,
     band: 'plateau',
     landmark: 'mogao',
-    event: 'dunhuangSandstorm',
     facts: [
       { id: 'dunhuang-food', category: '美食', text: '驴肉黄面筋道爽滑，是沙洲旅人最惦记的一碗面。' },
       { id: 'dunhuang-land', category: '地貌', text: '鸣沙山与月牙泉相邻，沙丘曲线在风里慢慢改形。' },
@@ -88,7 +86,6 @@ export const CITIES: CityDef[] = [
     elevation: 500,
     band: 'highland',
     landmark: 'panda',
-    event: 'chengduDraw',
     facts: [
       { id: 'chengdu-food', category: '美食', text: '火锅红油翻滚，钟水饺和担担面同样让人停不下筷子。' },
       { id: 'chengdu-land', category: '地貌', text: '成都平原水网密布，都江堰把岷江驯成了灌溉清流。' },
@@ -105,7 +102,6 @@ export const CITIES: CityDef[] = [
     elevation: 240,
     band: 'highland',
     landmark: 'hongyadong',
-    event: 'chongqingDiscard',
     facts: [
       { id: 'chongqing-food', category: '美食', text: '小面麻辣鲜香，一碗就能把山城的早晨叫醒。' },
       { id: 'chongqing-land', category: '地貌', text: '两江交汇、楼叠着坡，轻轨有时从居民楼中间穿过。' },
@@ -144,10 +140,25 @@ export const CITIES: CityDef[] = [
     ],
   },
   {
+    id: 'tianjin',
+    name: '天津',
+    x: 704,
+    y: 297,
+    elevation: 5,
+    band: 'coast',
+    landmark: 'ferriswheel',
+    facts: [
+      { id: 'tianjin-food', category: '美食', text: '绿豆面糊摊成薄饼，裹上馃子，天津人的早点就有了着落。' },
+      { id: 'tianjin-land', category: '地貌', text: '海河穿过天津城区，一路流向渤海湾。' },
+      { id: 'tianjin-history', category: '历史', text: '古文化街的天后宫，见证了海河漕运的兴盛。' },
+      { id: 'tianjin-dialect', category: '方言', text: '茶馆里听相声，台下直喊“哏儿”，就是夸这段子有趣。' },
+    ],
+  },
+  {
     id: 'beijing',
     name: '北京',
-    x: 669,
-    y: 244,
+    x: 648,
+    y: 237,
     elevation: 44,
     band: 'central',
     landmark: 'forbidden',
@@ -167,7 +178,6 @@ export const CITIES: CityDef[] = [
     elevation: 150,
     band: 'central',
     landmark: 'sophia',
-    event: 'harbinFreeze',
     facts: [
       { id: 'harbin-food', category: '美食', text: '红肠、大列巴和锅包肉，带着这座城独特的中西交融味道。' },
       { id: 'harbin-land', category: '地貌', text: '松花江冬季封冻，冰雪大世界把寒冬变成灯火。' },
@@ -238,8 +248,8 @@ export const CITIES: CityDef[] = [
   {
     id: 'nanjing',
     name: '南京',
-    x: 702,
-    y: 345,
+    x: 680,
+    y: 357,
     elevation: 20,
     band: 'coast',
     landmark: 'mingwall',
@@ -258,7 +268,6 @@ export const CITIES: CityDef[] = [
     elevation: 4,
     band: 'coast',
     landmark: 'bund',
-    event: 'shanghaiBonus',
     facts: [
       { id: 'shanghai-food', category: '美食', text: '生煎底脆汁足，小笼包要轻轻提、慢慢移。' },
       { id: 'shanghai-land', category: '地貌', text: '黄浦江与苏州河交汇，外滩对岸是陆家嘴天际线。' },
@@ -304,7 +313,6 @@ export const CITIES: CityDef[] = [
     elevation: 11,
     band: 'coast',
     landmark: 'cantontower',
-    event: 'guangzhouFreeMove',
     facts: [
       { id: 'guangzhou-food', category: '美食', text: '早茶一盅两件，虾饺烧卖配一壶普洱，能坐上一上午。' },
       { id: 'guangzhou-land', category: '地貌', text: '珠江穿城，云山珠水构成了这座花城的骨架。' },

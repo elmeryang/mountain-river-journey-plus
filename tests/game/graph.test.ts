@@ -10,9 +10,9 @@ import {
 } from '../../src/game/graph';
 
 describe('map graph', () => {
-  it('has 21 cities, connected, no dead ends', () => {
-    expect(CITIES.length).toBeGreaterThanOrEqual(18);
-    expect(CITIES.length).toBeLessThanOrEqual(22);
+  it('has 22 cities, connected, no dead ends', () => {
+    expect(CITIES).toHaveLength(22);
+    expect(shortestHops('beijing', 'tianjin')).toBe(1);
     expect(isConnectedGraph()).toBe(true);
     expect(allCitiesHaveMinDegree(2)).toBe(true);
     expect(degree('beijing')).toBeGreaterThanOrEqual(2);

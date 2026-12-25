@@ -44,7 +44,7 @@ describe('presentational game panels', () => {
       <EventModals
         state={{
           ...state,
-          phase: 'guangzhouFreeMove',
+          phase: 'freeMove',
           reachableCityIds: ['haikou'],
         }}
         {...handlers}

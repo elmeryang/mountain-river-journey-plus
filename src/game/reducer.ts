@@ -4,31 +4,22 @@ import {
   applyGoChoice,
   pendingGoIndex,
   rollTwoDice,
+  rollDie,
   ticketsFromDice,
 } from './dice';
-import {
-  eventOf,
-  guangzhouNeighbors,
-  makeNotice,
-  replacePlayer,
-  resolveChengdu,
-  resolveChongqing,
-  resolveDunhuang,
-  resolveHarbin,
-  resolveLhasa,
-  shanghaiBonusTicket,
-} from './events';
+import { grantTicket, makeNotice, replacePlayer, applySafetyNetToPlayer } from './events';
+import { discardRandomTicket } from './tickets';
+import { drawEncounter, effects, story } from '../data/encounters';
 import { selectLocalFact } from './facts';
-import { pathToCity, reachableCityIds } from './movement';
-import { payPath } from './movement';
+import { adjacentCities, pathToCity, payPath, reachableCityIds } from './movement';
 import { collectScoringCardsAlongPath } from './scoring';
 import { hasWon, settleGame } from './settlement';
 import { createInitialState, dealScoringDeck, startGame } from './setup';
 
 export { createInitialState, startGame };
-import { applySafetyNetToPlayer } from './events';
 import type {
   CityId,
+  DiceRoll,
   GameAction,
   GameState,
   PlayerState,
@@ -82,16 +73,7 @@ function beginSettlement(state: GameState): GameState {
 }
 
 function advanceTurn(state: GameState): GameState {
-  const players = state.players.map((player, index) => {
-    if (index !== state.currentPlayerIndex) {
-      return player;
-    }
-    return {
-      ...player,
-      frozenThisTurn: false,
-      halfStepEdgeId: null,
-    };
-  });
+  const players = [...state.players];
   let nextIndex = (state.currentPlayerIndex + 1) % players.length;
   const notices = [...state.notices];
   for (let i = 0; i < players.length; i += 1) {
@@ -107,21 +89,11 @@ function advanceTurn(state: GameState): GameState {
     }
     break;
   }
-  const nextPlayer = players[nextIndex];
-  if (nextPlayer?.frozenNextTurn) {
-    players[nextIndex] = {
-      ...nextPlayer,
-      frozenNextTurn: false,
-      frozenThisTurn: true,
-    };
-    notices.push(
-      makeNotice(`${nextPlayer.name} 本回合冰冻：每走一格需支付 2 张同色票。`),
-    );
-  }
   return {
     ...state,
     players,
     currentPlayerIndex: nextIndex,
+    bonusRemaining: undefined,
     phase: 'awaitRoll',
     dice: null,
     pendingGoIndex: null,
@@ -132,68 +104,43 @@ function advanceTurn(state: GameState): GameState {
   };
 }
 
-function afterLanding(
-  state: GameState,
-  landedCity: CityId,
-  rng: Rng,
-  fromMove: boolean,
-): GameState {
-  let next = state;
-  let player = currentPlayer(next);
-  if (hasWon(player)) {
-    next = showFact(next, landedCity, rng);
-    return beginSettlement(next);
-  }
-
-  const event = eventOf(landedCity);
-  if (event === 'chengduDraw') {
-    const notices = [...next.notices];
-    player = resolveChengdu(player, rng, notices);
-    next = { ...replacePlayer(next, player), notices };
-  } else if (event === 'lhasaSkip') {
-    const notices = [...next.notices];
-    player = resolveLhasa(player, rng, notices);
-    next = { ...replacePlayer(next, player), notices };
-  } else if (event === 'chongqingDiscard') {
-    const notices = [...next.notices];
-    player = resolveChongqing(player, rng, notices);
-    next = { ...replacePlayer(next, player), notices };
-  } else if (event === 'harbinFreeze') {
-    const notices = [...next.notices];
-    player = resolveHarbin(player, rng, notices);
-    next = { ...replacePlayer(next, player), notices };
-  } else if (event === 'dunhuangSandstorm') {
-    const notices = [...next.notices];
-    player = resolveDunhuang(player, rng, notices);
-    next = { ...replacePlayer(next, player), notices };
-    if (hasWon(player)) {
-      next = showFact(next, landedCity, rng);
-      return beginSettlement(next);
+function finishEncounter(state: GameState, rng: Rng): GameState {
+  const event = state.encounter!;
+  const player = currentPlayer(state);
+  const { title, effect } = story(event);
+  const next = pushLog({ ...state, encounter: null },
+    `${player.name} · ${title} · ${effects[effect]}`);
+  switch (effect) {
+    case 'tickets':
+      return { ...next, phase: 'shanghaiBonus', bonusRemaining: 2 };
+    case 'adjacent':
+    case 'ferry':
+      return { ...next, phase: 'freeMove', reachableCityIds:
+        effect === 'ferry' ? ['haikou'] : adjacentCities(player.cityId) };
+    case 'back':
+    case 'beijing':
+      return applyMove(next, [player.cityId, effect === 'back' ? player.previousCityId : 'beijing'], rng, false);
+    case 'discard': {
+      const { hand, discarded } = discardRandomTicket(player.hand, rng);
+      const result = replacePlayer(next, { ...player, hand });
+      return advanceTurn(discarded ? pushLog(result, player.name + ' 丢了一张' + TICKETS[discarded].label + '票。') : result);
     }
-  } else if (event === 'shanghaiBonus') {
-    next = showFact(next, landedCity, rng);
-    return { ...next, phase: 'shanghaiBonus' };
-  } else if (event === 'guangzhouFreeMove') {
-    next = showFact(next, landedCity, rng);
-    return {
-      ...next,
-      phase: 'guangzhouFreeMove',
-      reachableCityIds: guangzhouNeighbors(player.cityId),
-      selectedPath: null,
-    };
+    case 'rest':
+      return advanceTurn(replacePlayer(next, { ...player, skipNextTurn: true }));
+    case 'single':
+    case 'short':
+      return advanceTurn(replacePlayer(next, { ...player, restriction: effect }));
+    case 'one':
+    case 'two': {
+      const updated = { ...player, eventPoints: player.eventPoints + (effect === 'one' ? 1 : 2) };
+      const result = replacePlayer(next, updated);
+      return hasWon(updated) ? beginSettlement(result) : advanceTurn(result);
+    }
   }
-
-  if (fromMove) {
-    next = showFact(next, landedCity, rng);
-  }
-  return advanceTurn(next);
 }
 
-// Keep the actual journey separate from a tentative route. Turn changes,
-// settlement and the Dunhuang return trip can all clear the selection.
-function landed(state: GameState, path: CityId[], rng: Rng): GameState {
-  const playerId = currentPlayer(state).id;
-  const end = path.at(-1)!;
+function landed(state: GameState, path: CityId[], rng: Rng, paid: boolean): GameState {
+  const player = currentPlayer(state);
   // Keep three distinct goals on the table even in a long six-player game.
   if (state.scoringFaceUp.length < 3 && !state.scoringDeck.length) {
     const deck = dealScoringDeck(rng, state.players, state.scoringFaceUp);
@@ -201,30 +148,32 @@ function landed(state: GameState, path: CityId[], rng: Rng): GameState {
     state = { ...state, scoringFaceUp: [...state.scoringFaceUp, ...deck.slice(0,needed)],
       scoringDeck: deck.slice(needed) };
   }
-  const next = afterLanding(state, end, rng, true);
-  const last = next.players[playerId]!.cityId;
-  return {
-    ...next,
-    journey: {
-      serial: (state.journey?.serial ?? 0) + 1, playerId,
-      path: last === end ? path : [...path, last],
-    },
+  // Resolve the landing before asking the phone to play a story. Bonus trips
+  // use their own journey serial, collect cards, and never draw another story.
+  const next: GameState = {
+    ...state, selectedPath: null, dice: null,
+    journey: { serial: (state.journey?.serial ?? 0) + 1, playerId: player.id, path },
   };
+  if (hasWon(player)) return beginSettlement(next);
+  const encounter = paid ? drawEncounter(player.cityId, rng) : null;
+  if (encounter) return { ...next, phase: 'encounter', encounter, infoPopup: null };
+  return advanceTurn(showFact(next, player.cityId, rng));
 }
 
-function applyMove(state: GameState, path: CityId[], rng: Rng): GameState {
+function applyMove(state: GameState, path: CityId[], rng: Rng, paid = true): GameState {
   const player = currentPlayer(state);
-  const paidHand = payPath(player, path);
+  const paidHand = paid ? payPath(player, path) : player.hand;
   const destination = path[path.length - 1] as CityId;
   const previous = path[path.length - 2] as CityId;
   let moved: PlayerState = {
     ...player,
     hand: paidHand,
+    restriction: undefined,
     previousCityId: previous,
     cityId: destination,
   };
   const notices = [...state.notices];
-  moved = applySafetyNetToPlayer(moved, rng, notices);
+  if (paid) moved = applySafetyNetToPlayer(moved, rng, notices);
   const collected = collectScoringCardsAlongPath(
     moved,
     path,
@@ -236,7 +185,7 @@ function applyMove(state: GameState, path: CityId[], rng: Rng): GameState {
     scoringFaceUp: collected.faceUp,
     scoringDeck: collected.deck,
     notices,
-    scoringOverlay: collected.overlays[0] ?? null,
+    scoringOverlay: collected.overlays[0] ?? state.scoringOverlay,
     selectedPath: path,
     reachableCityIds: [],
   };
@@ -244,10 +193,10 @@ function applyMove(state: GameState, path: CityId[], rng: Rng): GameState {
     next,
     `${player.name} 前往 ${cityById(destination).name}。`,
   );
-  return landed(next, path, rng);
+  return landed(next, path, rng, paid);
 }
 
-function grantRolledTickets(state: GameState, rng: Rng): GameState {
+function grantRolledTickets(state: GameState): GameState {
   if (!state.dice) {
     return state;
   }
@@ -261,7 +210,6 @@ function grantRolledTickets(state: GameState, rng: Rng): GameState {
   let next = replacePlayer(state, updated);
   next = pushLog(next, `${player.name} 掷骰获得 ${labels} 票。`);
   next = withMoveOptions(next);
-  void rng;
   return next;
 }
 
@@ -288,7 +236,9 @@ export function reduceGame(
       if (state.phase !== 'awaitRoll') {
         return state;
       }
-      const dice = rollTwoDice(rng);
+      const dice: DiceRoll = currentPlayer(state).restriction === 'single'
+        ? { faces: [rollDie(rng)], chosen: [null, null] }
+        : rollTwoDice(rng);
       const goIndex = pendingGoIndex(dice);
       const rolled: GameState = {
         ...state,
@@ -297,7 +247,7 @@ export function reduceGame(
         phase: goIndex === null ? state.phase : 'chooseGo',
       };
       if (goIndex === null) {
-        return grantRolledTickets(rolled, rng);
+        return grantRolledTickets(rolled);
       }
       return rolled;
     }
@@ -311,15 +261,14 @@ export function reduceGame(
         ...state,
         dice,
         pendingGoIndex: nextIndex,
-        phase: nextIndex === null ? 'chooseGo' : 'chooseGo',
       };
       if (nextIndex === null) {
-        return grantRolledTickets({ ...next, phase: 'awaitRoll' }, rng);
+        return grantRolledTickets(next);
       }
       return next;
     }
     case 'SELECT_CITY': {
-      if (state.phase === 'guangzhouFreeMove') {
+      if (state.phase === 'freeMove') {
         if (!state.reachableCityIds.includes(action.cityId)) {
           return state;
         }
@@ -342,7 +291,7 @@ export function reduceGame(
         return state;
       }
       const options =
-        state.phase === 'awaitMove' || state.phase === 'guangzhouFreeMove'
+        state.phase === 'awaitMove' || state.phase === 'freeMove'
           ? state.reachableCityIds
           : [];
       if (options.length === 0) {
@@ -363,7 +312,7 @@ export function reduceGame(
       }
       const player = currentPlayer(state);
       return advanceTurn(
-        pushLog(state, `${player.name} 保留车票，停留在${cityById(player.cityId).name}。`),
+        pushLog(replacePlayer(state, { ...player, restriction: undefined }), `${player.name} 保留车票，停留在${cityById(player.cityId).name}。`),
       );
     }
     case 'CONFIRM': {
@@ -376,7 +325,7 @@ export function reduceGame(
         }
         return applyMove(state, state.selectedPath, rng);
       }
-      if (state.phase === 'guangzhouFreeMove') {
+      if (state.phase === 'freeMove') {
         if (!state.selectedPath || state.selectedPath.length < 2) {
           return reduceGame(state, { type: 'SKIP_FREE_MOVE' }, rng);
         }
@@ -391,55 +340,20 @@ export function reduceGame(
       }
       return state;
     }
+    case 'FINISH_ENCOUNTER':
+      if (state.phase !== 'encounter' || !state.encounter || state.journey?.serial !== action.serial) return state;
+      return finishEncounter(state, rng);
     case 'CHOOSE_BONUS_COLOR': {
-      if (state.phase !== 'shanghaiBonus') {
-        return state;
-      }
-      const notices = [...state.notices];
-      const player = shanghaiBonusTicket(
-        currentPlayer(state),
-        action.color,
-        notices,
-      );
-      return advanceTurn({ ...replacePlayer(state, player), notices });
+      if (state.phase !== 'shanghaiBonus') return state;
+      const next = replacePlayer(state, grantTicket(currentPlayer(state), action.color));
+      return state.bonusRemaining === 2 ? { ...next, bonusRemaining: 1 } : advanceTurn(next);
     }
     case 'FREE_MOVE': {
-      if (state.phase !== 'guangzhouFreeMove') {
-        return state;
-      }
-      const player = currentPlayer(state);
-      if (!guangzhouNeighbors(player.cityId).includes(action.cityId)) {
-        return state;
-      }
-      const moved: PlayerState = {
-        ...player,
-        previousCityId: player.cityId,
-        cityId: action.cityId,
-      };
-      const collected = collectScoringCardsAlongPath(
-        moved,
-        [player.cityId, action.cityId],
-        state.scoringFaceUp,
-        state.scoringDeck,
-      );
-      const notices = [...state.notices];
-      notices.push(
-        makeNotice(
-          `${player.name} 使用广州免费一步，前往${cityById(action.cityId).name}。`,
-        ),
-      );
-      const next: GameState = {
-        ...replacePlayer(state, collected.player),
-        scoringFaceUp: collected.faceUp,
-        scoringDeck: collected.deck,
-        scoringOverlay: collected.overlays[0] ?? state.scoringOverlay,
-        notices,
-        selectedPath: [player.cityId, action.cityId],
-      };
-      return landed(next, [player.cityId, action.cityId], rng);
+      if (state.phase !== 'freeMove' || !state.reachableCityIds.includes(action.cityId)) return state;
+      return applyMove(state, [currentPlayer(state).cityId, action.cityId], rng, false);
     }
     case 'SKIP_FREE_MOVE': {
-      if (state.phase !== 'guangzhouFreeMove') {
+      if (state.phase !== 'freeMove') {
         return state;
       }
       return advanceTurn(state);
@@ -478,9 +392,11 @@ export function simulateMatch(
       state = reduceGame(state, { type: 'ROLL_DICE' }, rng);
     } else if (state.phase === 'chooseGo') {
       state = reduceGame(state, { type: 'CHOOSE_GO_COLOR', color: 'red' }, rng);
+    } else if (state.phase === 'encounter') {
+      state = reduceGame(state, { type: 'FINISH_ENCOUNTER', serial: state.journey!.serial }, rng);
     } else if (state.phase === 'shanghaiBonus') {
       state = reduceGame(state, { type: 'CHOOSE_BONUS_COLOR', color: 'yellow' }, rng);
-    } else if (state.phase === 'guangzhouFreeMove' || state.phase === 'awaitMove') {
+    } else if (state.phase === 'freeMove' || state.phase === 'awaitMove') {
       if (state.selectedPath && state.selectedPath.length > 1) {
         state = reduceGame(state, { type: 'CONFIRM' }, rng);
       } else {

@@ -37,7 +37,7 @@ describe('reducer and match lifecycle', () => {
   it('plays a full match until settlement', () => {
     const rng = mulberry32(99);
     const finalState = simulateMatch(rng, (state) => {
-      if (state.phase === 'guangzhouFreeMove') {
+      if (state.phase === 'freeMove') {
         return { type: 'SKIP_FREE_MOVE' };
       }
       const player = state.players[state.currentPlayerIndex]!;

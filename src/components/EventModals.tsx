@@ -38,8 +38,8 @@ export function EventModals({
     return (
       <div className="overlay" role="dialog" aria-label="上海事件">
         <div className="modal">
-          <h2>上海 · 多拿一张车票</h2>
-          <p>请选择要额外获得的颜色。</p>
+          <h2>上海 · 自选两张车票</h2>
+          <p>还可选 {state.bonusRemaining} 张，可以同色。</p>
           <div className="ticket-tray">
             {TICKET_COLORS.map((color) => (
               <TicketCard key={color} color={color} onClick={() => onBonusColor(color)} />
@@ -50,11 +50,12 @@ export function EventModals({
     );
   }
 
-  if (state.phase === 'guangzhouFreeMove') {
+  if (state.phase === 'freeMove') {
+    const ferry = state.players[state.currentPlayerIndex]?.cityId === 'guangzhou';
     return (
-      <div className="overlay" role="dialog" aria-label="广州事件">
+      <div className="overlay" role="dialog" aria-label="免费行程">
         <div className="modal">
-          <h2>广州 · 免费走任意颜色一步</h2>
+          <h2>{ferry ? '广州 · 免费乘船去海口' : '重庆 · 免费坐轻轨走一站'}</h2>
           <div className="controls-row">
             {state.reachableCityIds.map((cityId) => (
               <button key={cityId} type="button" onClick={() => onFreeMove(cityId)}>

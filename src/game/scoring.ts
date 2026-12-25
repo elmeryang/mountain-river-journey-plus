@@ -58,5 +58,5 @@ export function collectScoringCardsAlongPath(
 export function scoringPoints(player: PlayerState): number {
   return player.scoringCards.reduce((sum, cityId) => {
     return sum + (scoringCard(cityId)?.points ?? 0);
-  }, 0);
+  }, player.eventPoints);
 }

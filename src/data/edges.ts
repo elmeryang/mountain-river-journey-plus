@@ -27,6 +27,8 @@ export const EDGES: EdgeDef[] = [
   edge('zhengzhou', 'beijing', 'blue'),
   edge('zhengzhou', 'wuhan', 'green'),
   edge('zhengzhou', 'nanjing', 'purple'),
+  edge('beijing', 'tianjin', 'green'),
+  edge('tianjin', 'nanjing', 'purple'),
   edge('beijing', 'shenyang', 'red'),
   edge('beijing', 'harbin', 'black'),
   edge('harbin', 'shenyang', 'blue'),

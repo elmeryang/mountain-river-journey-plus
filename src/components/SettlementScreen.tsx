@@ -14,7 +14,7 @@ export function SettlementScreen({ state, onRestart }: { state: GameState; onRes
             <b>{state.winnerIds.includes(row.playerId) && '胜者 · '}{row.name}</b>
             <PieceIcon pieceId={row.pieceId} size={88} />
             <strong>{pieceById(row.pieceId).name}</strong>
-            <p>风物卡 {row.scoringPoints} 分</p>
+            <p>风物卡 {row.scoringPoints} 分 · 奇遇 {row.eventPoints} 分</p>
             <p>{row.destinationPoints ? '目的地牌 ＋' + row.destinationPoints + ' 分' : '目的地牌未计分'}</p>
             <em>总分 {row.total}</em>
           </article>

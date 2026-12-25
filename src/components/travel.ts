@@ -4,7 +4,7 @@ import type { PublicBoardState } from '../game/publicBoard';
 import type { CityId, Journey } from '../game/types';
 
 export type Table = Pick<PublicBoardState, 'players' | 'currentPlayerIndex' | 'scoringFaceUp'> &
-  { journey?: Journey | null };
+  { journey?: Journey | null; encounter?: PublicBoardState['encounter'] };
 
 export function track(from: CityId, to: CityId) {
   const a = cityById(from);

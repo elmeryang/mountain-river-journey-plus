@@ -1,12 +1,4 @@
 import { findReachablePaths, payPath, reachableCityIds } from '../../src/game/movement';
-import {
-  resolveChengdu,
-  resolveChongqing,
-  resolveDunhuang,
-  resolveHarbin,
-  resolveLhasa,
-  shanghaiBonusTicket,
-} from '../../src/game/events';
 import { selectLocalFact, emptyShownFacts } from '../../src/game/facts';
 import { collectScoringCardsAlongPath } from '../../src/game/scoring';
 import { WIN_SCORE, scorePlayer, hasWon, settleGame } from '../../src/game/settlement';
@@ -24,9 +16,7 @@ function player(partial: Partial<PlayerState> = {}): PlayerState {
     hand: ['yellow', 'blue', 'red'],
     scoringCards: [],
     skipNextTurn: false,
-    frozenNextTurn: false,
-    frozenThisTurn: false,
-    halfStepEdgeId: null,
+    eventPoints: 0,
     ...partial,
   };
 }
@@ -41,28 +31,11 @@ describe('movement events facts scoring settlement', () => {
     expect(paid).toEqual(['red']);
   });
 
-  it('doubles ticket cost while frozen', () => {
-    const frozen = player({ hand: ['yellow'], frozenThisTurn: true });
-    expect(reachableCityIds(frozen)).not.toContain('xian');
-    const thawedEnough = player({ hand: ['yellow', 'yellow'], frozenThisTurn: true });
-    expect(reachableCityIds(thawedEnough)).toContain('xian');
-  });
-
-  it('resolves fixed city events', () => {
-    const notices: { id: string; text: string }[] = [];
-    expect(resolveChengdu(player(), () => 0, notices).hand).toContain('red');
-    expect(resolveLhasa(player(), () => 0, notices).skipNextTurn).toBe(true);
-    expect(resolveHarbin(player(), () => 0, notices).frozenNextTurn).toBe(true);
-    expect(resolveChongqing(player({ hand: ['red', 'black'] }), () => 0, notices).hand).toEqual([
-      'black',
-    ]);
-    const sand = resolveDunhuang(
-      player({ cityId: 'dunhuang', previousCityId: 'lanzhou' }),
-      () => 0,
-      notices,
-    );
-    expect(sand.cityId).toBe('lanzhou');
-    expect(shanghaiBonusTicket(player(), 'green', notices).hand).toContain('green');
+  it('enforces the typhoon limit in both planning and payment', () => {
+    const hero = player({ restriction:'short', hand: ['green', 'purple'] });
+    expect(reachableCityIds(hero)).toEqual(['tianjin']);
+    expect(() => payPath(hero, ['beijing','tianjin','nanjing'])).toThrow();
+    expect(payPath(hero, ['beijing','tianjin'])).toEqual(['purple']);
   });
 
   it('does not repeat city facts until exhausted', () => {

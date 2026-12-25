@@ -5,6 +5,7 @@ import { rollSound } from './audio/RollSound';
 import { CameraToggle } from './components/CameraToggle';
 import { TicketTray } from './components/TicketTray';
 import { DiceRoller, useRoll } from './components/DiceRoller';
+import { EncounterCard } from './components/EncounterCard';
 import { EventModals } from './components/EventModals';
 import { InfoPopup } from './components/InfoPopup';
 import { MapBoard } from './components/MapBoard';
@@ -51,7 +52,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const [accepted, accept] = useState(0);
   const passing = !moving && state.phase === 'awaitRoll' && accepted !== state.turnSerial && !state.scoringOverlay;
   const eventOpen = introStep !== null || rolling || moving || passing || Boolean(state.scoringOverlay) ||
-    ['chooseGo', 'shanghaiBonus', 'guangzhouFreeMove'].includes(state.phase);
+    ['chooseGo', 'shanghaiBonus', 'freeMove', 'encounter'].includes(state.phase);
   const playing = state.phase !== 'setup' && (moving || state.phase !== 'settlement');
   const blocked = eventOpen || panel || state.scoringOverlay ||
     (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
@@ -61,6 +62,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
     setState((current) => reduceGame(current, action, rng));
   }, [rng]);
 
+  const finishStory = useCallback((serial: number) => dispatch({ type: 'FINISH_ENCOUNTER', serial }), [dispatch]);
   const closeFact = useCallback(() => dispatch({ type: 'DISMISS_INFO' }), [dispatch]);
 
   const unlockAudio = useCallback(async () => {
@@ -85,10 +87,10 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [volume]);
 
   useEffect(() => {
-    if (state.scoringOverlay) {
+    if (state.scoringOverlay && !state.encounter && !moving) {
       sharedAudio.playScore();
     }
-  }, [state.scoringOverlay]);
+  }, [state.scoringOverlay, state.encounter, moving]);
 
   useEffect(() => {
     if (state.notices.length > 0) {
@@ -173,7 +175,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
       {panel === 'cards' && current && <PrivateCards player={current} close={closePanel} />}
       {panel === 'guide' && (
         <Dialog title="玩法指南" close={() => setPanel(null)}>
-          <Guide volume={volume} onVolume={setVolume} />
+          <Guide muted={muted} volume={volume} onVolume={setVolume} />
         </Dialog>
       )}
       {panel === 'log' && (
@@ -204,7 +206,8 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
           <PublicCards cities={hud.scoringFaceUp} />
           <TicketTray hand={current.hand} title="手中车票" />
           <aside className="control-deck">
-            {current.frozenThisTurn && <p className="frozen">冰冻 · 每段需两张同色票</p>}
+            {current.restriction && <p className="turn-limit">{current.restriction === 'single'
+              ? '成都火锅 · 本轮单骰' : '广州台风 · 本轮限走一站'}</p>}
             <CameraToggle wide={wide} toggle={() => setWideTurn(wide ? null : state.turnSerial)} />
             {moving && state.journey
               ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
@@ -236,7 +239,9 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         onFreeMove={(cityId) => dispatch({ type: 'FREE_MOVE', cityId })}
         onSkipFreeMove={() => dispatch({ type: 'SKIP_FREE_MOVE' })}
       />}
-      {!moving && state.scoringOverlay ? (
+      {state.encounter && state.journey && <EncounterCard event={state.encounter}
+        serial={state.journey.serial} moving={moving} volume={muted ? 0 : volume} finish={finishStory} />}
+      {!moving && !state.encounter && state.scoringOverlay ? (
         <ScoringOverlay
           overlay={state.scoringOverlay}
           onClose={() => dispatch({ type: 'DISMISS_SCORING' })}

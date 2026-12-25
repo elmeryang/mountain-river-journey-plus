@@ -10,7 +10,7 @@ function withPlayer(state: GameState, patch: Partial<PlayerState>): GameState {
   return { ...state, players, currentPlayerIndex: 0, phase: 'awaitMove' };
 }
 
-describe('fixed city events through the reducer', () => {
+describe('city events through the reducer', () => {
   const rng = mulberry32(5);
 
   it('resolves Shanghai bonus and a winning Guangzhou free move', () => {
@@ -21,9 +21,12 @@ describe('fixed city events through the reducer', () => {
       destinationId: 'haikou',
       hand: ['red', 'blue'],
     });
-    state = { ...state, phase: 'shanghaiBonus' };
+    state = { ...state, phase: 'shanghaiBonus', bonusRemaining: 2 };
     state = reduceGame(state, { type: 'CHOOSE_BONUS_COLOR', color: 'black' }, rng);
-    expect(state.players[0]?.hand).toContain('black');
+    expect(state.phase).toBe('shanghaiBonus');
+    state = reduceGame(state, { type: 'CHOOSE_BONUS_COLOR', color: 'black' }, rng);
+    expect(state.players[0]?.hand).toEqual(['red','blue','black','black']);
+    expect(state.phase).toBe('awaitRoll');
 
     state = withPlayer(startGame(rng), {
       cityId: 'guangzhou',
@@ -33,8 +36,8 @@ describe('fixed city events through the reducer', () => {
     });
     state = {
       ...state,
-      phase: 'guangzhouFreeMove',
-      reachableCityIds: ['haikou', 'changsha', 'kunming', 'fuzhou'],
+      phase: 'freeMove',
+      reachableCityIds: ['haikou'],
     };
     state = reduceGame(state, { type: 'FREE_MOVE', cityId: 'haikou' }, rng);
     expect(state.phase).toBe('settlement');
@@ -50,7 +53,7 @@ describe('fixed city events through the reducer', () => {
       hand: ['yellow'],
     });
     state = reduceGame(state, { type: 'SELECT_CITY', cityId: 'xian' }, rng);
-    state = reduceGame(state, { type: 'CONFIRM' }, rng);
+    state = reduceGame(state, { type: 'CONFIRM' }, () => .9);
     expect(state.players[0]?.hand.length).toBeGreaterThan(0);
     expect(state.players[0]?.cityId).toBe('xian');
     expect(state.phase).toBe('awaitRoll');

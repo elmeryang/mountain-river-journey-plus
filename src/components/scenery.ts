@@ -146,6 +146,27 @@ function landmark(c: Towns, id: CityId) {
         for (let i = -4; i <= 4; i++) add('post', i < 0 ? 0x239dd3 : 0xc94faf, 0,19+i*4,3,4+i*i*.28,3.8);
       }
       break;
+    case 'tianjin': {
+      // Haihe bridge deck, two A-frames, gold rims and suspended cabins.
+      add('block', blue, 0, 2, 0, 37, 3, 12);
+      add('block', gold, 0, 4, 0, 38, 1, 12);
+      for (const side of [-1, 1]) {
+        for (const z of [-4, 4]) add('block', ivory, 6*side, 14, z, 1.9, 24, 2, side*.51);
+      }
+      for (let i = 0; i < 24; i++) {
+        const angle = Math.PI*i/12, x = Math.cos(angle), y = Math.sin(angle);
+        for (const z of [-1.1, 1.1]) {
+          add('block', gold, 16*x, 24+16*y, z, 1, 4.5, 1, angle);
+          add('block', white, 8*x, 24+8*y, z, 16,.4,.4, angle);
+        }
+        if (i%2 === 0) {
+          add('block', i%4 ? red : jade, 16*x, 23+16*y, 0, 3.6,3.5,4);
+          add('block', ivory, 16*x, 24+16*y, 0, 3.9,1.4,4.2);
+        }
+      }
+      add('ball', red, 0, 24, 0, 3, 3, 6);
+      break;
+    }
     case 'harbin':
       for (const i of [-1,1,0]) {
         const h = i === 0 ? 26 : 13;

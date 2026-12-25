@@ -40,9 +40,7 @@ describe('dice and tickets', () => {
         hand: [],
         scoringCards: [],
         skipNextTurn: false,
-        frozenNextTurn: false,
-        frozenThisTurn: false,
-        halfStepEdgeId: null,
+        eventPoints: 0,
       },
       () => 0,
     );

@@ -36,10 +36,7 @@ export function resolveDie(face: DieFace, chosen: TicketColor | null): TicketCol
 }
 
 export function ticketsFromDice(dice: DiceRoll): TicketColor[] {
-  return [
-    resolveDie(dice.faces[0], dice.chosen[0]),
-    resolveDie(dice.faces[1], dice.chosen[1]),
-  ];
+  return dice.faces.map((face, i) => resolveDie(face, dice.chosen[i] ?? null));
 }
 
 export function applyGoChoice(

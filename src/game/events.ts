@@ -1,14 +1,6 @@
-import { cityById } from '../data/cities';
 import { TICKETS } from '../data/tickets';
-import { adjacentCities } from './movement';
-import {
-  applyZeroHandSafetyNet,
-  discardRandomTicket,
-  drawRandomTicket,
-} from './tickets';
+import { applyZeroHandSafetyNet } from './tickets';
 import type {
-  CityEventKind,
-  CityId,
   GameState,
   Notice,
   PlayerState,
@@ -25,10 +17,6 @@ export function makeNotice(text: string): Notice {
 
 export function resetNoticeSerial(): void {
   noticeSerial = 0;
-}
-
-export function eventOf(cityId: CityId): CityEventKind | undefined {
-  return cityById(cityId).event;
 }
 
 export function applySafetyNetToPlayer(
@@ -60,94 +48,6 @@ export function grantTicket(
   color: TicketColor,
 ): PlayerState {
   return { ...player, hand: [...player.hand, color] };
-}
-
-export function resolveChengdu(
-  player: PlayerState,
-  rng: Rng,
-  notices: Notice[],
-): PlayerState {
-  const drawn = drawRandomTicket(rng);
-  notices.push(
-    makeNotice(`${player.name} 在成都补得一张${TICKETS[drawn].label}票。`),
-  );
-  return grantTicket(player, drawn);
-}
-
-export function resolveLhasa(player: PlayerState, rng: Rng, notices: Notice[]): PlayerState {
-  const drawn = drawRandomTicket(rng);
-  notices.push(
-    makeNotice(
-      `${player.name} 抵达拉萨：跳过下一轮，并获得惩罚补偿（${TICKETS[drawn].label}票）。`,
-    ),
-  );
-  return {
-    ...grantTicket(player, drawn),
-    skipNextTurn: true,
-  };
-}
-
-export function resolveChongqing(
-  player: PlayerState,
-  rng: Rng,
-  notices: Notice[],
-): PlayerState {
-  const result = discardRandomTicket(player.hand, rng);
-  if (!result.discarded) {
-    notices.push(makeNotice(`${player.name} 在重庆无票可丢。`));
-    return player;
-  }
-  notices.push(
-    makeNotice(
-      `${player.name} 在重庆随机丢弃一张${TICKETS[result.discarded].label}票。`,
-    ),
-  );
-  return applySafetyNetToPlayer({ ...player, hand: result.hand }, rng, notices);
-}
-
-export function resolveHarbin(player: PlayerState, rng: Rng, notices: Notice[]): PlayerState {
-  const drawn = drawRandomTicket(rng);
-  notices.push(
-    makeNotice(
-      `${player.name} 抵达哈尔滨：下一回合冰冻半步（每格需 2 张同色票），并获得冻伤补偿（${TICKETS[drawn].label}票）。该回合结束后解冻。`,
-    ),
-  );
-  return {
-    ...grantTicket(player, drawn),
-    frozenNextTurn: true,
-  };
-}
-
-export function resolveDunhuang(
-  player: PlayerState,
-  rng: Rng,
-  notices: Notice[],
-): PlayerState {
-  const drawn = drawRandomTicket(rng);
-  notices.push(
-    makeNotice(
-      `${player.name} 在敦煌遭遇沙尘暴，被送回${cityById(player.previousCityId).name}，并获得惩罚补偿（${TICKETS[drawn].label}票）。`,
-    ),
-  );
-  return {
-    ...grantTicket(player, drawn),
-    cityId: player.previousCityId,
-  };
-}
-
-export function shanghaiBonusTicket(
-  player: PlayerState,
-  color: TicketColor,
-  notices: Notice[],
-): PlayerState {
-  notices.push(
-    makeNotice(`${player.name} 在上海多拿一张${TICKETS[color].label}票。`),
-  );
-  return grantTicket(player, color);
-}
-
-export function guangzhouNeighbors(cityId: CityId): CityId[] {
-  return adjacentCities(cityId);
 }
 
 export function replacePlayer(state: GameState, player: PlayerState): GameState {

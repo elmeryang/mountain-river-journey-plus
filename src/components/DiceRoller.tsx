@@ -25,14 +25,14 @@ export function DiceRoller({ dice, turn, volume, moving }: {
   const a = dice?.faces[0], b = dice?.faces[1];
   useEffect(() => {
     if (!volume) rollSound.stop();
-    if (!a || !b) { lastRoll.current = -1; return; }
+    if (!a) { lastRoll.current = -1; return; }
     if (lastRoll.current === turn) return;
     lastRoll.current = turn;
     void rollSound.play(volume);
   }, [turn,a,b,volume]);
   useEffect(() => {
-    if (!a || !b || !scene) return;
-    scene.show([a,b],!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!a || !scene) return;
+    scene.show(b ? [a,b] : [a],!matchMedia('(prefers-reduced-motion: reduce)').matches);
   }, [scene,turn,a,b]);
   return <>
     <canvas className="dice-flight" ref={canvas} hidden={!dice || moving} aria-hidden="true" />

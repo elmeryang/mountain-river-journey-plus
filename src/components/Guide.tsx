@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { WIN_SCORE } from '../game/settlement';
+import { ENCOUNTERS, type Encounter } from '../data/encounters';
+import { cityById } from '../data/cities';
 import { TicketTray } from './TicketTray';
 
 export function Dialog({ title, children, close }: {
@@ -25,14 +27,62 @@ export function Dialog({ title, children, close }: {
   );
 }
 
-export function Guide({ volume, onVolume }: { volume: number; onVolume: (value: number) => void }) {
+function StorySamples({ volume }: { volume: number }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState('');
+  const [failed, setFailed] = useState(false);
+  const stop = () => {
+    audio.current?.pause();
+    setPlaying('');
+  };
+  const cities = Object.keys(ENCOUNTERS) as Encounter['cityId'][];
+  return <details className="story-samples" onToggle={e => { if (!e.currentTarget.open) stop(); }}>
+    <summary>九城奇遇 · 试听配音</summary>
+    <audio ref={audio} onEnded={stop} />
+    {!volume && <p>声音已关闭，请先开启声音并调高音量。</p>}
+    {failed && <p role="alert">配音未能加载，请重新试听。</p>}
+    {cities.reverse().map(id => {
+      const city = ENCOUNTERS[id];
+      return <section key={id}>
+        <h3>{cityById(id).name}</h3>
+        {(['good','bad'] as const).map(outcome => {
+          const key = id + '-' + outcome;
+          const selected = playing === key;
+          return <button key={key} disabled={!volume} aria-pressed={selected}
+            onClick={() => {
+              stop();
+              if (selected) return;
+              setFailed(false);
+              setPlaying(key);
+              const track = audio.current!;
+              track.volume = volume;
+              track.src = import.meta.env.BASE_URL + 'voice/' + key + '.mp3';
+              void track.play().catch(error => {
+                if (error.name !== 'AbortError') { setFailed(true); stop(); }
+              });
+            }}>
+            <span aria-hidden="true" style={{
+              backgroundImage: 'url(' + import.meta.env.BASE_URL + 'art/events-' + outcome + '.webp)',
+              backgroundPosition: (city.tile % 3) * 50 + '% ' + Math.floor(city.tile / 3) * 50 + '%',
+            }}>{selected ? 'Ⅱ' : '▶'}</span>
+            {city[outcome].title}
+          </button>;
+        })}
+      </section>;
+    })}
+  </details>;
+}
+
+export function Guide({ volume, onVolume, muted }: { volume: number; onVolume: (value: number) => void; muted?: boolean }) {
   return (
     <>
       <VictoryRule />
+      <StorySamples volume={muted ? 0 : volume} />
       <ol>
-        <li><b>从北京出发</b>2–6 人共用一台手机，按选角顺序行动。点「手牌」，再点「翻开目的地」查看秘密目的地。每回合掷两枚骰，按颜色拿车票。掷到 GO 可任选一色。</li>
+        <li><b>从北京出发</b>2–6 人共用一台手机，按选角顺序行动。点「手牌」，再点「翻开目的地」查看秘密目的地。通常掷两枚骰，按颜色拿车票。掷到 GO 可任选一色。</li>
         <li><b>沿同色线路走</b>拖动指针或点亮起的城市预览路线，再确认前行。每段用一张同色票，可连续走多段，也可以留票停留。用完会自动补一张。</li>
-        <li><b>收集风物卡</b>路过或到达带分值的城市即可收卡。角标显示这位旅人的风物分。点左上角的头像，可查看所有人的积分。</li>
+        <li><b>收集风物卡</b>路过或到达带分值的城市即可收卡。角标合计风物分和奇遇分。点左上角的头像，可查看所有人的积分。</li>
+        <li><b>城市奇遇</b>用票走到哈尔滨、西安、成都、重庆、上海、广州、敦煌、拉萨或天津，有 40% 的机会遇到好事，25% 遇到波折，其余平安到站。路过、停留和免费移动都不会触发。若到站已经达成胜利条件，直接获胜。</li>
       </ol>
       <TicketTray />
       <p>在电视或投到电视的电脑上点「大屏 → 用作公共大屏」，手机扫码。积分、当前旅人的车票和骰子公开，目的地保密。请勿镜像手机。点「全图」可切换视角。在大屏点「开启音效」即可试听。</p>
@@ -46,7 +96,7 @@ export function Guide({ volume, onVolume }: { volume: number; onVolume: (value: 
 export function VictoryRule() {
   return <div className="victory-rule">
     <b>先抵达自己的目的地，合计至少 {WIN_SCORE} 分即获胜。</b>
-    <p>风物分 ＋ 目的地牌分。若到站时分数不够，继续收集风物卡，再回到目的地。车票只用来移动。</p>
+    <p>风物分 ＋ 奇遇分 ＋ 目的地牌分。若到站时分数不够，继续收集风物卡，再回到目的地。车票只用来移动。</p>
     <small>例如，风物卡合计 {WIN_SCORE - 3} 分，目的地牌 3 分。停在自己的目的地，正好 {WIN_SCORE} 分就赢。</small>
   </div>;
 }

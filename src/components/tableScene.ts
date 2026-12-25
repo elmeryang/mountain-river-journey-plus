@@ -72,7 +72,7 @@ export function cast(table: Table, sheet: Sculptures) {
   ring.add('post', 0xfff6b3, 0, 1.7,0,15.8,.7);
   const spotlight = ring.build();
   root.add(spotlight, ...pieces.map(p => p.root));
-  function place(state: Table, step?: ReturnType<typeof frame>, zoom = 0, idle = 0) {
+  function place(state: Table, step?: ReturnType<typeof frame>, zoom = 0, idle = 0, time = 0) {
     const active = step && state.journey ? state.journey.playerId : state.currentPlayerIndex;
     const heroCity = step && state.journey ? state.journey.path[0] : state.players[active]!.cityId;
     state.players.forEach((player, i) => {
@@ -96,12 +96,23 @@ export function cast(table: Table, sheet: Sculptures) {
       piece.root.position.y += (hero ? 48 : 45)*(1-zoom) + (hero ? 5.6 : 4)*zoom;
       piece.root.position.z += (37 + zoom*(hero ? 6 : 2)) * (1 - (motion?.onTrack ?? 0));
       piece.root.scale.setScalar(hero ? 1.11 : group.length > 1 ? .75 : .86);
+      piece.root.rotation.z = 0;
       piece.root.rotation.y = hero ? 0 : offset * -.001;
       piece.pose(motion?.stride ?? 0, motion?.lift ?? 0, motion?.turn ?? 0, hero ? idle : 0);
       if (hero) {
         spotlight.position.copy(piece.root.position);
         spotlight.position.y -= (motion?.lift ?? 0)*.75;
         piece.root.position.y += 1.95;
+        if (state.encounter && !step && time) {
+          if (state.encounter.outcome === 'good') {
+            const hop = Math.max(0, Math.sin(time * .008));
+            piece.root.position.y += 11 * hop;
+            piece.root.rotation.z = hop * Math.sin(time * .004) * .18;
+          } else {
+            piece.root.rotation.z = .06 * Math.sin(time * .031);
+            piece.root.position.x += 1.4 * Math.sin(time * .044);
+          }
+        }
       }
     });
   }
@@ -166,7 +177,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     mist.far = distance + shot.height*2.35;
     const near = Math.min(1,Math.max(0,(465-shot.height)/183));
     const idle = !reduced.matches && !step ? Math.sin(performance.now()*.0028)*near : 0;
-    figures.place(view, step, near, idle);
+    figures.place(view, step, near, idle, reduced.matches ? 0 : performance.now());
     if (pathLight) pathLight.visible = !step;
     renderer.render(scene, camera);
     const current = view.players[step && view.journey ? view.journey.playerId : view.currentPlayerIndex]!;
@@ -214,7 +225,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
       next.angle += .1*arc;
     }
     draw(next);
-    if (t < 1) animation = requestAnimationFrame(tick);
+    if (t < 1 || (view.encounter && !reduced.matches && !view.overview)) animation = requestAnimationFrame(tick);
     else if (!view.overview && !view.aim?.length && !reduced.matches) {
       breathe = setTimeout(() => { animation = requestAnimationFrame(tick); },85);
     }

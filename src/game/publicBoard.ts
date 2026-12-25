@@ -1,3 +1,4 @@
+import { hasEncounter, type Encounter } from '../data/encounters';
 import { scoringPoints } from './scoring';
 import { findEdge } from '../data/edges';
 import { CITY_IDS } from '../data/cities';
@@ -17,6 +18,7 @@ export interface PublicBoardState {
   tickets: TicketColor[];
   dice: DiceRoll | null;
   journey: Journey | null;
+  encounter: Encounter | null;
   overview: boolean;
   aim: CityId[];
   preview: CityId[];
@@ -27,6 +29,7 @@ export interface PublicBoardState {
 export function publicBoard(state: GameState, overview = false, introStep: number | null = null): PublicBoardState {
   return {
     overview,
+    encounter: state.encounter ? {cityId: state.encounter.cityId, outcome: state.encounter.outcome} : null,
     introStep,
     // While playing, even the value of a private destination stays on the handset.
     scores: state.players.map(p => state.phase === 'settlement'
@@ -57,7 +60,11 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
   const cities = (ids: CityId[]) => Array.isArray(ids) && ids.every(id => CITY_IDS.includes(id));
   const dice = b.dice;
   const move = b.journey;
-  return Object.keys(b).length === 14 && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
+  const event = b.encounter;
+  if (event !== null && (!event || Object.keys(event).length !== 2 || !hasEncounter(event.cityId) ||
+    !['good','bad'].includes(event.outcome) || b.stage !== 'playing' ||
+    !move || move.playerId !== b.currentPlayerIndex || !Array.isArray(move.path) || move.path.at(-1) !== event.cityId)) return false;
+  return Object.keys(b).length === 15 && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
     Array.isArray(b.scores) && b.scores.length === count &&
     b.scores.every(n => Number.isSafeInteger(n) && n >= 0) && typeof b.overview === 'boolean' &&
     cities(b.aim) && b.aim.length <= CITY_IDS.length &&
@@ -74,9 +81,10 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
     cities(b.scoringFaceUp) && b.scoringFaceUp.length <= 3 &&
     Array.isArray(b.tickets) && b.tickets.every(t => TICKET_COLORS.includes(t)) &&
     (dice === null || (!!dice && Object.keys(dice).length === 2 &&
-      Array.isArray(dice.faces) && dice.faces.length === 2 &&
+      Array.isArray(dice.faces) && [1,2].includes(dice.faces.length) &&
       dice.faces.every(f => f === 'go' || TICKET_COLORS.includes(f)) &&
       Array.isArray(dice.chosen) && dice.chosen.length === 2 &&
+      (dice.faces.length === 2 || dice.chosen[1] === null) &&
       dice.chosen.every(c => c === null || TICKET_COLORS.includes(c)))) &&
     (move === null || (!!move && Object.keys(move).length === 3 && index(move.playerId) &&
       Number.isSafeInteger(move.serial) && move.serial > 0 && cities(move.path) &&
