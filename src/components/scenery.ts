@@ -7,6 +7,7 @@ import { shore, shorePath } from './shore';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import type { CityId } from '../game/types';
+import { wayStation } from './stationModels';
 import { Towns, districts } from './districts';
 import { ground, makePlate, page } from './terrain';
 import { track } from './travel';
@@ -92,170 +93,317 @@ export function continent(image: HTMLImageElement, greenery: HTMLImageElement, s
   return { land, dispose() { texture.dispose(); } };
 }
 
-// Smaller, jade-rimmed plinths distinguish way stations from card cities.
-function wayStation(c: Towns, id: CityId, x: number, y: number) {
-  const add = c.add.bind(c);
-  if (id === 'yantai' || id === 'xiamen') {
-    add('post', blue, 0,1,0,11,2,10);
-    add('post', white, 0,7,0,5,12);
-    add('post', red, 0,7,0,5.2,3);
-    add('post', dark, 0,14,0,6,2);
-    add('post', gold, 0,17,0,3.7,5);
-    add('peak', red, 0,21,0,6,5);
-  } else if (x < 300 && y < 330) {
-    // Caravan stop with a striped canopy.
-    add('post', ivory, 0,4,0,9,8);
-    add('post', red, 0,7,0,9.4,1.5);
-    add('ball', white, 0,8,0,9,6,9);
-    add('post', jade, 0,13,0,5,1.4);
-    add('ball', gold, 0,15,0,2);
-    add('block', dark, 0,3.5,9,5,7,1);
-  } else if (x < 420 && y > 300) {
-    add('block', white, 0,5,0,17,10,12);
-    add('block', red, 0,10,0,19,3,14);
-    add('block', ivory, 0,14,0,11,6,9);
-    add('block', gold, 0,17,0,14,2,11);
-    for (const i of [-1,0,1]) add('block', dark,i*5,6,6,2.5,4,1);
-    add('block', red, 0,14,4.5,5,3,1);
-  } else {
-    c.hall(-2,0,0,12,y < 290 ? blue : y > 440 ? jade : red,ivory);
-    add('post', dark, 9,10,4,.7,20);
-    add('block', red, 6,17,4,6,5,.7);
-    add('ball', gold, 9,20,4,1.1);
-  }
-}
-
 function landmark(c: Towns, id: CityId) {
   const add = c.add.bind(c);
   const hall = c.hall.bind(c);
-  const lake = () => add('post', 0x2ac4dc, 0, 1, 0, 18, 2, 15);
+  const lake = () => add('post', 0x2ac4dc, 0,1,0,18,2,15);
   switch (id) {
-    case 'urumqi': case 'golmud': case 'kunming':
+    case 'urumqi':
+      // Snow-capped Tianshan peaks and a stand of spruce.
       lake();
-      for (let i = -1; i <= 1; i++) {
-        const h = i === 0 ? 37 : 23, r = id === 'kunming' ? 6 : 11;
-        add('peak', i === 0 ? blue : 0x398880, 11*i, h/2, -5+5*Math.abs(i), r,h);
-        if (id !== 'kunming') add('peak', white, 11*i, h*.77, -5+5*Math.abs(i), r*.55, h*.5);
+      for (const i of [-1,0,1]) {
+        const h=i===0 ? 37 : 23, z=i===0 ? -5 : 0;
+        add('peak',i===0 ? blue : 0x398880,11*i,h/2,z,11,h);
+        add('peak',white,11*i,h*.77,z,6,h*.5);
+        add('peak',jade,7*i,7,10,3.8,12-i*3);
       }
+      break;
+    case 'golmud':
+      // Salt crystals rise from the brine beside a white causeway.
+      add('post',0x55dfc5,0,1.5,0,19,3,16);
+      add('block',ivory,0,3,7,34,1.7,5,0,.18);
+      add('block',0x50898b,0,4,7,34,.6,2,0,.18);
+      for (const [x,h,a,tint] of [[-11,14,.45,0xaae3e1],[-5,23,.26,white],[3,29,-.1,0x8ed5ef],[11,17,-.43,ivory]]) {
+        add('block',tint,x,h/2,-4,7,h,7,a,.38);
+        add('peak',white,x-h*.5*Math.sin(a),h*.5*(1+Math.cos(a))+2,-4,5,7,5,a);
+      }
+      break;
+    case 'kunming':
+      // Jagged limestone blades of the Stone Forest.
+      add('post',0x65993e,0,1,0,19,2,15);
+      for (const [x,z,h,a] of [[-14,-1,19,.2],[-7,-5,30,.09],[1,-6,23,-.02],[10,-3,34,-.14],[14,3,15,-.25],[-5,5,14,.13]]) {
+        add('block',0x466065,x,h*.41,z,6,h*.82,6,a,.35);
+        add('roof',0x99afb0,x-h*.4*a,h*.83,z,5,h*.36,5,a);
+        add('block',0xc5d2c5,x-1,h*.54,z+2.9,1.4,h*.56,1,a);
+      }
+      hall(4,1,9,9,red,ivory);
       break;
     case 'lhasa':
-      for (const s of [-1,1]) hall(s*12, 0, 1, 13, red, white);
-      add('block', ivory, 0, 7, -4, 28, 14, 18);
-      for (const x of [-6,0,6]) {
-        for (const y of [4,10]) add('block', dark,x,y,5,3,3,1);
-      }
+      for (const s of [-1,1]) hall(s*12,0,1,13,red,white);
+      add('block',ivory,0,7,-4,28,14,18);
+      for (const x of [-6,0,6]) for (const y of [4,10]) add('block',dark,x,y,5,3,3,1);
       hall(0,14,-5,22,gold);
       break;
-    case 'lanzhou': case 'hangzhou':
+    case 'lanzhou':
       lake();
-      for (let i = -4; i <= 4; i++) {
-        const h = 12 - i*i/2;
-        add('block', id === 'lanzhou' ? red : white, i*4,h,4,5,4,8);
-        if (i%3 === 0) add('block', dark, i*4,h/2,4,3,h,8);
+      add('block',dark,0,6,0,40,3,13);
+      for (const side of [-1,1]) {
+        add('block',ivory,14*side,3,0,5,6,14);
+        add('block',gold,0,7,side*6,40,1.7,2);
+        add('block',red,0,20,side*6,31,2,2);
+        for (let i=-4;i<=4;i++) add('block',red,4*i,13.5,side*6,2,14,2,i%2 ? -.34 : .34);
       }
-      if (id === 'hangzhou') hall(7, 2, -10, 11, jade);
-      else {
-        add('block', red, 0, 19, 5, 35, 2, 2);
-        for (let i = -4; i <= 4; i++) add('block', red,i*4,13,5,1,12,1,i%2 ? -.43 : .43);
-      }
+      for (const x of [-14,0,14]) add('block',red,x,20,0,2,2,13);
       break;
-    case 'guangzhou': case 'shanghai':
+    case 'hangzhou':
+      lake();
+      hall(7,2,-7,13,jade,white);
+      for (let i=-4;i<=4;i++) {
+        const h=12-i*i/2;
+        add('block',white,i*4,h,5,5,4,7);
+        if (Math.abs(i)===3) add('block',ivory,i*4,h/2,5,4,h,8);
+        add('post',ivory,i*4,h+3,8,1,4);
+      }
+      add('post',dark,-10,10,-6,1.5,19);
+      for (const i of [-1,0,1]) add('ball',i===0 ? 0x82b332 : jade,-10+4*i,18-Math.abs(i)*4,-6,4,9,5);
+      break;
+    case 'shanghai':
       for (const s of [-1,1]) {
-        const h = 24 + s*5;
-        add('block', s === 1 ? blue : 0x61bac8, 12*s, h/2, -7, 9,h,10);
-        for (let y = 3; y < h; y += 5) add('block', ivory, 12*s,y,-1,7,1,1);
+        const h=24+s*5;
+        add('block',s===1 ? blue : 0x61bac8,12*s,h/2,-7,9,h,10);
+        for (let y=3;y<h;y+=5) add('block',ivory,12*s,y,-1.7,7,1,1);
+        add('post',ivory,s*5,8,3,1.7,18,1.7,s*.45);
       }
-      add('post', white, 0, 23, 3, 2, 46);
-      if (id === 'shanghai') {
-        for (const side of [-1,1]) add('post', ivory,side*5,8,3,1.7,18,1.7,side*.45);
-        for (const y of [13,31]) {
-          const r = y === 13 ? 8 : 6;
-          add('ball', 0xef2856, 0,y,3,r);
-          add('post', gold,0,y,3,r+.3,1.3);
-        }
-        add('post', red,0,48,3,1,9);
-      } else {
-        for (let i = -4; i <= 4; i++) add('post', i < 0 ? 0x239dd3 : 0xc94faf, 0,19+i*4,3,4+i*i*.28,3.8);
+      add('post',white,0,23,3,2,46);
+      for (const y of [13,31]) {
+        const r=y===13 ? 8 : 6;
+        add('ball',0xef2856,0,y,3,r);
+        add('post',gold,0,y,3,r+.3,1.3);
       }
+      add('post',red,0,48,3,1,9);
+      break;
+    case 'guangzhou':
+      // The tower narrows to a waist where its diagonal ribs cross.
+      add('post',blue,0,1,0,15,2,12);
+      add('post',white,0,25,0,1.3,47);
+      for (let i=-4;i<=4;i++) add('post',i<0 ? 0x239dd3 : 0xc94faf,0,20+i*4,0,4+i*i*.28,4);
+      for (let i=0;i<10;i++) {
+        const a=Math.PI*i/5;
+        add('block',ivory,3.5*Math.sin(a),20,3.5*Math.cos(a),.9,39,.9,.43,a);
+      }
+      for (const h of [2,38]) add('post',gold,0,h,0,9.6,1.6);
+      add('peak',red,0,49,0,1.4,6);
       break;
     case 'tianjin': {
-      // Haihe bridge deck, two A-frames, gold rims and suspended cabins.
-      add('block', blue, 0, 2, 0, 37, 3, 12);
-      add('block', gold, 0, 4, 0, 38, 1, 12);
-      for (const side of [-1, 1]) {
-        for (const z of [-4, 4]) add('block', ivory, 6*side, 14, z, 1.9, 24, 2, side*.51);
+      add('block',blue,0,2,0,37,3,12);
+      add('block',gold,0,4,0,38,1,12);
+      for (const side of [-1,1]) {
+        for (const z of [-4,4]) add('block',ivory,6*side,14,z,1.9,24,2,side*.51);
       }
-      for (let i = 0; i < 24; i++) {
-        const angle = Math.PI*i/12, x = Math.cos(angle), y = Math.sin(angle);
-        for (const z of [-1.1, 1.1]) {
-          add('block', gold, 16*x, 24+16*y, z, 1, 4.5, 1, angle);
-          add('block', white, 8*x, 24+8*y, z, 16,.4,.4, angle);
+      for (let i=0;i<24;i++) {
+        const angle=Math.PI*i/12,x=Math.cos(angle),y=Math.sin(angle);
+        for (const z of [-1.1,1.1]) {
+          add('block',gold,16*x,24+16*y,z,1,4.5,1,angle);
+          add('block',white,8*x,24+8*y,z,16,.4,.4,angle);
         }
-        if (i%2 === 0) {
-          add('block', i%4 ? red : jade, 16*x, 23+16*y, 0, 3.6,3.5,4);
-          add('block', ivory, 16*x, 24+16*y, 0, 3.9,1.4,4.2);
+        if (i%2===0) {
+          add('block',i%4 ? red : jade,16*x,23+16*y,0,3.6,3.5,4);
+          add('block',ivory,16*x,24+16*y,0,3.9,1.4,4.2);
         }
       }
-      add('ball', red, 0, 24, 0, 3, 3, 6);
+      add('ball',red,0,24,0,3,3,6);
       break;
     }
     case 'harbin':
       for (const i of [-1,1,0]) {
-        const h = i === 0 ? 26 : 13;
-        add('post', 0xb34822, i*13,h/2,0,8,h);
-        for (const j of [-1,0,1]) add('block', ivory, i*13+j*4,h*.48,7,1.6,h*.37,1);
-        add('ball', jade, i*13,h,0,9,11,9);
-        add('post', gold, i*13,h-1,0,9.2,1.2);
-        add('post', gold, i*13,h+10,0,1.6,9);
+        const h=i===0 ? 26 : 13;
+        add('post',0xb34822,i*13,h/2,0,8,h);
+        for (const j of [-1,0,1]) add('block',ivory,i*13+j*4,h*.48,7,1.6,h*.37,1);
+        add('ball',jade,i*13,h,0,9,11,9);
+        add('post',gold,i*13,h-1,0,9.2,1.2);
+        add('post',gold,i*13,h+10,0,1.6,9);
       }
       break;
     case 'chengdu':
-      add('ball', white, 0,14,0,16,14,13);
+      add('ball',white,0,14,0,16,14,13);
       for (const i of [-1,1]) {
-        add('ball', 0x201b29, 12*i,23,-4,6);
-        add('ball', 0x201b29, 6*i,20,10,5,6,4,.4*i);
-        add('ball', white, 6*i,22,13,1.4);
+        add('ball',0x201b29,12*i,23,-4,6);
+        add('ball',0x201b29,6*i,20,10,5,6,4,.4*i);
+        add('ball',white,6*i,22,13,1.4);
       }
-      add('ball', 0x201b29, 0,15,13,3);
+      add('ball',0x201b29,0,15,13,3);
       break;
-    case 'xian': case 'nanjing':
-      add('block', 0x8c7762, 0, 6, 0, 38, 12, 15);
-      for (let i = -3; i <= 3; i++) add('block', ivory, 5*i,13,7,3,4,3);
-      add('block', dark,0,5,8,8,10,2);
-      hall(0, 12, -2, 19, id === 'xian' ? jade : blue);
+    case 'xian': {
+      // Terracotta guard with a side knot, lamellar armour and a bronze spear.
+      const clay=0xc67a40, bronze=0x754a2f;
+      add('block',bronze,0,2,0,28,4,17);
+      add('block',clay,0,10,0,20,15,12);
+      add('block',bronze,0,11,6,16,11,1);
+      for (const x of [-6,-2,2,6]) {
+        for (const y of [7,11,15]) add('block',clay,x,y,7,3.6,3.5,1);
+      }
+      for (const s of [-1,1]) {
+        add('block',clay,11*s,13,0,4,11,9,.2*s);
+        add('block',bronze,11*s,17,0,6,4,11,.2*s);
+      }
+      add('post',clay,0,18,0,5,6);
+      add('post',clay,0,25,0,8,13,7);
+      add('post',bronze,0,31,0,8.4,4,7.6);
+      add('post',gold,0,30,0,8.6,1,7.8);
+      add('ball',bronze,-3,34,-2,4,4,4);
+      for (const s of [-1,1]) {
+        add('block',dark,3*s,26,6.6,3.5,1.3,1.4,.16*s);
+        add('block',bronze,2*s,22,6.9,4,1.3,1,-.28*s);
+      }
+      add('post',dark,14,16,4,1,32);
+      add('peak',jade,14,35,4,2.8,9);
+      add('post',red,14,29,4,2,3);
       break;
-    case 'beijing': case 'shenyang':
-      if (id === 'beijing') {
-        add('block', red,0,3,0,34,7,15);
-        for (const x of [-12,-6,0,6,12]) {
-          add('block', dark,x,2.5,7.5,3.8,5,1);
-          add('ball', dark,x,5,7.5,1.9,1.6,.5);
+    }
+    case 'nanjing':
+      add('block',0x8c7762,0,6,0,38,12,15);
+      for (let i=-3;i<=3;i++) add('block',ivory,5*i,13,7,3,4,3);
+      for (const x of [-11,0,11]) {
+        add('block',dark,x,3,7.5,6,6,1);
+        add('ball',dark,x,6,7.5,3,3,.5);
+      }
+      hall(0,12,-2,19,blue);
+      for (const s of [-1,1]) {
+        add('post',dark,16*s,19,1,.6,16);
+        add('block',red,13*s,24,1,6,5,1);
+      }
+      break;
+    case 'beijing':
+      add('block',red,0,3,0,34,7,15);
+      for (const x of [-12,-6,0,6,12]) {
+        add('block',dark,x,2.5,7.5,3.8,5,1);
+        add('ball',dark,x,5,7.5,1.9,1.6,.5);
+      }
+      hall(0,6,0,28,gold);
+      c.roof(0,21,0,31,15,8,gold);
+      for (const s of [-1,1]) {
+        add('post',gold,13*s,12,10,.6,6);
+        add('ball',red,13*s,14,10,1.8,2.2,1.8);
+      }
+      break;
+    case 'shenyang':
+      // The palace's Dazheng Hall with two concentric rows of eaves.
+      add('post',ivory,0,2,0,18,4,15);
+      add('post',red,0,11,0,11,15);
+      for (let i=0;i<8;i++) {
+        const a=i*Math.PI/4;
+        add('post',gold,13*Math.sin(a),10,13*Math.cos(a),1,13);
+        add('block',dark,11*Math.sin(a),9,11*Math.cos(a),4,8,1,0,a);
+      }
+      for (const [h,r] of [[19,18],[26,14]]) {
+        add('post',jade,0,h-3,0,r,2);
+        add('peak',gold,0,h+2,0,r,10);
+      }
+      add('post',red,0,23,0,8,6);
+      add('ball',gold,0,33,0,2);
+      break;
+    case 'dunhuang':
+      // The red balconies of Mogao's Nine-Storey Building against ochre cliffs.
+      for (const [x,h] of [[-14,25],[-7,35],[0,41],[8,37],[14,31]]) {
+        add('roof',0xea9751,x,h/2,-5,9,h,14);
+        add('block',0xb9602f,x,h*.24,-3,9,h*.48,13);
+        for (const y of [6,14]) add('block',dark,x,y,3.5,3,4,1);
+      }
+      for (let i=0;i<9;i++) {
+        const w=23-i*1.8,y=4*i,z=7-i*.85;
+        add('block',red,0,y+2,z,w,4,7);
+        add('block',dark,0,y+2,z+3.5,w*.66,2.8,1);
+        add('block',gold,0,y+2,z+4,1,3,1);
+        c.roof(0,y+4,z,w+6,12,2.7,0x714138);
+      }
+      break;
+    case 'wuhan':
+      for (let i=0;i<5;i++) {
+        const w=24-i*2,y=i*8;
+        add('block',red,0,y+4,0,w,8,w*.64);
+        for (const s of [-1,0,1]) add('block',dark,s*w*.3,y+3,w*.32,w*.18,5,1);
+        add('block',ivory,0,y+5,0,w+4,1.6,w*.7);
+        c.roof(0,y+6,0,w*1.58,w,5,gold);
+      }
+      add('peak',gold,0,46,0,2,9);
+      break;
+    case 'zhengzhou':
+      for (const [x,z,floors] of [[0,-6,6],[-12,2,4],[11,4,3]]) {
+        add('block',dark,x,2,z,12,4,11);
+        for (let i=0;i<floors;i++) {
+          const w=10-i*.86,y=4+i*5;
+          add('block',0xde9d56,x,y+2,z,w,4,w);
+          add('block',dark,x,y+2,z+w/2,2,3,1);
+          add('roof',blue,x,y+4.5,z,w+2,2.5,w+2);
         }
-        hall(0,6,0,28,gold);
-        c.roof(0,21,0,31,15,8,gold);
+        add('peak',gold,x,6+floors*5,z,1.6,5);
+      }
+      break;
+    case 'chongqing':
+      lake();
+      for (const [x,z,h] of [[-12,0,12],[0,-5,26],[12,0,19],[1,8,9]]) {
+        for (const s of [-1,1]) add('block',dark,x+s*4,h/2,z+2,1.5,h,2);
+        for (let y=h-3;y>5;y-=5) {
+          add('block',red,x,y,z,12,5,7);
+          for (const i of [-4,0,4]) add('block',gold,x+i,y,z+3.5,3,3,1);
+          add('block',dark,x,y+2,z,13,1.3,10);
+        }
+        hall(x,h-1,z,11,blue,red);
+        add('ball',0xff5520,x+5,h+3,z+4,1.6,2.5,1.6);
+      }
+      break;
+    case 'changsha':
+      hall(0,4,-6,21,jade,white);
+      add('block',ivory,0,2,2,28,4,15);
+      for (const s of [-1,1]) {
+        add('post',dark,13*s,8,4,1.5,16);
+        add('ball',s>0 ? 0xf2991f : 0xc7311e,13*s,17,4,7,8,7);
+        add('ball',0xf45515,11*s,23,3,5,6,5);
+        add('block',red,6*s,10,9,2,14,2);
+      }
+      c.roof(0,16,9,19,10,4,blue);
+      add('block',dark,0,14,10,10,4,1);
+      for (const x of [-3,-1,1,3]) add('block',gold,x,14,10.6,1,2,1);
+      break;
+    case 'fuzhou':
+      // A lane between white houses with stepped firewalls.
+      for (const s of [-1,1]) {
+        const x=s*10;
+        for (const z of [-6,6]) {
+          const h=z<0 ? 15 : 9;
+          add('block',white,x,h/2,z,12,h,11);
+          add('block',dark,x,h*.35,z+5.5,4,h*.7,1);
+          c.roof(x,h,z,14,13,4,blue);
+          for (const dz of [-4,0,4]) {
+            const wall=h+(dz===0 ? 7 : 3);
+            add('block',ivory,x-s*6,wall/2,z+dz,2,wall,4);
+            add('block',blue,x-s*6,wall,z+dz,3,1,4.4);
+          }
+        }
+        for (const z of [-6,2,9]) add('ball',red,3*s,8,z,1.7,2.6,1.7);
+      }
+      break;
+    case 'haikou':
+      for (const [x,h,color] of [[-11,21,0xf68b4b],[0,26,0xffc747],[11,19,0x46b8aa]]) {
+        add('block',color,x,h/2,-3,11,h,12);
+        add('block',ivory,x,h-1,-3,11.5,2,15);
+        add('block',white,x,10,4,11,2,9);
         for (const s of [-1,1]) {
-          add('post', gold,13*s,12,10,.6,6);
-          add('ball', red,13*s,14,10,1.8,2.2,1.8);
+          add('block',ivory,x+s*4.5,5,7,2,10,2);
+          add('block',blue,x+s*2.4,14,3,2.8,5,1);
         }
-      } else {
-        hall(0,0,0,27,red);
-        hall(0,14,-4,17,gold);
+      }
+      add('post',dark,-10,13,11,1.2,26,1.2,-.13);
+      for (let i=0;i<6;i++) {
+        const a=i*Math.PI/3;
+        add('ball',i%2 ? jade : 0x69b633,-8+5*Math.cos(a),26,11-5*Math.sin(a),6.5,1.6,2.4,-.27,a);
       }
       break;
-    case 'dunhuang': case 'wuhan': case 'zhengzhou':
-      for (let i = 0; i < 3; i++) {
-        hall(0,i*13,-i,24-i*5,id === 'wuhan' ? gold : id === 'dunhuang' ? 0x913217 : jade,
-          id === 'dunhuang' ? 0xf09c44 : red);
-      }
-      add('peak', gold, 0,46,-2,2.5,10);
-      break;
-    default:
-      for (let i = -1; i <= 1; i++) {
-        const h = i === 0 ? id === 'chongqing' ? 18 : 8 : 0;
-        if (h) add('block', red, 0,h/2,-4,15,h,12);
-        hall(i*13,h,i === 0 ? -5 : 2,15,id === 'haikou' ? red : jade,id === 'chongqing' ? gold : ivory);
-      }
   }
+}
+
+// The game board, printed fallback and event catalogue share these sculptures.
+export function carveTown(c:Towns,id:CityId,angle:number) {
+  const small=isStation(id), r=small ? 15 : 23;
+  c.add('post',0x673015,0,2,0,r,6,r-3);
+  c.add('post',small ? jade : gold,0,6,0,r,3,r-3);
+  c.add('post',ivory,0,8,0,r-2,2,r-5);
+  c.base.y+=9;
+  c.heading=angle;
+  if (small) wayStation(c,id);
+  else landmark(c,id);
+  c.heading=0;
+  c.base.y-=9;
 }
 
 export function scenery() {
@@ -279,16 +427,7 @@ export function scenery() {
   }
   for (const city of CITIES) {
     c.base = ground(city.x, city.y);
-    const small = isStation(city.id);
-    const r = small ? 15 : 23;
-    add('post', 0x673015, 0, 2,0,r,6,r-3);
-    add('post', small ? jade : gold, 0, 6,0,r,3,r-3);
-    add('post', ivory, 0, 8,0,r-2,2,r-5);
-    c.base.y += 9;
-    c.heading = city.x > 690 ? -.31 : .28;
-    if (small) wayStation(c, city.id, city.x, city.y);
-    else landmark(c, city.id);
-    c.heading = 0;
+    carveTown(c,city.id,city.x > 690 ? -.31 : .28);
   }
   for (const [x,y] of [[895,436],[820,564],[725,607],[846,319]]) {
     c.base = ground(x,y-4);

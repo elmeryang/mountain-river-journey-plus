@@ -42,7 +42,7 @@ it('keeps the scoring card on screen through a turn change until collected', () 
   state.scoringFaceUp = ['zhengzhou', 'urumqi', 'lhasa'];
   state.scoringDeck = ['xian'];
   const landed = reduceGame({ ...state, phase: 'awaitMove', selectedPath: ['beijing', 'zhengzhou'] },
-    { type: 'CONFIRM' }, rng);
+    { type: 'CONFIRM' }, () => .99);
   expect(landed.journey).toEqual({ serial: 1, playerId: 0, path: ['beijing','zhengzhou'] });
   expect(isPublicBoardState(publicBoard(landed))).toBe(true);
   expect(landed.currentPlayerIndex).toBe(1);
@@ -69,7 +69,7 @@ it('continues after an early arrival and replenishes public cards without exposi
   Object.assign(p, { destinationId: 'zhengzhou', hand:['blue','yellow'] });
   state.players[1]!.destinationId = 'haikou';
   const early = reduceGame({...state, phase:'awaitMove', selectedPath:['beijing','zhengzhou']},
-    {type:'CONFIRM'},rng);
+    {type:'CONFIRM'},()=>.99);
   expect(early.phase).toBe('awaitRoll');
   expect(early.winnerIds).toEqual([]);
   expect(early.currentPlayerIndex).toBe(1);

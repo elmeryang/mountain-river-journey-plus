@@ -17,7 +17,8 @@ interface Props {
 export function EncounterCard({ event: { cityId, outcome }, moving, volume, serial, finish }: Props) {
   const { tile } = ENCOUNTERS[cityId];
   const { title, line, effect } = story({ cityId, outcome });
-  const art = import.meta.env.BASE_URL + 'art/events-' + outcome + '.webp';
+  const painted=tile<9;
+  const art=import.meta.env.BASE_URL+'art/'+(painted?'events-'+outcome:'cities/'+cityId)+'.webp';
   useEffect(() => {
     const pending = volume && prepareLine(cityId + '-' + outcome);
     if (moving) {
@@ -28,7 +29,7 @@ export function EncounterCard({ event: { cityId, outcome }, moving, volume, seri
     // Only the game host advances the turn, even when muted.
     const start = performance.now();
     const advance = () => finish?.(serial);
-    let timer = window.setTimeout(advance, pending ? 8400 : 7150);
+    let timer = window.setTimeout(advance, pending ? 9800 : 7150);
     const stop = narrate({cityId, outcome}, volume, () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(advance, Math.max(720, 5400 - (performance.now() - start)));
@@ -44,8 +45,9 @@ export function EncounterCard({ event: { cityId, outcome }, moving, volume, seri
     <article className="encounter-card" role="status" aria-live="polite">
       <Particles event={{cityId, outcome}} />
       <div className="encounter-art" aria-hidden="true">
-        <div style={{backgroundImage: 'url(' + art + ')',
-          backgroundPosition: (tile % 3) * 50 + '% ' + Math.floor(tile / 3) * 50 + '%'}} />
+        {painted ? <div style={{backgroundImage: 'url(' + art + ')',
+          backgroundPosition: (tile % 3) * 50 + '% ' + Math.floor(tile / 3) * 50 + '%'}} /> :
+          <div className="story-model"><img src={art} alt=""/></div>}
         {Array.from({length: 22}, (_, i) => <i key={i} style={{
           left: ((i * 37) % 103) + '%', animationDelay: (-i * .23) + 's',
           animationDuration: (1.6 + (i % 7) * .4) + 's',

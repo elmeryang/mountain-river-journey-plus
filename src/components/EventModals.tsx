@@ -18,9 +18,9 @@ export function EventModals({
     const dice = state.dice;
     const choose = go ? onGoColor : onBonusColor;
     return (
-      <section className="ticket-counter" aria-label={go ? '选择GO颜色' : '上海奖励选票'}>
+      <section className="ticket-counter" aria-label={go ? '选择GO颜色' : '奇遇奖励选票'}>
         <div className="pick-caption">
-          <strong>{go ? 'GO 选票' : '上海赠票'}</strong>
+          <strong>{go ? 'GO 选票' : '奇遇赠票'}</strong>
           <span>{go && dice && dice.faces.filter(face => face === 'go').length === 2
             ? '第 ' + (state.pendingGoIndex === 0 ? 1 : 2) + ' / 2 张'
             : go ? '选 1 张' : '还可选 ' + state.bonusRemaining + ' 张'}</span>

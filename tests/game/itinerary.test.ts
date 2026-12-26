@@ -17,7 +17,7 @@ const rng = () => .5;
 const stop = (state: GameState, cityId: CityId) => reduceGame(state, { type: 'PLAN_STOP', cityId }, rng);
 const collect = (state: GameState) => reduceGame(state, { type: 'DISMISS_SCORING' }, rng);
 
-it('lets a traveler choose which intermediate station to collect and undo without spending', () => {
+it('lets a traveler preview intermediate stations and undo without spending', () => {
   const state = planning(['blue', 'purple', 'green']);
   expect(publicBoard(state).aim).toEqual([]);
   expect(stop(state, 'nanjing')).toBe(state);
@@ -32,10 +32,12 @@ it('lets a traveler choose which intermediate station to collect and undo withou
   const b = stop(stop(cleared, 'tianjin'), 'nanjing');
   expect(publicBoard(b).preview).toEqual(['beijing','tianjin','nanjing']);
   expect(b.players[0]!.hand).toEqual(['blue','purple','green']);
-  const result = reduceGame(b, {type:'CONFIRM'}, rng);
+  const result = reduceGame(b, {type:'CONFIRM'}, () => .98);
   expect(result.players[0]!.hand).toEqual(['blue']);
-  expect(publicBoard(result)).toMatchObject({prize:'tianjin', currentPlayerIndex:0, scores:[1,0]});
-  expect(publicBoard(collect(result)).currentPlayerIndex).toBe(1);
+  expect(publicBoard(result)).toMatchObject({prize:null, currentPlayerIndex:1, scores:[0,0]});
+  expect(result.scoringFaceUp).toEqual(state.scoringFaceUp);
+  expect(result.scoringDeck).toEqual(state.scoringDeck);
+  expect(reduceGame(result,{type:'BEGIN_QUIZ',now:0},rng).quiz).toBeUndefined();
   const hints = reduceGame(state, {type:'TOGGLE_HINTS'}, rng);
   expect(publicBoard(hints).aim).toContain('nanjing');
   expect(publicBoard(reduceGame(hints, {type:'TOGGLE_HINTS'}, rng)).aim).toEqual([]);
@@ -43,39 +45,42 @@ it('lets a traveler choose which intermediate station to collect and undo withou
   expect(stop(stop(state, 'tianjin'), 'nanjing').selectedPath).toEqual(['beijing','tianjin']);
 });
 
-it('presents each award in route order before the return journey, without paying twice', () => {
+it('awards only the chosen city before the return journey, never an intermediate stop', () => {
   const state = planning(['red','purple','blue','green']);
-  state.scoringFaceUp[0] = 'shenyang';
+  state.scoringFaceUp = ['shenyang','harbin','kunming'];
+  state.scoringDeck=['xian'];
   const route = stop(stop(stop(state,'shenyang'),'changchun'),'harbin');
   const landed = reduceGame(route, {type:'CONFIRM'}, rng);
   const first = publicBoard(landed);
-  expect(first).toMatchObject({prize:'shenyang', scores:[2,0], encounter:null});
+  expect(first).toMatchObject({prize:'harbin', scores:[3,0], encounter:null});
   expect(isPublicBoardState(first)).toBe(true);
-  expect(isPublicBoardState({...first,prize:'nanjing'})).toBe(false);
+  expect(isPublicBoardState({...first,prize:'shenyang'})).toBe(false);
   const storm = {type:'FINISH_ENCOUNTER', serial:1} as const;
   expect(reduceGame(landed, storm, rng)).toBe(landed);
-  const second = collect(landed);
-  expect(publicBoard(second)).toMatchObject({prize:'harbin', scores:[5,0], encounter:null});
-  const finished = collect(second);
+  expect(landed.scoringFaceUp).toContain('shenyang');
+  const finished = collect(landed);
   expect(publicBoard(finished)).toMatchObject({prize:null, encounter:{cityId:'harbin',outcome:'bad'}});
   const back = reduceGame(finished, storm, rng);
   expect(back.journey?.path).toEqual(['harbin','changchun']);
   expect(back.players[0]!.hand).toEqual(['green']);
-  expect(back.players[0]!.scoringCards).toEqual(['shenyang','harbin']);
-  expect(publicBoard(back)).toMatchObject({prize:null, scores:[5,0]});
+  expect(back.players[0]!.scoringCards).toEqual(['harbin']);
+  expect(publicBoard(back)).toMatchObject({prize:null, scores:[3,0]});
 });
 
-it('keeps the destination score secret until all earned cards have been seen', () => {
+it('does not use a passed card to meet the win threshold and keeps the goal secret', () => {
   const state = planning(['green','purple','red']);
   state.players[0]!.destinationId = 'nanjing';
   state.players[0]!.eventPoints = 10;
   const route = stop(stop(state,'tianjin'),'nanjing');
-  const landed = reduceGame(route, {type:'CONFIRM'}, rng);
-  expect(publicBoard(landed)).toMatchObject({stage:'playing', prize:'tianjin', scores:[11,0], winnerIds:[]});
-  expect(publicBoard(collect(landed))).toMatchObject({stage:'settlement', prize:null, scores:[12,0], winnerIds:[0]});
+  const landed = reduceGame(route, {type:'CONFIRM'}, ()=>.9);
+  expect(landed.players[0].scoringCards).toEqual([]);
+  expect(publicBoard(landed)).toMatchObject({stage:'playing',prize:null,scores:[10,0],winnerIds:[]});
+  state.players[0]!.eventPoints=11;
+  const won=reduceGame(route,{type:'CONFIRM'},rng);
+  expect(publicBoard(won)).toMatchObject({stage:'settlement',prize:null,scores:[12,0],winnerIds:[0]});
 });
 
-it('defaults to a three-leg trip using saved tickets, collects en route and hands off once', () => {
+it('defaults to a three-leg trip using saved tickets, leaves both en-route cards and hands off once', () => {
   const state = startGame(mulberry32(4), ['panda','lion']);
   state.scoringFaceUp = ['tianjin','nanjing','lhasa'];
   state.scoringDeck = ['xian','fuzhou'];
@@ -91,9 +96,8 @@ it('defaults to a three-leg trip using saved tickets, collects en route and hand
   const landed = reduceGame(route, {type:'CONFIRM'}, () => .95);
   expect(landed.journey?.path).toEqual(trip);
   expect(landed.players[0]).toMatchObject({cityId:'shanghai', previousCityId:'nanjing',
-    hand:['black'], scoringCards:['tianjin','nanjing']});
-  expect(publicBoard(landed).prize).toBe('tianjin');
-  const next = collect(landed);
-  expect(publicBoard(next).prize).toBe('nanjing');
-  expect(publicBoard(collect(next))).toMatchObject({currentPlayerIndex:1, turnSerial:1, scores:[2,0]});
+    hand:['black'], scoringCards:[]});
+  expect(landed.scoringFaceUp).toEqual(state.scoringFaceUp);
+  expect(landed.scoringDeck).toEqual(state.scoringDeck);
+  expect(publicBoard(landed)).toMatchObject({prize:null,currentPlayerIndex:1, turnSerial:1, scores:[0,0]});
 });

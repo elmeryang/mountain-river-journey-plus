@@ -44,7 +44,7 @@ export function ScoringOverlay({ overlay, board, score, traveler, moving, volume
       role={onClose ? 'dialog' : 'status'} aria-label={inspect ? '风物卡介绍' : '得分卡'} data-city={cityId}>
       <div className="reveal-content">
         {!inspect && <Particles />}
-        <div className="reveal-banner">{inspect ? '公开风物卡 · 路过即可收集' : waiting ?
+        <div className="reveal-banner">{inspect ? '公开风物卡 · 停在此城收卡' : waiting ?
           waiting.join('、') + ' 在站获得新翻开的风物卡' : (traveler ?? '') + ' 收集了风物卡'}</div>
         <div className="reveal-flip">
           <div className="reveal-back" aria-hidden="true">山<br/>河<br/>之<br/>旅</div>

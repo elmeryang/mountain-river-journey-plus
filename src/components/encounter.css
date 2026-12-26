@@ -145,23 +145,19 @@
   .encounter-art i { display: none }
 }
 
-.story-samples { margin: .9em 0; text-align: center }
-.story-samples summary { cursor: pointer; padding: .8em; border: 1px solid #c09961; border-radius: 8px; color: #fff3cc; background: #123f36 }
-.story-samples section { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 15px }
-.story-samples h3 { grid-column: 1/-1; font-size: 1.05em; letter-spacing: .12em; margin: 0 }
-.story-samples button { padding: 3px 3px 7px; font-size: .92em }
-.story-samples button[aria-pressed=true] { background: var(--seal); color: #fff8df }
-.story-samples span {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 3 / 2;
-  background-size: 304% 304%;
-  font: bold 1.5em var(--ui-face);
-  color: white;
-  text-shadow: 0 1px 4px #15211b, 0 0 12px #111;
-  border-radius: 5px;
-  margin-bottom: 6px;
+.encounter-art .story-model {
+  display:grid; place-items:center;
+  background:radial-gradient(ellipse at 50% 65%,#ffefb9ab,#f7cb7899 35%,#684d2612 80%),url('/art/journey.webp') center 55%/cover;
 }
+.story-model img {
+  position:absolute; width:94%; height:92%; object-fit:contain;
+  filter:drop-shadow(0 .5em .38em #2f1e0d6b);
+}
+[data-outcome=bad] .encounter-art .story-model {
+  background:linear-gradient(#0a253dee,#345477a1 60%,#0e3048bb),url('/art/journey.webp') center 55%/cover;
+}
+[data-outcome=bad] .story-model img { filter:drop-shadow(0 .45em .35em #021c2c) saturate(.78) }
+[data-outcome=bad] .story-model ~ i { height:1em; width:.09em; transform:rotate(24deg) }
 
 .story-seal {
   position: absolute; left:50%; top:46%; z-index:5; pointer-events:none;

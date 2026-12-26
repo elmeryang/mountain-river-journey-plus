@@ -93,8 +93,8 @@ export function adjacentCities(cityId: CityId): CityId[] {
 }
 
 // The reachability search above deliberately merges equivalent arrivals.
-// When comparing routes, two arrivals with identical fares can collect
-// different cards. Enumerate simple paths by length, only as far as requested.
+// Two routes to the same endpoint may spend different ticket colors.
+// Enumerate simple paths by length, only as far as requested.
 const links = new Map(CITY_IDS.map(id=>[id,edgesFrom(id)]));
 export function routeChoices(player:PlayerState, to:CityId, limit:number):CityId[][] {
   const from=player.cityId;

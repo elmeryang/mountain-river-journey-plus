@@ -25,7 +25,7 @@ interface Props {
 export function PublicCards({ cities, onInspect }: Props) {
   return (
     <section className="postcards" aria-label="公开风物卡">
-      <h3>风物卡 <small>{onInspect ? '点开听介绍' : '路过即可收集'}</small></h3>
+      <h3>风物卡 <small>{onInspect ? '点开听介绍' : '停在此城收卡'}</small></h3>
       <div>
         {cities.map(id => {
           const name = cityById(id).name;

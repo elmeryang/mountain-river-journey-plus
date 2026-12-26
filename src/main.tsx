@@ -3,6 +3,7 @@ import { partyInvite } from './components/useParty';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PublicScreen, PartyScreen } from './components/Projection';
+import { StoryAtlas } from './components/StoryAtlas';
 import App from './App';
 import './index.css';
 import './stage.css';
@@ -17,6 +18,6 @@ const shared = params.has('pass') || !!location.hash;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {display ? shared ? <PublicScreen /> : <PartyScreen /> :
-      invite ? <PartyPhone invite={invite}/> : <App />}
+      invite ? <PartyPhone invite={invite}/> : params.get('guide')==='events' ? <StoryAtlas/> : <App />}
   </StrictMode>,
 );

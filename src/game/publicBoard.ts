@@ -81,7 +81,7 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
     !b.waiting.every(i=>index(i) && b.players[i]?.cityId===b.prize))) return false;
   if (b.prize !== null && (!CITY_IDS.includes(b.prize) || !scoringCard(b.prize) || event ||
     b.stage !== 'playing' || (!b.waiting && (!move || move.playerId !== b.currentPlayerIndex ||
-    !Array.isArray(move.path) || !move.path.slice(1).includes(b.prize))))) return false;
+    !Array.isArray(move.path) || move.path.at(-1) !== b.prize)))) return false;
   if ('quiz' in b && (!b.quiz || !b.prize || !validQuiz(b.quiz,count))) return false;
   return Object.keys(b).length === 16 + Number(!!b.quiz) + Number(!!b.waiting) && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
     Array.isArray(b.scores) && b.scores.length === count &&

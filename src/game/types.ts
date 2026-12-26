@@ -178,7 +178,6 @@ export interface GameState {
   asked?: Partial<Record<CityId,number[]>>;
   phase: GamePhase;
   encounter: Encounter | null;
-  encounterCities: CityId[];
   bonusRemaining?: 1 | 2;
   players: PlayerState[];
   currentPlayerIndex: number;

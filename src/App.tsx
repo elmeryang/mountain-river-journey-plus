@@ -218,7 +218,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
             {!moving && gameScreen.button}
             {!picking && <>
               {current.restriction && <p className="turn-limit">{current.restriction === 'single'
-                ? '成都火锅 · 本轮单骰' : '广州台风 · 本轮限走一站'}</p>}
+                ? '本轮单骰' : '本轮限走一站'}</p>}
               <CameraToggle wide={wide} toggle={() => {
                 if (state.infoPopup) closeFact();
                 setWideTurn(wide ? null : state.turnSerial);

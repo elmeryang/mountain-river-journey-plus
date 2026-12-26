@@ -3,7 +3,7 @@ import type { Encounter } from '../data/encounters';
 import { rollSound } from './RollSound';
 
 // Start loading on departure. Keep only the current clip so that a long
-// match doesn't leave 18 uncompressed tracks in memory on the phone.
+// match doesn't leave all uncompressed tracks in memory on the phone.
 let clip: { key: string; buffer: Promise<AudioBuffer | null> } | undefined;
 
 export function prepareLine(key: string) {

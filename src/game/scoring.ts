@@ -20,7 +20,6 @@ export function collectScoringCardsAlongPath(
     overlays.push({...card,playerId:ids[0]!,...(waiting ? {waiting:ids} : {})});
   }
 
-  // Refill at the instant a card leaves the table, before the next leg.
   // A newly flipped city already occupied by resting travelers pays all of
   // them once; the one physical card still starts only one quiz.
   function refill() {
@@ -28,8 +27,7 @@ export function collectScoringCardsAlongPath(
       if (!nextDeck.length && table) {
         const paid=overlays.map(card=>card.cityId);
         nextDeck=dealScoringDeck(table.rng,players,[...nextFaceUp,...paid]);
-        // A very long journey could cover the entire season. Only recycle
-        // unoccupied cities in this case so a refill cannot feed itself.
+        // Do not let a refill pay an occupied city in an endless loop.
         if (!nextDeck.length) nextDeck=dealScoringDeck(table.rng,players,
           [...nextFaceUp,...players.map(p=>p.cityId)]);
       }
@@ -41,8 +39,9 @@ export function collectScoringCardsAlongPath(
     }
   }
 
-  for (const id of path.length===1 ? path : path.slice(1)) {
-    if (!nextFaceUp.includes(id) || !scoringCard(id)) continue;
+  // Intermediate stops cost tickets but never claim a card or start a quiz.
+  const id = path.at(-1);
+  if (id && nextFaceUp.includes(id) && scoringCard(id)) {
     award(id,[player.id],path.length===1);
     refill();
   }

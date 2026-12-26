@@ -34,7 +34,7 @@ it('offers alternative stops and detours, with the fewest tickets first and no r
   }
 });
 
-it('only pays for the confirmed route and collects the cards on that path',()=>{
+it('pays for the chosen route and leaves intermediate cards on the table',()=>{
   const g=plan(['blue','purple','green']);
   const first=reduceGame(g,select,rng);
   expect(first.selectedPath).toEqual(viaZhengzhou);
@@ -44,8 +44,8 @@ it('only pays for the confirmed route and collects the cards on that path',()=>{
   expect(chosen.scoringFaceUp).toEqual(g.scoringFaceUp);
   const moved=reduceGame(chosen,{type:'CONFIRM'},rng);
   expect(moved.journey!.path).toEqual(viaTianjin);
-  expect(moved.players[0]).toMatchObject({hand:['blue'],cityId:'nanjing',previousCityId:'tianjin',scoringCards:['tianjin']});
-  expect(moved.scoringFaceUp).toContain('zhengzhou');
+  expect(moved.players[0]).toMatchObject({hand:['blue'],cityId:'nanjing',previousCityId:'tianjin',scoringCards:[]});
+  expect(moved.scoringFaceUp).toEqual(g.scoringFaceUp);
 });
 
 function roomFor(game:GameState):Room {

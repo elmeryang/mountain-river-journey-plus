@@ -42,13 +42,13 @@ it('shows one chip for a one-die roll', () => {
   expect(screen.getByLabelText('骰子')).toHaveTextContent(/^紫票$/);
 });
 
-it('auditions generated voice tracks from the guide without entering a match', () => {
+it('auditions generated voice tracks from the guide without entering a match', async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   try {
     const { container } = render(<Guide volume={.7} onVolume={vi.fn()} />);
-    fireEvent.click(screen.getByText('九城奇遇 · 试听配音'));
-    const button = screen.getByRole('button',{name:'天津之眼夜游'});
+    fireEvent.click(screen.getByText('50 城奇遇 · 试听配音'));
+    const button = await screen.findByRole('button',{name:'天津之眼夜游'});
     fireEvent.click(button);
     expect(play).toHaveBeenCalledOnce();
     expect(container.querySelector('audio')?.src).toContain('voice/tianjin-good.mp3');
@@ -56,5 +56,12 @@ it('auditions generated voice tracks from the guide without entering a match', (
     fireEvent.click(button);
     expect(pause).toHaveBeenCalled();
     expect(button).toHaveAttribute('aria-pressed','false');
+    fireEvent.click(screen.getByRole('button',{name:'其他站点'}));
+    expect(screen.queryByRole('button',{name:'天津之眼夜游'})).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value:'长春'}});
+    const tram=screen.getByRole('button',{name:'老电车来了'});
+    expect(tram).toHaveAccessibleDescription('喜遇 · 自选 1 张车票');
+    fireEvent.click(tram);
+    expect(container.querySelector('audio')?.src).toContain('voice/changchun-good.mp3');
   } finally { vi.restoreAllMocks(); }
 });

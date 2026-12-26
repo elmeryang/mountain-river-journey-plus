@@ -442,16 +442,7 @@
   .board-surface .fact-popup { bottom: 134px }
 }
 
-/* Keep relay labels light so the gold city plaques remain easy to scan. */
-.viewport .station:not(.here,.waypoint,.selected) .place {
-  background: #15483ef2;
-  color: #fff7d6;
-  font-size: max(10px,.83em);
-  border: 1px solid #ddba76;
-  box-shadow: 0 1px 3px #0b322ea3;
-  border-radius: 1em;
-  padding: .1em .44em;
-}
+/* Green is reserved for reachable stops on the current turn. */
 .viewport .station:not(.here,.waypoint,.selected) { pointer-events: none }
 .viewport .waypoint { z-index: 2 }
 .connect .music-switch { background: #15483e; color: #fff7d6 }

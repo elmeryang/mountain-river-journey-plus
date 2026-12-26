@@ -115,8 +115,9 @@ function finishEncounter(state: GameState, rng: Rng): GameState {
   const next = pushLog({ ...state, encounter: null },
     `${player.name} · ${title} · ${effects[effect]}`);
   switch (effect) {
+    case 'ticket':
     case 'tickets':
-      return { ...next, phase: 'shanghaiBonus', bonusRemaining: 2 };
+      return { ...next, phase: 'shanghaiBonus', bonusRemaining: effect==='ticket' ? 1 : 2 };
     case 'adjacent':
     case 'ferry':
       return { ...next, phase: 'freeMove', reachableCityIds:
@@ -152,12 +153,10 @@ function landed(state: GameState, path: CityId[], rng: Rng, paid: boolean): Game
     journey: { serial: (state.journey?.serial ?? 0) + 1, playerId: player.id, path },
   };
   if (next.players.some(hasWon)) return beginSettlement(next);
-  if (paid && !state.encounterCities.includes(player.cityId)) {
+  if (paid) {
     const encounter = drawEncounter(player.cityId, rng);
-    // Reserve it for the whole table on the draw, even if the animation is skipped.
     if (encounter) return {
       ...next, phase: 'encounter', encounter, infoPopup: null,
-      encounterCities: [...state.encounterCities, player.cityId],
     };
   }
   return advanceTurn(showFact(next, player.cityId, rng));
@@ -285,7 +284,7 @@ export function reduceGame(
       const edge = findEdge(path.at(-1)!, action.cityId);
       if (!edge || path.includes(action.cityId)) return state;
       if (player.restriction === 'short' && path.length > 1) {
-        return { ...state, routeMessage: '台风来袭，本轮限走一站' };
+        return { ...state, routeMessage: '受奇遇影响，本轮限走一站' };
       }
       const left = path.length > 1 ? payPath(player, path) : player.hand;
       if (!left.includes(edge.color)) {

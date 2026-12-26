@@ -62,14 +62,15 @@ describe('movement events facts scoring settlement', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('collects scoring cards when passing through', () => {
+  it('collects the endpoint card and leaves the intermediate city in play', () => {
     const result = collectScoringCardsAlongPath(
       player(),
-      ['beijing', 'zhengzhou'],
+      ['beijing', 'zhengzhou', 'wuhan'],
       ['zhengzhou', 'wuhan', 'xian'],
       ['nanjing'],
     );
-    expect(result.player.scoringCards).toContain('zhengzhou');
+    expect(result.player.scoringCards).toEqual(['wuhan']);
+    expect(result.faceUp).toContain('zhengzhou');
     expect(result.faceUp).toContain('nanjing');
     expect(result.overlays).toHaveLength(1);
   });

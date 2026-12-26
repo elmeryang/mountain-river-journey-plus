@@ -46,8 +46,6 @@ const steps = <path fill={cream} d="M5 57l7-7h40l7 7-27 5Z" />;
 const windows = <path stroke="#492a22" strokeWidth="4" strokeDasharray="3 4" d="M12 38h40M9 46h45M9 53h45" />;
 
 const art: Record<string, React.ReactNode> = {
-  station: <>{steps}{hall(32,52,.85)}<path stroke={gold} strokeWidth="3" d="M32 25V7" />
-    <path fill={red} d="M33 7l17 5-17 6Z" /></>,
   forbidden: <>{steps}{hall(32,37,.87,gold)}{hall(32,54,1.12,gold)}</>,
   palace: <>{steps}{hall(16,51,.52,gold)}{hall(48,51,.52,gold)}{tower(32,56,.81,gold)}</>,
   yellowcrane: <>{steps}{tower(32,58,1,gold)}</>,
@@ -132,7 +130,9 @@ export function LandmarkIcon({ cityId, size = 48 }: { cityId: CityId; size?: num
   return (
     <svg className="landmark-icon" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"
       stroke="#423527" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-      {art[cityById(cityId).landmark]}
+      {cityById(cityId).landmark==='station'
+        ? <image width="64" height="64" href={import.meta.env.BASE_URL+'art/cities/'+cityId+'.webp'}/>
+        : art[cityById(cityId).landmark]}
     </svg>
   );
 }

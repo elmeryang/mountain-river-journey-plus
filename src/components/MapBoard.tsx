@@ -124,7 +124,7 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
                   disabled={!onSelectCity || !canSelect} aria-label={city.name} aria-pressed={target === city.id}
                   onClick={e => onSelectCity?.(e.detail ? tappedCity(viewport.current!, city.id, e.clientX, e.clientY) : city.id)}>
                   <span className="plinth" />
-                  <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>
+                  {!ready && !printed && (message || !isStation(city.id)) && <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>}
                   <span className="place">{city.name}{wide && points && <span className="coin">{points}</span>}</span>
                   {!wide && points && <span className="coin">{points}</span>}
                 </button>

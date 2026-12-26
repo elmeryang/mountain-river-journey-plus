@@ -77,7 +77,6 @@ export function createInitialState(): GameState {
   return {
     phase: 'setup',
     encounter: null,
-    encounterCities: [],
     players: [],
     currentPlayerIndex: 0,
     scoringFaceUp: [],
