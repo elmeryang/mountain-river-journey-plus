@@ -15,11 +15,11 @@ export function adjustAtlas(view: Atlas, width: number, height: number,
   ratio: number, from: Point, to = from): Atlas {
   if (!width || !height || !Number.isFinite(ratio)) return view;
   const zoom = Math.min(maxZoom, Math.max(1, view.zoom * ratio));
-  if (zoom === 1) return whole;
+  if (zoom === 1 && ratio < 1) return whole;
   const span = extent(width / height);
   const adjust = (offset: number, before: number, after: number, size: number, limit: number, units: number) => {
     const shift = ((before - size/2)/view.zoom - (after - size/2)/zoom) * units/height;
-    const bound = Math.min(limit, (1 - 1/zoom) * units * size / height / 2);
+    const bound = Math.min(limit, Math.max(limit * .25, (1 - 1/zoom) * units * size / height / 2));
     return Math.max(-bound, Math.min(bound, offset + shift));
   };
   return { zoom, x: adjust(view.x, from.x, to.x, width, 448, span/panorama(width/height)),

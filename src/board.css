@@ -178,13 +178,10 @@
 .turn-area { display: grid; gap: 12px }
 .current { gap: 12px }
 .current strong { font-size: 23px }
-.current small, .route-controls p, .route-picker small, h3 small { color: var(--gold) }
+.current small, .route-controls p, h3 small { color: var(--gold) }
 .current small { margin-left: 6px; font-size: 15px }
 .current div div { margin-top: 5px }
 .route-controls { text-align: center; font-size: 15px }
-.route-picker { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px }
-.route-picker small { display: block; padding-top: 4px }
-.route-picker button { font: 28px/1 Georgia, serif; color: var(--gold); background: #0a302e; border-radius: 100%; padding: 0 }
 .move-actions { justify-content: center; gap: 8px; margin-top: 12px }
 .move-actions button { flex: 1; padding-inline: 4px }
 .hand-button {

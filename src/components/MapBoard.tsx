@@ -3,7 +3,6 @@ import { CITIES, cityById, isStation } from '../data/cities';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { scoringCard } from '../data/scoringCards';
-import { adjacentCities } from '../game/movement';
 import { pathEdges } from '../game/graph';
 import { shorePath as outline } from './shore';
 import { track, type Table } from './travel';
@@ -21,28 +20,29 @@ interface Props {
   moving?: boolean;
   overview?: boolean;
   choosingGo?: boolean;
-  manual?: boolean;
   aim?: CityId[];
   preview?: CityId[];
   onSelectCity?: (cityId: CityId) => void;
 }
 
-export function MapBoard({ state, moving, overview = false, choosingGo = false, manual = false, onSelectCity, aim: hints = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
+export function MapBoard({ state, moving, overview = false, choosingGo = false, onSelectCity, aim = state.reachableCityIds, preview = state.selectedPath ?? undefined }: Props) {
   const player = state.players[moving && state.journey ? state.journey.playerId : state.currentPlayerIndex]!;
-  const aim = manual ? adjacentCities(preview?.at(-1) ?? player.cityId) : hints;
   const viewport = useRef<HTMLDivElement>(null);
-  const { atlas, controls } = useAtlas(viewport, overview && !moving, choosingGo);
+  const interactive = !!onSelectCity || overview;
+  const focus = !overview && onSelectCity ? {...state, aim} : undefined;
+  const { atlas, inspection, controls } = useAtlas(viewport, interactive && !moving, choosingGo, focus);
   const { canvas, attempt, ready, message, retry } = useBoardScene({
-    ...state, overview, atlas, aim, preview, manual,
+    ...state, overview, atlas, inspection, aim, preview,
   });
   const [printed, setPrinted] = useState(false);
+  const wide = overview || inspection?.fov === 4 || (!ready && !!(atlas.x || atlas.y || atlas.zoom !== 1));
   const target = preview?.at(-1);
   const selected = new Set(pathEdges(preview ?? []).map(edge => edge.id));
 
   useEffect(() => {
     const el = viewport.current;
     if (!el || moving || ready) return;
-    if (overview) { el.scrollLeft = 0; return; }
+    if (wide) { el.scrollLeft = 0; return; }
     const center = () => {
       const board = el.querySelector<HTMLElement>('.map-board')!;
       el.scrollLeft = cityById(target ?? player.cityId).x / 1000 * board.clientWidth - el.clientWidth / 2;
@@ -50,12 +50,12 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
     center();
     window.addEventListener('resize', center);
     return () => window.removeEventListener('resize', center);
-  }, [player.id, player.cityId, target, moving, ready, overview, printed]);
+  }, [player.id, player.cityId, target, moving, ready, wide, printed]);
 
   return (
     <>
-      <div ref={viewport} data-zoom={overview ? atlas.zoom : undefined} className={'viewport' + (ready ? ' live' : printed ? ' printed' : '') + (overview ? ' wide' : ' focused')} role="region" aria-label="山河地图">
-        <div className="map-board" style={overview && !ready ? {
+      <div ref={viewport} data-zoom={wide ? atlas.zoom : undefined} data-interactive={interactive} className={'viewport' + (ready ? ' live' : printed ? ' printed' : '') + (wide ? ' wide' : ' focused')} role="region" aria-label="山河地图">
+        <div className="map-board" style={wide && !ready ? {
           width: 'calc(min(102.67cqw, 140.85cqh) * ' + atlas.zoom + ')',
           transform: 'translate(' + (-50-atlas.x/10) + '%, ' + (-50-atlas.y/6.6) + '%)',
         } : undefined}>
@@ -106,10 +106,10 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
               ))}
             </svg>
             {CITIES.map(city => {
-              const canSelect = aim?.includes(city.id) && !(manual && preview?.includes(city.id));
+              const canSelect = aim?.includes(city.id);
               const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
               const here = player.cityId === city.id;
-              const className = ['city', isStation(city.id) && 'station', canSelect && 'waypoint', here && 'here', canSelect && !manual && 'reachable', target === city.id && 'selected']
+              const className = ['city', isStation(city.id) && 'station', canSelect && 'waypoint', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
                 .filter(Boolean).join(' ');
               return (
                 <button type="button" key={city.id} data-city={city.id} className={className}
@@ -118,8 +118,8 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
                   onClick={e => onSelectCity?.(e.detail ? tappedCity(viewport.current!, city.id, e.clientX, e.clientY) : city.id)}>
                   <span className="plinth" />
                   <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>
-                  <span className="place">{city.name}{overview && points && <span className="coin">{points}</span>}</span>
-                  {!overview && points && <span className="coin">{points}</span>}
+                  <span className="place">{city.name}{wide && points && <span className="coin">{points}</span>}</span>
+                  {!wide && points && <span className="coin">{points}</span>}
                 </button>
               );
             })}

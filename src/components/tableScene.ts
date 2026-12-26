@@ -186,7 +186,10 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     renderer.render(scene, camera);
     const current = view.players[step && view.journey ? view.journey.playerId : view.currentPlayerIndex]!;
     // Batch measurements before writes. Avoid DOM reads in the walking loop.
-    const layout = view.overview && !step && next.fov < 4.01 && (view.atlas?.zoom ?? 1) === 1
+    const centered = view.overview
+      ? (view.atlas?.zoom ?? 1) === 1 && !view.atlas?.x && !view.atlas?.y
+      : view.inspection && !next.center.x && !next.center.z;
+    const layout = centered && !step && next.fov < 4.01
       ? plates.map((plate,i) => {
         const c = CITIES[i]!;
         const anchor = project(c.x, c.y);
@@ -255,7 +258,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
   }
   function update(state: View) {
     const newTurn = state.turnSerial !== view.turnSerial;
-    const manual = state.overview && view.overview && state.atlas !== view.atlas;
+    const manual = !!state.inspection || (state.overview && view.overview && state.atlas !== view.atlas);
     view = state;
     const move = state.journey;
     const nextPath = state.preview?.join() ?? '';
@@ -269,6 +272,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
       if (pathLight) scene.add(pathLight);
     }
     const key = [state.turnSerial, move?.serial, state.currentPlayerIndex, state.overview,
+      state.inspection?.height, state.inspection?.center.x, state.inspection?.center.z,
       state.atlas?.zoom, state.atlas?.x, state.atlas?.y, nextPath, state.aim?.join(), state.scoringFaceUp.join(), ...state.players.map(p => p.cityId)].join('/');
     if (previous === key) return;
     const first = !previous;

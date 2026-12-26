@@ -1,0 +1,12 @@
+{
+  "name": "山河之旅 Plus",
+  "short_name": "山河之旅",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#092f2c",
+  "theme_color": "#123e39",
+  "icons": [{ "src": "seal.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

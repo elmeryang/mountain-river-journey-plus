@@ -1,11 +1,11 @@
-.viewport.wide {
+.viewport[data-interactive="true"] {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   cursor: grab;
 }
-.viewport.wide:active { cursor: grabbing }
+.viewport[data-interactive="true"]:active { cursor: grabbing }
 .viewport.wide .city:disabled { pointer-events: none }
 .viewport.wide:not(.live) { container-type: size; overflow: hidden }
 .viewport.wide:not(.live) .map-board { left: 50%; margin: 0; min-width: 0 }

@@ -1,21 +1,16 @@
 import { TICKETS, TICKET_COLORS } from '../data/tickets';
-import { cityById } from '../data/cities';
 import type { GameState, TicketColor } from '../game/types';
 
 interface Props {
   state: GameState;
   onGoColor: (color: TicketColor) => void;
   onBonusColor: (color: TicketColor) => void;
-  onFreeMove: (cityId: GameState['reachableCityIds'][number]) => void;
-  onSkipFreeMove: () => void;
 }
 
 export function EventModals({
   state,
   onGoColor,
   onBonusColor,
-  onFreeMove,
-  onSkipFreeMove,
 }: Props) {
   if (state.phase === 'chooseGo' || state.phase === 'shanghaiBonus') {
     const go = state.phase === 'chooseGo';
@@ -43,27 +38,6 @@ export function EventModals({
           })}
         </div>
       </section>
-    );
-  }
-
-  if (state.phase === 'freeMove') {
-    const ferry = state.players[state.currentPlayerIndex]?.cityId === 'guangzhou';
-    return (
-      <div className="overlay" role="dialog" aria-label="免费行程">
-        <div className="modal">
-          <h2>{ferry ? '广州 · 免费乘船去海口' : '重庆 · 免费坐轻轨走一站'}</h2>
-          <div className="controls-row">
-            {state.reachableCityIds.map((cityId) => (
-              <button key={cityId} type="button" onClick={() => onFreeMove(cityId)}>
-                {cityById(cityId).name}
-              </button>
-            ))}
-            <button type="button" onClick={onSkipFreeMove}>
-              放弃免费一步
-            </button>
-          </div>
-        </div>
-      </div>
     );
   }
 

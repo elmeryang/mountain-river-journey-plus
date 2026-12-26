@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AudioControls } from './components/AudioControls';
 import { RouteControls } from './components/RouteControls';
 import { rollSound } from './audio/RollSound';
+import { useGameScreen } from './components/useGameScreen';
 import { CameraToggle } from './components/CameraToggle';
 import { TicketTray } from './components/TicketTray';
 import { DiceRoller, useRoll } from './components/DiceRoller';
@@ -55,13 +56,14 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const current = hud.players[roster.currentPlayerIndex];
   const [accepted, accept] = useState(0);
   const passing = !moving && state.phase === 'awaitRoll' && accepted !== state.turnSerial && !state.scoringOverlay;
+  const aiming = !rolling && (state.phase === 'awaitMove' || state.phase === 'freeMove');
   const picking = !rolling && !moving && !state.scoringOverlay &&
     (state.phase === 'chooseGo' || state.phase === 'shanghaiBonus');
   const eventOpen = !!inspect || introStep !== null || rolling || moving || passing || Boolean(state.scoringOverlay) ||
-    ['freeMove', 'encounter'].includes(state.phase);
+    state.phase === 'encounter';
   const playing = state.phase !== 'setup' && (moving || snapshot.stage !== 'settlement');
   const blocked = !playing || eventOpen || panel || state.scoringOverlay ||
-    (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
+    (state.phase !== 'awaitRoll' && !aiming);
 
   const dispatch = useCallback((action: GameAction) => {
     if (['ROLL_DICE','CONFIRM','FREE_MOVE'].includes(action.type)) void rollSound.arm();
@@ -78,22 +80,15 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
     await sharedAudio.unlock().catch(() => {});
   }, []);
 
-  const startGame = useCallback(async (pieces?: PieceId[]) => {
-    // A user gesture is required for immersive mode. Safari can still use
-    // the full viewport and native rotation when orientation lock is unavailable.
-    if (document.fullscreenEnabled && !document.fullscreenElement &&
-        window.matchMedia?.('(pointer: coarse) and (max-device-width: 950px)')?.matches) {
-      void document.documentElement.requestFullscreen({navigationUI:'hide'}).then(() => {
-        const screenMode = screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> };
-        return screenMode?.lock?.('landscape');
-      }).catch(() => {});
-    }
+  const gameScreen = useGameScreen();
+  const startGame = (pieces?: PieceId[]) => {
+    void gameScreen.enter(true);
     accept(0);
     setIntroStep(0);
     setWideTurn(null);
     void unlockAudio();
     dispatch({ type: 'START_GAME', pieces });
-  }, [dispatch, unlockAudio]);
+  };
 
   useEffect(() => {
     sharedAudio.setMuted(muted);
@@ -133,7 +128,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [blocked, dispatch]);
 
   return (
-    <div className={state.phase === 'setup' ? 'cover' : playing ? 'app-shell handset' : 'app-shell'}>
+    <div className={state.phase === 'setup' ? 'cover' : playing ? 'app-shell handset' + (gameScreen.compact ? ' compact' : '') : 'app-shell'}>
       <header className="top-bar" inert={eventOpen || snapshot.stage === 'settlement'}>
         {playing && current && <button className="badge" aria-label="当前旅人" aria-haspopup="dialog"
           title="查看积分与胜负规则" onClick={() => setPanel('scores')}>
@@ -200,12 +195,11 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         <Finale board={snapshot} breakdown={state.settlement ?? undefined} volume={muted ? 0 : volume} onRestart={() => dispatch({ type: 'RESTART' })} />
       )}
       {playing && current && (
-        <main className={'tabletop' + (picking ? ' picking' : '') + (state.phase === 'awaitMove' && !rolling ? ' aiming' : '')} inert={eventOpen}>
+        <main className={'tabletop' + (picking ? ' picking' : '') + (aiming ? ' aiming' : '')} inert={eventOpen}>
           <div className="board-surface" data-moving={moving}>
             <MapBoard state={snapshot} overview={wide || picking} choosingGo={!!picking} moving={moving}
-              manual={!rolling && state.phase === 'awaitMove' && !state.routeHints}
               aim={rolling || moving ? [] : snapshot.aim} preview={moving ? [] : snapshot.preview}
-              onSelectCity={cityId => dispatch({type:state.routeHints ? 'SELECT_CITY' : 'PLAN_STOP',cityId})} />
+              onSelectCity={cityId => dispatch({type:'SELECT_CITY',cityId})} />
             <DiceRoller dice={state.dice} turn={state.turnSerial} moving={moving} volume={muted ? 0 : volume} />
             {state.infoPopup && state.journey && !blocked && !wide && !state.dice &&
               <InfoPopup popup={state.infoPopup} onClose={closeFact}
@@ -217,23 +211,27 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
             setInspect(id);
           }} />
           {!picking && <TicketTray hand={current.hand} title="手中车票" />}
-          {!picking && <aside className="control-deck">
-            {current.restriction && <p className="turn-limit">{current.restriction === 'single'
-              ? '成都火锅 · 本轮单骰' : '广州台风 · 本轮限走一站'}</p>}
-            <CameraToggle wide={wide} toggle={() => {
-              if (state.infoPopup) closeFact();
-              setWideTurn(wide ? null : state.turnSerial);
-            }} />
-            {moving && state.journey
-              ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
-              : <RouteControls state={state} dispatch={dispatch} rolling={rolling} />}
-            <button className="my-card tool" aria-label="查看我的卡牌" onClick={() => setPanel('cards')}>
-              <svg viewBox="0 0 28 28" aria-hidden="true">
-                <path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z" />
-              </svg>
-              手牌
-            </button>
-          </aside>}
+          <aside className="control-deck">
+            {!moving && gameScreen.button}
+            {!picking && <>
+              {current.restriction && <p className="turn-limit">{current.restriction === 'single'
+                ? '成都火锅 · 本轮单骰' : '广州台风 · 本轮限走一站'}</p>}
+              <CameraToggle wide={wide} toggle={() => {
+                if (state.infoPopup) closeFact();
+                setWideTurn(wide ? null : state.turnSerial);
+              }} />
+              {moving && state.journey
+                ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
+                : <RouteControls state={state} dispatch={dispatch} rolling={rolling} />}
+              <button className="my-card tool" aria-label="查看我的卡牌" onClick={() => setPanel('cards')}>
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z" />
+                </svg>
+                手牌
+              </button>
+            </>}
+          </aside>
+          {gameScreen.hint}
         </main>
       )}
 
@@ -252,8 +250,6 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         state={state}
         onGoColor={(color) => dispatch({ type: 'CHOOSE_GO_COLOR', color })}
         onBonusColor={(color) => dispatch({ type: 'CHOOSE_BONUS_COLOR', color })}
-        onFreeMove={(cityId) => dispatch({ type: 'FREE_MOVE', cityId })}
-        onSkipFreeMove={() => dispatch({ type: 'SKIP_FREE_MOVE' })}
       />}
       {!state.scoringOverlay && state.encounter && state.journey && <EncounterCard event={state.encounter}
         serial={state.journey.serial} moving={moving} volume={muted ? 0 : volume} finish={finishStory} />}

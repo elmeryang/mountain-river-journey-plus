@@ -39,7 +39,7 @@
 .handset .tabletop > [aria-label="车票"] { bottom: calc(var(--bottom) + 80px) }
 .handset .tabletop .postcards { bottom: calc(var(--bottom) + 140px) }
 .route-controls .throwing, .control-deck .en-route, .control-deck .turn-limit,
-.control-deck .route-picker, .route-controls .move-actions, .ticket-counter {
+.route-controls .move-actions, .ticket-counter {
   position: absolute;
   background: var(--glass);
   box-shadow: var(--edge);
@@ -51,30 +51,18 @@
   border-radius: 18px;
   padding: 5px;
 }
-.route-controls .throwing, .control-deck .en-route, .control-deck .turn-limit, .control-deck .route-picker {
+.route-controls .throwing, .control-deck .en-route, .control-deck .turn-limit {
   left: 50%; transform: translateX(-50%);
 }
 .control-deck .turn-limit { top: auto; bottom: calc(var(--bottom) + 64px) }
 .control-deck .en-route, .route-controls .throwing { padding: 8px 16px }
-.control-deck .route-picker {
-  width: clamp(230px,35vw,450px);
-  gap: 6px;
-  font-weight: 700;
-  font-size: 16px;
-  grid-template-columns: 46px minmax(0,1fr) 46px;
+.route-announcement {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
-.route-picker > div {
-  pointer-events: auto;
-  max-height: 48px;
-  text-wrap: balance;
-  overflow: auto;
-  scrollbar-width: thin;
-  line-height: 1.35;
+.move-actions > small {
+  position:absolute; right:0; bottom:calc(100% + 6px); padding:5px 10px;
+  border-radius:12px; background:#163f39; color:#fff1cc; white-space:nowrap;
 }
-.route-picker strong { display:block }
-.route-picker button { height: 44px; font-weight: bold; line-height: 1.1; font-family: inherit; font-size: 14px; border-radius: 13px }
-.route-picker button[aria-pressed=true] { background:#ffde97; color: #183a31 }
-.route-picker small { font-size: .82em; padding-top: 2px }
 .route-controls .move-actions {
   right: var(--right); display: flex; gap: 6px; width: auto;
 }
@@ -82,10 +70,6 @@
 .move-actions .primary { min-height: 44px }
 .tabletop.picking .board-surface { bottom: calc(var(--counter) + env(safe-area-inset-bottom)) }
 .tabletop.picking > .players, .tabletop.aiming:has(.wide) > .players { display: none }
-@media (orientation:landscape) {
-  /* The route preview occupies the same strip as the colour picker. */
-  .tabletop.aiming:has(.wide) .board-surface { bottom: calc(57px + var(--bottom)) }
-}
 .ticket-counter {
   z-index: 3; display: flex; align-items: center; justify-content: center;
   gap: 18px; width: 100%; left: 0; bottom: 0;
@@ -116,7 +100,6 @@
 .ticket-option small { font: 700 12px/1.3 system-ui,sans-serif; white-space: nowrap; padding: 2px }
 .tabletop .city { min-width: 44px; min-height: 44px }
 .tabletop .city.waypoint .place { cursor:pointer; pointer-events:auto }
-.tabletop .city.waypoint:not(.reachable,.selected) .place { background: #ffdc89; outline: 2px solid #9e4125 }
 .tabletop .live .city.selected { z-index: 3 }
 .live.wide .city.waypoint::before { display:none }
 .live.wide .city.reachable .place {
@@ -163,18 +146,17 @@
   .tabletop .viewport.wide .city { font-size:11px; width: 44px }
   .tabletop .viewport.wide .city .place { padding: 1px 3px; line-height: 1.07 }
   .tabletop .viewport.wide .city .coin { font-size:11px }
-  .control-deck .route-picker { font-size:13px; padding: 3px; gap: 3px; border-radius: 13px }
   .route-controls .move-actions { padding:3px; gap:4px; border-radius: 13px }
   .move-actions button { font-size:14px; padding-inline: 7px; border-radius: 10px }
-  .route-picker button { border-radius: 10px; font-size: 13px }
   .handset .tabletop .map-zoom { top: 40%; left: var(--left); right:auto }
   .handset .tabletop.picking .map-zoom { top: 50% }
   .handset .tabletop.aiming .map-zoom { top: 47% }
   .handset .map-zoom button { min-width:44px; min-height:44px }
 }
 @media (orientation:landscape) and (max-width:750px) {
-  .control-deck .route-picker { width: 234px; font-size:12px; left: 46% }
   .handset .tabletop .postcards { width: 142px }
+  .handset .tabletop:has(.wide) > [aria-label="车票"] { width:115px; padding:2px }
+  .handset .tabletop:has(.wide) .ticket { gap:1px; font-size:11px }
   .handset:has(.aiming .wide) .top-bar [aria-label="旅途记录"],
   .handset:has(.picking) .top-bar [aria-label="旅途记录"] { display:none }
   .ticket-option { flex-direction: column; padding: 0; min-height: 46px }
@@ -187,8 +169,7 @@
   .handset .tabletop .postcards { top: calc(max(9px,env(safe-area-inset-top)) + 58px); bottom: auto; width: 165px }
   .handset .tabletop .postcards h3 { display:none }
   .handset .tabletop > [aria-label="车票"] { bottom: calc(var(--bottom) + 104px) }
-  .handset .tabletop.aiming > [aria-label="车票"] { bottom: calc(var(--bottom) + 128px) }
-  .control-deck .route-picker { bottom: calc(var(--bottom) + 64px); width: min(96vw, 465px); font-size: 14px }
+  .handset .tabletop.aiming > [aria-label="车票"] { bottom: calc(var(--bottom) + 66px) }
   .control-deck .tool { height: 54px; width: 54px; font-size: 12px }
   .control-deck .my-card { left: calc(var(--left) + 60px) }
   .move-actions button { font-size:14px; padding-inline:6px }
@@ -205,7 +186,43 @@
 }
 
 @media (orientation:portrait) and (max-height:650px) {
-  .handset .tabletop.aiming .wide { bottom: 50px }
   .handset .tabletop.aiming .map-zoom { top: 138px; left:var(--left); transform:none }
   .handset .tabletop .postcards { width: 148px }
+}
+
+/* Keep system fullscreen separate from the board's overview camera. */
+html:fullscreen, html:fullscreen body, html:fullscreen #root {
+  width:100%; height:100%; margin:0; background:#092f2c;
+}
+html:fullscreen .app-shell.handset { height:100% }
+.handset { overscroll-behavior:none }
+.handset.compact .top-bar nav { display:none }
+.control-deck .screen-switch { left:calc(var(--left) + 140px) }
+.picking .control-deck .screen-switch {
+  left:var(--left); bottom:calc(var(--counter) + env(safe-area-inset-bottom) + 7px);
+}
+.screen-hint {
+  position:absolute; top:var(--margin); right:var(--right); z-index:8;
+  max-width:min(55vw,370px); background:var(--glass); color:#ffedbd;
+  border:1px solid #ffda87; border-radius:12px; padding:6px 6px 6px 12px;
+  display:flex; align-items:center; line-height:1.5; font-size:13px;
+}
+.screen-hint button { font-size:22px; border-radius:50%; background:none; color:inherit; box-shadow:none }
+@media (orientation:landscape) and (max-height:600px) {
+  .control-deck .screen-switch { left:calc(var(--left) + 114px) }
+  .handset .tabletop.aiming .map-zoom { top:40% }
+  .handset .tabletop.picking .map-zoom { top:45% }
+}
+@media (orientation:portrait) {
+  .control-deck .screen-switch { left:calc(var(--left) + 120px) }
+  .screen-hint { top:calc(50% - 40px); max-width:none; left:var(--left) }
+}
+@media (max-width:390px) {
+  .control-deck .tool { width:44px; height:44px; font-size:11px }
+  .control-deck .tool svg { width:18px; height:18px }
+  .control-deck .my-card { left:calc(var(--left) + 48px) }
+  .control-deck .screen-switch { left:calc(var(--left) + 96px) }
+  .route-controls .move-actions { gap:3px; padding:2px }
+  .move-actions button { font-size:13px; padding-inline:5px }
+  .move-actions button:first-child { white-space:normal; max-width:68px; line-height:1.15 }
 }

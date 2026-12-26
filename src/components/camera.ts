@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { cityById } from '../data/cities';
 import type { CityId } from '../game/types';
 import { ground, pitch } from './terrain';
-import { extent, panorama, whole, type Atlas } from './atlas';
+import { extent, panorama, whole, type Atlas, type Point } from './atlas';
 import type { Table } from './travel';
 
 export type Shot = { center: Vector3; height: number; angle: number; yaw: number; fov: number };
@@ -12,7 +12,7 @@ export type View = Table & {
   overview?: boolean;
   atlas?: Atlas;
   aim?: CityId[];
-  manual?: boolean;
+  inspection?: Shot;
 };
 
 export function overview(aspect: number, atlas = whole): Shot {
@@ -24,6 +24,7 @@ export function overview(aspect: number, atlas = whole): Shot {
 
 export function follow(view: View, aspect: number, walk?: {x:number; y:number; onTrack:number}): Shot {
   if (view.overview) return overview(aspect, view.atlas);
+  if (!walk && view.inspection) return view.inspection;
   const current = view.players[view.currentPlayerIndex]!;
   const here = cityById(current.cityId);
   const spot = walk ?? here;
@@ -37,7 +38,7 @@ export function follow(view: View, aspect: number, walk?: {x:number; y:number; o
   };
   if (walk || !view.aim?.length) return close;
   // A first tap is only a preview. Keep farther destinations in frame until confirmation.
-  const ids = [view.manual ? view.preview?.at(-1) ?? here.id : here.id, ...view.aim];
+  const ids = [here.id, ...view.aim];
   const points = ids.map(cityById);
   const left = Math.min(...points.map(c => c.x)), right = Math.max(...points.map(c => c.x));
   const top = Math.min(...points.map(c => c.y)), bottom = Math.max(...points.map(c => c.y));
@@ -68,4 +69,34 @@ export function positionCamera(camera: PerspectiveCamera, shot: Shot, aspect: nu
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   return distance;
+}
+
+// Intersect the finger's ray with a horizontal plane through the camera's
+// target. Working in world space keeps a pinch centred even on a tilted map.
+function onTable(shot: Shot, width: number, height: number, finger: Point) {
+  const camera = new PerspectiveCamera();
+  positionCamera(camera, shot, width/height);
+  const ray = new Vector3(2*finger.x/width-1, 1-2*finger.y/height, 0)
+    .unproject(camera).sub(camera.position);
+  return camera.position.clone().addScaledVector(ray, (shot.center.y-camera.position.y)/ray.y);
+}
+
+export function inspectMap(base: Shot, current: Shot, width: number, height: number,
+  ratio: number, from: Point, to: Point) {
+  if (!width || !height || !Number.isFinite(ratio) || ratio <= 0) return current;
+  const far = overview(width/height);
+  const span = Math.min(far.height, Math.max(145, current.height / ratio));
+  if (span === far.height && ratio < 1) return far;
+  // Start at the existing follow shot, gradually flattening the view as
+  // fingers close. Pan and zoom never move a player's actual piece.
+  const t = Math.min(1, Math.max(0, (span-base.height) / Math.max(1,far.height-base.height)));
+  const next = interpolate(base, far, t);
+  next.height = span;
+  const before = onTable(current,width,height,from);
+  const after = onTable(next,width,height,to);
+  const room = Math.min(1, Math.max(0,(far.height-span) / Math.max(1,far.height-base.height)));
+  const bound = (n:number, limit:number) => Math.max(-limit, Math.min(limit,n));
+  next.center.x = bound(next.center.x + before.x - after.x, 100 + 360*room);
+  next.center.z = bound(next.center.z + before.z - after.z, (70 + 250*room)/pitch);
+  return next;
 }

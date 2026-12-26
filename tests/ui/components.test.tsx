@@ -22,14 +22,12 @@ describe('presentational game panels', () => {
     expect(onClick).toHaveBeenCalled();
   });
 
-  it('handles GO, Shanghai and Guangzhou dialogs', async () => {
+  it('offers GO and Shanghai tickets without dialogs', async () => {
     const user = userEvent.setup();
     const state = startGame(mulberry32(2));
     const handlers = {
       onGoColor: vi.fn(),
       onBonusColor: vi.fn(),
-      onFreeMove: vi.fn(),
-      onSkipFreeMove: vi.fn(),
     };
     const { rerender } = render(
       <EventModals state={{ ...state, phase: 'chooseGo' }} {...handlers} />,
@@ -41,21 +39,8 @@ describe('presentational game panels', () => {
     await user.click(screen.getByRole('button', { name: '黄票' }));
     expect(handlers.onBonusColor).toHaveBeenCalledWith('yellow');
 
-    rerender(
-      <EventModals
-        state={{
-          ...state,
-          phase: 'freeMove',
-          reachableCityIds: ['haikou'],
-        }}
-        {...handlers}
-      />,
-    );
-    await user.click(screen.getByRole('button', { name: '海口' }));
-    expect(handlers.onFreeMove).toHaveBeenCalledWith('haikou');
-
-    await user.click(screen.getByRole('button', {name:'放弃免费一步'}));
-    expect(handlers.onSkipFreeMove).toHaveBeenCalled();
+    rerender(<EventModals state={{...state,phase:'freeMove'}} {...handlers}/>);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows scoring overlay and settlement restart', async () => {

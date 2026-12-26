@@ -26,7 +26,7 @@ export interface PublicBoardState {
   preview: CityId[];
 }
 
-// Mirror the pointer and the route deliberately selected on the handset.
+// Mirror only reachable stops and the route chosen on the handset.
 // Never serialize a PlayerState, a destination card or a settlement breakdown.
 export function publicBoard(state: GameState, overview = false, introStep: number | null = null): PublicBoardState {
   const award = state.scoringOverlay;
@@ -41,8 +41,8 @@ export function publicBoard(state: GameState, overview = false, introStep: numbe
     scores: state.players.map(p => settled
       ? state.settlement?.find(row => row.playerId === p.id)?.total ?? scoringPoints(p)
       : scoringPoints(p) - (p.id === award?.playerId ? pending : 0)),
-    aim: state.phase === 'awaitMove' && state.routeHints ? [...state.reachableCityIds] : [],
-    preview: state.phase === 'awaitMove' && state.selectedPath ? [...state.selectedPath] : [],
+    aim: state.phase === 'freeMove' || (state.phase === 'awaitMove' && state.routeHints) ? [...state.reachableCityIds] : [],
+    preview: (state.phase === 'awaitMove' || state.phase === 'freeMove') && state.selectedPath ? [...state.selectedPath] : [],
     stage: state.phase === 'setup' ? 'setup' : settled ? 'settlement' : 'playing',
     players: state.players.map(({ id, pieceId, cityId }) => ({ id, pieceId, cityId })),
     currentPlayerIndex,

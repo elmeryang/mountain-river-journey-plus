@@ -84,7 +84,12 @@ it('uses an additional free journey for detours, no event chain or penalty ticke
   const tram = finish(land(['chengdu','chongqing'],0));
   expect(tram.reachableCityIds).toContain('xian');
   expect(act(tram,{type:'FREE_MOVE',cityId:'lhasa'})).toBe(tram);
-  const ride = act(tram,{type:'FREE_MOVE',cityId:'xian'});
+  const selected = act(tram,{type:'SELECT_CITY',cityId:'xian'});
+  const display = publicBoard(selected);
+  expect(display.aim).toContain('xian');
+  expect(display.preview).toEqual(['chongqing','xian']);
+  expect(isPublicBoardState(display)).toBe(true);
+  const ride = act(selected,{type:'CONFIRM'});
   expect(ride.players[0]?.hand).toEqual(['red','green']);
   expect(ride.encounter).toBeNull();
   expect(ride.currentPlayerIndex).toBe(1);

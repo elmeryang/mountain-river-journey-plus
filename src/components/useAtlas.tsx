@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { adjustAtlas, maxZoom, whole, type Point } from './atlas';
+import { follow, inspectMap, type Shot, type View } from './camera';
 import './atlas.css';
 
 function between(points: Map<number, Point>) {
@@ -9,13 +10,21 @@ function between(points: Map<number, Point>) {
     span: Math.hypot(b.x-a!.x, b.y-a!.y) };
 }
 
-export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: boolean, choosingGo = false) {
+export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: boolean, choosingGo = false, focus?: View) {
   // Start each GO choice at 100%. A player can still zoom in to inspect
   // colors without changing a previously panned and zoomed TV map.
   const regular = useState(whole);
   const [ticketView, setTicketView] = useState(whole);
   const [view, setView] = choosingGo ? [ticketView, setTicketView] as const : regular;
   const dragged = useRef(false);
+  const [inspection, setInspection] = useState<Shot>();
+  const latest = useRef(focus);
+  const focusKey = focus && [focus.turnSerial, focus.currentPlayerIndex, focus.players[focus.currentPlayerIndex]?.cityId, focus.aim?.join()].join('/');
+  useEffect(() => { latest.current = focus; }, [focus]);
+  useEffect(() => {
+    setInspection(undefined);
+    if (focusKey) setView(whole);
+  }, [focusKey, enabled, setView]);
   useEffect(() => {
     if (!choosingGo) setTicketView(whole);
   }, [choosingGo]);
@@ -27,6 +36,16 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
       return;
     }
     const pointers = new Map<number, Point>();
+    const change = (ratio: number, from: Point, to = from) => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      if (latest.current && el.classList.contains('live')) {
+        const base = follow(latest.current, w/h);
+        setInspection(old => inspectMap(base, old ?? base, w, h, ratio, from, to));
+      } else {
+        setView(current => adjustAtlas(current,w,h,ratio,from,to));
+      }
+    };
     const local = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect();
       return { x: e.clientX-rect.left, y: e.clientY-rect.top };
@@ -49,8 +68,7 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
       pointers.set(e.pointerId, point);
       const after = between(pointers);
       const ratio = before.span > 4 ? after.span / before.span : 1;
-      setView(current => adjustAtlas(current, el.clientWidth, el.clientHeight,
-        ratio, before.center, after.center));
+      change(ratio, before.center, after.center);
     };
     const end = (e: PointerEvent) => { pointers.delete(e.pointerId); };
     const suppress = (e: MouseEvent) => {
@@ -60,8 +78,7 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
       if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       const origin = local(e);
-      setView(current => adjustAtlas(current, el.clientWidth, el.clientHeight,
-        Math.exp(-Math.max(-180, Math.min(180, e.deltaY)) * .003), origin));
+      change(Math.exp(-Math.max(-180,Math.min(180,e.deltaY)) * .003),origin);
     };
     el.addEventListener('pointerdown',down);
     el.addEventListener('pointermove',move);
@@ -79,19 +96,19 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
       el.removeEventListener('click',suppress,true);
       el.removeEventListener('wheel',wheel);
     };
-  },[enabled,viewport,setView]);
+  },[enabled,viewport,setView,focusKey]);
 
   function zoom(ratio: number) {
     const {clientWidth:w, clientHeight:h} = viewport.current!;
     setView(current => adjustAtlas(current,w,h,ratio,{x:w/2,y:h/2}));
   }
-  const controls = enabled && <div className="map-zoom" role="group" aria-label="全图缩放">
+  const controls = enabled && !focus && <div className="map-zoom" role="group" aria-label="全图缩放">
     <button aria-label="缩小地图" disabled={view.zoom <= 1} onClick={() => zoom(1/1.4)}>−</button>
     <button className="map-reset" aria-label="复位地图" onClick={() => setView(whole)}>
       <b>{Math.round(view.zoom * 100)}%</b>
-      <small>{view.zoom > 1 ? '复位' : '双指缩放'}</small>
+      <small>{view.zoom > 1 || view.x || view.y ? '复位' : '双指缩放'}</small>
     </button>
     <button aria-label="放大地图" disabled={view.zoom >= maxZoom} onClick={() => zoom(1.4)}>＋</button>
   </div>;
-  return { atlas: enabled ? view : whole, controls };
+  return { atlas: enabled ? view : whole, controls, inspection: enabled && focus ? inspection : undefined };
 }

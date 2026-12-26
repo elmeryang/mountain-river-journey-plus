@@ -150,7 +150,6 @@ export function PublicScreen() {
         <div className="broadcast">
           <div className="board-surface" data-moving={moving}>
             <MapBoard state={board} moving={moving} overview={wide && !moving} choosingGo={choosingGo}
-              manual={!rolling && !!board.dice && !choosingGo && !board.aim.length}
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>

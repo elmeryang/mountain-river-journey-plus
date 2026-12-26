@@ -34,9 +34,10 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   expect(screen.getByLabelText('绿票，1张')).toBeVisible();
   expect(screen.getByLabelText('山河地图')).not.toHaveAttribute('data-zoom');
   await click('天津');
-  await click('退一站');
-  expect(screen.getByRole('button', {name:'确认前行'})).toBeDisabled();
+  expect(screen.getByRole('button', {name:'天津'})).toHaveAttribute('aria-pressed','true');
   await click('沈阳');
+  expect(screen.getByRole('button', {name:'天津'})).toHaveAttribute('aria-pressed','false');
+  expect(screen.getByRole('button', {name:'沈阳'})).toHaveAttribute('aria-pressed','true');
   await click('确认前行');
   expect(screen.getByRole('dialog',{name:'得分卡'})).toHaveTextContent('当前积分 2 分');
   await click('收下风物卡');

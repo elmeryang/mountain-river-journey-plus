@@ -30,15 +30,14 @@ describe('app UI flows', () => {
     expect(screen.getByRole('button', { name: '取消静音' })).toBeInTheDocument();
   });
 
-  it('shows reachable cities by default and allows temporary manual routing', async () => {
+  it('offers direct selection without a manual route panel', async () => {
     const user = userEvent.setup();
     render(<App rng={() => 0} />);
     await startAndRoll(user);
     expect(document.querySelector('.city.reachable')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: '线路提示' }));
-    expect(document.querySelector('.city.reachable')).toBeNull();
-    await user.click(screen.getByRole('button', { name: '线路提示' }));
-    expect(document.querySelector('.city.reachable')).toBeTruthy();
+    expect(screen.queryByRole('button', {name:'线路提示'})).toBeNull();
+    expect(screen.queryByText('自选')).toBeNull();
+    expect(screen.queryByText('撤回')).toBeNull();
     await user.keyboard('{ArrowRight}{Enter}');
     expect(screen.getByLabelText('路线选择')).toBeInTheDocument();
   });
@@ -49,7 +48,6 @@ describe('app UI flows', () => {
     render(<App rng={() => roll} />);
     const click = (name: string) => user.click(screen.getByRole('button', { name }));
     await startAndRoll(user);
-    await click('线路提示');
     await click('留票停留');
     await click('接过手机');
     roll = .99;
@@ -57,7 +55,8 @@ describe('app UI flows', () => {
     await click('绿票');
     await click('紫票');
     expect(screen.getByRole('button',{name:'南京'})).toHaveClass('reachable');
-    expect(screen.getByLabelText('路线选择')).toHaveTextContent('可一次走多站');
+    await click('天津');
+    expect(screen.getByRole('button',{name:'天津'})).toHaveAttribute('aria-pressed','true');
     await click('南京');
     expect(screen.getByLabelText('路线选择')).toHaveTextContent('北京 → 天津 → 南京');
     expect(screen.getByLabelText('路线选择')).toHaveTextContent('2 站');
