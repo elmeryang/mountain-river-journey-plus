@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import type { PublicBoardState } from '../game/publicBoard';
+import { pieceById } from '../data/pieces';
 import { cityById } from '../data/cities';
 import { preparePostcard, readPostcard } from '../audio/postcard';
 import { Particles } from './Particles';
@@ -9,13 +11,14 @@ interface Props {
   overlay: ScoringCardDef;
   score?: number;
   traveler?: string;
+  board?: PublicBoardState;
   moving?: boolean;
   volume?: number;
   inspect?: boolean;
   onClose?: () => void;
 }
 
-export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, inspect, onClose }: Props) {
+export function ScoringOverlay({ overlay, board, score, traveler, moving, volume = 0, inspect, onClose }: Props) {
   const { cityId, title, blurb, points } = overlay;
   useEffect(() => {
     if (moving) {
@@ -35,12 +38,14 @@ export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, i
   }, [cityId, volume, moving, inspect, onClose]);
 
   if (moving) return null;
+  const waiting=board?.waiting?.map(id=>pieceById(board.players[id].pieceId).name);
   return (
     <div className="overlay reveal-scene"
       role={onClose ? 'dialog' : 'status'} aria-label={inspect ? '风物卡介绍' : '得分卡'} data-city={cityId}>
       <div className="reveal-content">
         {!inspect && <Particles />}
-        <div className="reveal-banner">{inspect ? '公开风物卡 · 路过即可收集' : (traveler ?? '') + ' 收集了风物卡'}</div>
+        <div className="reveal-banner">{inspect ? '公开风物卡 · 路过即可收集' : waiting ?
+          waiting.join('、') + ' 在站获得新翻开的风物卡' : (traveler ?? '') + ' 收集了风物卡'}</div>
         <div className="reveal-flip">
           <div className="reveal-back" aria-hidden="true">山<br/>河<br/>之<br/>旅</div>
           <article className="reveal-face">
@@ -48,7 +53,7 @@ export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, i
             <span className="reveal-points">{!inspect && '+'}{points}<small> 分</small></span>
             <header><h2>{cityById(cityId).name}</h2><b>{title}</b></header>
             <p>{blurb}</p>
-            {score !== undefined && <footer>当前积分 <strong>{score}</strong> 分</footer>}
+            {score !== undefined && (waiting?.length??1)===1 && <footer>当前积分 <strong>{score}</strong> 分</footer>}
           </article>
         </div>
         {onClose && <button type="button" className="primary" onClick={onClose}>

@@ -2,7 +2,7 @@ import { scoringCard } from '../data/scoringCards';
 import { scoringPoints } from './scoring';
 import type { CityId, PlayerState, ScoreBreakdown } from './types';
 
-export const WIN_SCORE = 20;
+export const WIN_SCORE = 12;
 
 export function destinationPoints(id: CityId): number {
   return scoringCard(id)?.points ?? 0;

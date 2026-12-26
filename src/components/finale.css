@@ -18,7 +18,7 @@
   mask-image:radial-gradient(circle,#000 15%,transparent 68%);
   transform:translate(-50%,-50%); animation: fan 26s linear infinite;
 }
-.finale h2 { color:#ffdf8e; font:clamp(32px,8vmin,90px)/1.3 Brush,serif; text-shadow:0 4px #752814,0 7px 18px #130801 }
+.finale h2 { color:#ffdf8e; font: 700 clamp(32px,8vmin,90px)/1.3 var(--ui-face); text-shadow:0 4px #752814,0 7px 18px #130801 }
 .triumph h2 { letter-spacing:.14em }
 .champion { position:relative; width:min(88vw,56dvh); aspect-ratio:1; margin:-1vmin 0 }
 .champion::before {
@@ -31,7 +31,7 @@
 .triumph h3 {
   margin:0; padding:.16em 2em; color:#ffefb2;
   background:linear-gradient(90deg,#a32317,#c94d28,#a32317);
-  border-block:3px solid #ffd178; font:clamp(24px,6vmin,72px)/1.32 Brush,serif;
+  border-block:3px solid #ffd178; font: 700 clamp(24px,6vmin,72px)/1.32 var(--ui-face);
   clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
 }
 .triumph p { font-size:clamp(17px,3.4vmin,38px); font-weight:bold; margin:.6em 0 }

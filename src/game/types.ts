@@ -154,6 +154,7 @@ export interface InfoPopup {
 }
 
 export interface ScoringOverlay {
+  waiting?: number[];
   cityId: CityId;
   playerId: number;
   points: number;
@@ -216,6 +217,7 @@ export type GameAction =
   | { type: 'UNDO_STOP' }
   | { type: 'PLAN_STOP'; cityId: CityId }
   | { type: 'SELECT_CITY'; cityId: CityId }
+  | { type: 'SELECT_ROUTE'; path: CityId[] }
   | { type: 'CYCLE_OPTION'; direction: 1 | -1 }
   | { type: 'CONFIRM' }
   | { type: 'STAY' }

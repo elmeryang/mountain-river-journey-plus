@@ -57,7 +57,7 @@
 .card-clouds { position:absolute; top:22%; width:100%; left:0; filter:drop-shadow(0 1px 1px #042d2c) }
 .card-heading, .card-caption, .card-brush, .card-obverse strong { position:absolute; left:0; width:100% }
 .card-heading { top:11%; letter-spacing:.22em; padding-left:.22em }
-.card-brush { top:70%; font:400 13cqw/1 Brush,serif; color:#ffefbf }
+.card-brush { top:70%; font: 700 13cqw/1 var(--ui-face); color:#ffefbf }
 .card-caption { bottom:11%; font-size:max(12px,6.4cqw); letter-spacing:.08em }
 .card-obverse {
   transform:rotateY(180deg) translateZ(1.5px); color:#945c21;
@@ -65,7 +65,7 @@
 }
 .card-obverse .card-heading, .card-obverse .card-caption { color:var(--seal) }
 .card-obverse svg:not(.gilt-frame) { position:absolute; left:23%; top:22%; width:54%; height:auto; filter:drop-shadow(0 2px 0 #fff1c9) drop-shadow(0 4px 4px #381a0c66) }
-.card-obverse strong { top:64%; color:var(--ink); font:900 16cqw/1.2 "Songti SC",STSong,serif; text-shadow:0 2px 0 #fff9d8 }
+.card-obverse strong { top:64%; color:var(--ink); font:900 16cqw/1.2 var(--ui-face); text-shadow:0 2px 0 #fff9d8 }
 .travel-wallet { min-width:0 }
 .private-cards .travel-wallet h3 { margin:0 0 6px; font-size:16px }
 .private-cards .travel-wallet h3 small { color:var(--gold) }

@@ -16,7 +16,7 @@ import { selectLocalFact } from './facts';
 import { adjacentCities, canTraversePath, pathToCity, payPath, reachableCityIds } from './movement';
 import { collectScoringCardsAlongPath } from './scoring';
 import { hasWon, settleGame } from './settlement';
-import { createInitialState, dealScoringDeck, startGame } from './setup';
+import { createInitialState, startGame } from './setup';
 
 export { createInitialState, startGame };
 import type {
@@ -145,20 +145,13 @@ function finishEncounter(state: GameState, rng: Rng): GameState {
 
 function landed(state: GameState, path: CityId[], rng: Rng, paid: boolean): GameState {
   const player = currentPlayer(state);
-  // Keep three distinct goals on the table even in a long six-player game.
-  if (state.scoringFaceUp.length < 3 && !state.scoringDeck.length) {
-    const deck = dealScoringDeck(rng, state.players, state.scoringFaceUp);
-    const needed = 3 - state.scoringFaceUp.length;
-    state = { ...state, scoringFaceUp: [...state.scoringFaceUp, ...deck.slice(0,needed)],
-      scoringDeck: deck.slice(needed) };
-  }
   // Resolve the landing before asking the phone to play a story. Bonus trips
   // use their own journey serial, collect cards, and never draw another story.
   const next: GameState = {
     ...state, selectedPath: null, dice: null,
     journey: { serial: (state.journey?.serial ?? 0) + 1, playerId: player.id, path },
   };
-  if (hasWon(player)) return beginSettlement(next);
+  if (next.players.some(hasWon)) return beginSettlement(next);
   if (paid && !state.encounterCities.includes(player.cityId)) {
     const encounter = drawEncounter(player.cityId, rng);
     // Reserve it for the whole table on the draw, even if the animation is skipped.
@@ -168,6 +161,13 @@ function landed(state: GameState, path: CityId[], rng: Rng, paid: boolean): Game
     };
   }
   return advanceTurn(showFact(next, player.cityId, rng));
+}
+
+function collectTrip(state:GameState, player:PlayerState, path:CityId[], rng:Rng):GameState {
+  const cards=collectScoringCardsAlongPath(player,path,state.scoringFaceUp,state.scoringDeck,
+    {players:state.players,rng});
+  return {...state,players:cards.players,scoringFaceUp:cards.faceUp,scoringDeck:cards.deck,
+    scoringOverlay:cards.overlays[0]??null,remainingScores:cards.overlays.slice(1)};
 }
 
 function applyMove(state: GameState, path: CityId[], rng: Rng, paid = true): GameState {
@@ -184,22 +184,7 @@ function applyMove(state: GameState, path: CityId[], rng: Rng, paid = true): Gam
   };
   const notices = [...state.notices];
   if (paid) moved = applySafetyNetToPlayer(moved, rng, notices);
-  const collected = collectScoringCardsAlongPath(
-    moved,
-    path,
-    state.scoringFaceUp,
-    state.scoringDeck,
-  );
-  let next: GameState = {
-    ...replacePlayer(state, collected.player),
-    scoringFaceUp: collected.faceUp,
-    scoringDeck: collected.deck,
-    notices,
-    scoringOverlay: collected.overlays[0] ?? null,
-    remainingScores: collected.overlays.slice(1),
-    selectedPath: path,
-    reachableCityIds: [],
-  };
+  let next = collectTrip({...state,notices,selectedPath:path,reachableCityIds:[]},moved,path,rng);
   next = pushLog(
     next,
     `${player.name} 前往 ${cityById(destination).name}。`,
@@ -327,6 +312,13 @@ export function reduceGame(
       }
       return { ...state, selectedPath: path, routeMessage: undefined };
     }
+    case 'SELECT_ROUTE': {
+      const path=action.path;
+      if (state.phase!=='awaitMove' || !state.selectedPath || path.at(-1)!==state.selectedPath.at(-1) ||
+          path.length>state.reachableCityIds.length+1 || new Set(path).size!==path.length ||
+          !canTraversePath(currentPlayer(state),path)) return state;
+      return {...state, selectedPath:[...path], routeMessage:undefined};
+    }
     case 'CYCLE_OPTION': {
       if (state.phase === 'chooseGo') {
         return state;
@@ -364,9 +356,11 @@ export function reduceGame(
         return state;
       }
       const player = currentPlayer(state);
-      return advanceTurn(
-        pushLog(replacePlayer(state, { ...player, restriction: undefined }), `${player.name} 保留车票，停留在${cityById(player.cityId).name}。`),
-      );
+      const rested = {...player,restriction:undefined};
+      const next = state.scoringFaceUp.includes(player.cityId)
+        ? collectTrip(state,rested,[player.cityId],rng) : replacePlayer(state,rested);
+      if (next.players.some(hasWon)) return beginSettlement(next);
+      return advanceTurn(pushLog(next,`${player.name} 保留车票，停留在${cityById(player.cityId).name}。`));
     }
     case 'CONFIRM': {
       if (state.phase === 'awaitRoll') {

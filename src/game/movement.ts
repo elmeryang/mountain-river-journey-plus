@@ -91,3 +91,47 @@ export function pathToCity(
 export function adjacentCities(cityId: CityId): CityId[] {
   return edgesFrom(cityId).map((edge) => otherEnd(edge, cityId));
 }
+
+// The reachability search above deliberately merges equivalent arrivals.
+// When comparing routes, two arrivals with identical fares can collect
+// different cards. Enumerate simple paths by length, only as far as requested.
+const links = new Map(CITY_IDS.map(id=>[id,edgesFrom(id)]));
+export function routeChoices(player:PlayerState, to:CityId, limit:number):CityId[][] {
+  const from=player.cityId;
+  if (from===to || !player.hand.length || limit<1) return [];
+  const distance=new Map<CityId,number>([[to,0]]);
+  const stops=[to];
+  for (const id of stops) {
+    for (const edge of links.get(id)!) {
+      if (!player.hand.includes(edge.color)) continue;
+      const other=otherEnd(edge,id);
+      if (!distance.has(other)) {
+        distance.set(other,distance.get(id)!+1);
+        stops.push(other);
+      }
+    }
+  }
+  const max=player.restriction==='short' ? 1 : Math.min(player.hand.length,stops.length-1);
+  const counts=Object.fromEntries(TICKET_COLORS.map(c=>[c,countColor(player.hand,c)]));
+  const results:CityId[][]=[];
+  const path=[from];
+  function visit(city:CityId,left:number) {
+    if (city===to) {
+      if (!left) results.push([...path]);
+      return;
+    }
+    if (distance.get(city)! > left) return;
+    for (const edge of links.get(city)!) {
+      const next=otherEnd(edge,city);
+      if (!counts[edge.color] || path.includes(next)) continue;
+      counts[edge.color]--;
+      path.push(next);
+      visit(next,left-1);
+      path.pop();
+      counts[edge.color]++;
+      if (results.length>=limit) return;
+    }
+  }
+  for (let steps=distance.get(from)??Infinity; steps<=max && results.length<limit; steps++) visit(from,steps);
+  return results;
+}

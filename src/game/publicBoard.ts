@@ -22,6 +22,7 @@ export interface PublicBoardState {
   journey: Journey | null;
   encounter: Encounter | null;
   prize: CityId | null;
+  waiting?: number[];
   quiz?: QuizView;
   overview: boolean;
   aim: CityId[];
@@ -33,9 +34,11 @@ export interface PublicBoardState {
 export function publicBoard(state: GameState, overview = false, introStep: number | null = null): PublicBoardState {
   const award = state.scoringOverlay;
   const currentPlayerIndex = award?.playerId ?? state.currentPlayerIndex;
-  const pending = state.remainingScores?.reduce((sum, card) => sum + card.points, 0) ?? 0;
+  const pending = (seat:number) => state.remainingScores?.reduce((sum,card) =>
+    sum + ((card.waiting ?? [card.playerId]).includes(seat) ? card.points : 0),0) ?? 0;
   const settled = state.phase === 'settlement' && !award;
   return {
+    ...(award?.waiting ? {waiting:[...award.waiting]} : {}),
     ...(state.quiz ? {quiz:visibleQuiz(state.quiz)} : {}),
     overview, prize: award?.cityId ?? null,
     encounter: state.encounter && !award ? {cityId: state.encounter.cityId, outcome: state.encounter.outcome} : null,
@@ -43,7 +46,7 @@ export function publicBoard(state: GameState, overview = false, introStep: numbe
     // While playing, even the value of a private destination stays on the handset.
     scores: state.players.map(p => settled
       ? state.settlement?.find(row => row.playerId === p.id)?.total ?? scoringPoints(p)
-      : scoringPoints(p) - (p.id === award?.playerId ? pending : 0)),
+      : scoringPoints(p) - pending(p.id)),
     aim: state.phase === 'freeMove' || (state.phase === 'awaitMove' && state.routeHints) ? [...state.reachableCityIds] : [],
     preview: (state.phase === 'awaitMove' || state.phase === 'freeMove') && state.selectedPath ? [...state.selectedPath] : [],
     stage: state.phase === 'setup' ? 'setup' : settled ? 'settlement' : 'playing',
@@ -73,11 +76,14 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
   if (event !== null && (!event || Object.keys(event).length !== 2 || !hasEncounter(event.cityId) ||
     !['good','bad'].includes(event.outcome) || b.stage !== 'playing' ||
     !move || move.playerId !== b.currentPlayerIndex || !Array.isArray(move.path) || move.path.at(-1) !== event.cityId)) return false;
+  if ('waiting' in b && (!b.prize || !Array.isArray(b.waiting) || b.waiting[0]!==b.currentPlayerIndex ||
+    b.waiting.length>count || new Set(b.waiting).size!==b.waiting.length ||
+    !b.waiting.every(i=>index(i) && b.players[i]?.cityId===b.prize))) return false;
   if (b.prize !== null && (!CITY_IDS.includes(b.prize) || !scoringCard(b.prize) || event ||
-    b.stage !== 'playing' || !move || move.playerId !== b.currentPlayerIndex ||
-    !Array.isArray(move.path) || !move.path.slice(1).includes(b.prize))) return false;
+    b.stage !== 'playing' || (!b.waiting && (!move || move.playerId !== b.currentPlayerIndex ||
+    !Array.isArray(move.path) || !move.path.slice(1).includes(b.prize))))) return false;
   if ('quiz' in b && (!b.quiz || !b.prize || !validQuiz(b.quiz,count))) return false;
-  return Object.keys(b).length === (b.quiz ? 17 : 16) && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
+  return Object.keys(b).length === 16 + Number(!!b.quiz) + Number(!!b.waiting) && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
     Array.isArray(b.scores) && b.scores.length === count &&
     b.scores.every(n => Number.isSafeInteger(n) && n >= 0) && typeof b.overview === 'boolean' &&
     cities(b.aim) && b.aim.length <= CITY_IDS.length &&

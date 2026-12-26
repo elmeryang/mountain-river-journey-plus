@@ -5,14 +5,14 @@
 }
 .quiz-sheet {
   position:relative; width:min(100%,40em); padding:1.1em; text-align:center;
-  border-radius:1.1em; border:2px solid #f4d088; color:#fff1cf; font:600 clamp(16px,2.7vmin,36px)/1.45 system-ui,sans-serif;
+  border-radius:1.1em; border:2px solid #f4d088; color:#fff1cf; font:600 clamp(16px,2.7vmin,36px)/1.45 var(--ui-face);
   background:radial-gradient(ellipse at 50% -20%,#2b7363,#0a3935 85%);
   box-shadow:inset 0 0 0 4px #0e3731,inset 0 0 0 5px #dbb66f9e,0 14px 85px #071716aa;
   animation:welcome .32s ease-out;
 }
 .quiz-sheet header { display:flex; align-items:center; gap:.8em; text-align:left }
 .quiz-sheet .postcard-art { width:3.7em; border:.14em solid #ffe4a6; transform:rotate(-5deg) }
-.quiz-sheet header b { color:#ffdc90; font:1.6em/1.2 Brush,serif }
+.quiz-sheet header b { color:#ffdc90; font: 700 1.6em/1.2 var(--ui-face) }
 .quiz-sheet header small { display:block; font-size:.8em }
 .quiz-sheet header strong { margin-left:auto; color:#ffdd93; border:1px solid; padding:.28em .65em; border-radius:2em; white-space:nowrap }
 .quiz-sheet h2 { font-size:1.45em; line-height:1.45; text-wrap:balance; margin:.85em 0 }

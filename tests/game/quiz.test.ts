@@ -83,11 +83,11 @@ it('closes on deadline or after everyone misses and ignores late or stale answer
   }
 });
 
-it('can finish on another player’s trip only at the secret city with 20 points',()=>{
+it('can finish on another player’s trip only at the secret city with 12 points',()=>{
   const g=play(), k=g.quiz!.correct;
-  expect(WIN_SCORE).toBe(20);
+  expect(WIN_SCORE).toBe(12);
   const other=g.players[1];
-  other.eventPoints=19;
+  other.eventPoints=11;
   expect(answer(g,1,k).phase).not.toBe('settlement');
   other.cityId=other.destinationId;
   other.eventPoints-=scorePlayer(other).destinationPoints;
@@ -96,6 +96,6 @@ it('can finish on another player’s trip only at the secret city with 20 points
   expect(publicBoard(won).stage).toBe('playing');
   const board=publicBoard(reduceGame(won,{type:'DISMISS_SCORING'},rng));
   expect(board.stage).toBe('settlement');
-  expect(board.scores[1]).toBe(20);
+  expect(board.scores[1]).toBe(12);
   expect(board.winnerIds).toEqual([1]);
 });

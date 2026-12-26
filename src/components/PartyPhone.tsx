@@ -87,7 +87,7 @@ function Controller({phone}:{phone:Phone}) {
           <button className="tool my-card" aria-label="查看我的卡牌" onClick={()=>setPanel('hand')}>
             <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z"/></svg>手牌
           </button>
-          {active && <RouteControls state={{phase,selectedPath:board.preview.length?board.preview:null,reachableCityIds:board.aim}} dispatch={send} rolling={rolling}/>}
+          {active && <RouteControls player={own} state={{phase,selectedPath:board.preview.length?board.preview:null,reachableCityIds:board.aim}} dispatch={send} rolling={rolling}/>}
         </>}
       </aside>
       {picking && <EventModals state={{phase,dice:board.dice,players:[own],currentPlayerIndex:0,bonusRemaining,pendingGoIndex}}
@@ -98,7 +98,7 @@ function Controller({phone}:{phone:Phone}) {
     {panel==='scores' && <Dialog title="当前积分" close={close}>
       <div className="score-sheet"><PlayerHud state={board}/></div><VictoryRule/>
     </Dialog>}
-    {board.prize&&!moving&&!board.quiz && <ScoringOverlay overlay={scoringCard(board.prize)!} traveler={turn} score={board.scores[board.currentPlayerIndex]}/>}
+    {board.prize&&!moving&&!board.quiz && <ScoringOverlay board={board} overlay={scoringCard(board.prize)!} traveler={turn} score={board.scores[board.currentPlayerIndex]}/>}
     {inspect && !board.prize && <ScoringOverlay inspect overlay={scoringCard(inspect)!} volume={.65} onClose={()=>show(undefined)}/>}
   </div>;
 }

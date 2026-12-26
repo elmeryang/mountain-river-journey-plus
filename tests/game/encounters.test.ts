@@ -65,13 +65,13 @@ it('a quiet landing or a pass-through does not use up an encounter', () => {
 
 it('wins immediately before a setback or after a bonus, never on points alone', () => {
   const path: CityId[] = ['beijing','harbin'];
-  expect(land(path,.6,{destinationId:'harbin',eventPoints:17}).phase).toBe('settlement');
-  const state = land(path,0,{destinationId:'harbin',eventPoints:16});
-  expect(publicBoard(state).scores[0]).toBe(16);
+  expect(land(path,.6,{destinationId:'harbin',eventPoints:9}).phase).toBe('settlement');
+  const state = land(path,0,{destinationId:'harbin',eventPoints:8});
+  expect(publicBoard(state).scores[0]).toBe(8);
   const result = finish(state);
   expect(result.winnerIds).toEqual([0]);
-  expect(result.settlement?.[0]).toMatchObject({eventPoints:17,destinationPoints:3,total:20});
-  expect(finish(land(path,0,{eventPoints:19})).winnerIds).toEqual([]);
+  expect(result.settlement?.[0]).toMatchObject({eventPoints:9,destinationPoints:3,total:12});
+  expect(finish(land(path,0,{eventPoints:11})).winnerIds).toEqual([]);
 });
 
 it('uses an additional free journey for detours, no event chain or penalty ticket', () => {

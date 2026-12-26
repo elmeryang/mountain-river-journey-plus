@@ -88,6 +88,13 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
               {!ready && <image clipPath="url(#land)" width="1000" height="660" href={import.meta.env.BASE_URL + 'art/atlas.webp'} />}
             </svg>
             <canvas key={attempt} ref={canvas} aria-hidden="true" />
+            <div className="traveler-locator" aria-hidden="true">
+              <svg viewBox="0 0 44 44" fill="none">
+                <path d="M22 42 5 21 5 11 22 2 39 11 39 21Z" fill="#991e0b" stroke="#fff6d1" strokeWidth="3" strokeLinejoin="round"/>
+                <path d="M22 37 8 20V13L22 6 36 13V20Z" fill="#e8471c" stroke="#ffc762" strokeWidth="2"/>
+                <path d="M22 10 25 16 32 18 25 21 22 29 19 21 12 18 19 16Z" fill="#fff9c5"/>
+              </svg>
+            </div>
             <svg className="routes" viewBox="0 0 1000 660" fill="none" aria-hidden="true">
               {printed && !ready ? tracks.filter(edge => selected.has(edge.id)).map(edge =>
                 <g key={edge.id} stroke="#fff24b" strokeWidth="2.6">

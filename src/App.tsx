@@ -225,7 +225,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
               }} />
               {moving && state.journey
                 ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
-                : <RouteControls state={state} dispatch={dispatch} rolling={rolling} />}
+                : <RouteControls player={current} state={state} dispatch={dispatch} rolling={rolling} />}
               <button className="my-card tool" aria-label="查看我的卡牌" onClick={() => setPanel('cards')}>
                 <svg viewBox="0 0 28 28" aria-hidden="true">
                   <path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z" />
@@ -258,7 +258,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
         serial={state.journey.serial} moving={moving} volume={muted ? 0 : volume} finish={finishStory} />}
       {state.quiz && <QuizPanel board={snapshot} volume={muted ? 0 : volume}
         answer={(playerId,choice) => dispatch({type:'ANSWER',playerId,choice,id:state.quiz!.id,now:Date.now()})} />}
-      {state.scoringOverlay && !state.quiz && <ScoringOverlay key={state.scoringOverlay.cityId}
+      {state.scoringOverlay && !state.quiz && <ScoringOverlay board={snapshot} key={state.scoringOverlay.cityId}
         overlay={state.scoringOverlay} moving={moving} volume={muted ? 0 : volume}
         traveler={pieceById(state.players[state.scoringOverlay.playerId]!.pieceId).name}
         score={snapshot.scores[state.scoringOverlay.playerId]} onClose={closeScore} />}

@@ -75,11 +75,11 @@ describe('movement events facts scoring settlement', () => {
   });
 
   it('requires arrival and the point target even if a rival has a higher score', () => {
-    const almost = player({cityId:'shanghai',scoringCards:['urumqi','lhasa','xian','golmud','kunming']});
+    const almost = player({cityId:'shanghai',scoringCards:['urumqi','lhasa','xian']});
     expect(scorePlayer(almost).total).toBe(WIN_SCORE-1);
     expect(hasWon(almost)).toBe(false);
     const winner = {...almost, scoringCards:[...almost.scoringCards, 'nanjing' as const]};
-    const rival = player({id:1, scoringCards:['urumqi','lhasa','xian','dunhuang','golmud','kunming']});
+    const rival = player({id:1, scoringCards:['urumqi','lhasa','xian','dunhuang']});
     expect(scorePlayer(winner).total).toBe(WIN_SCORE);
     expect(scorePlayer(rival).total).toBeGreaterThan(WIN_SCORE);
     expect(hasWon(rival)).toBe(false);

@@ -78,7 +78,7 @@
   inset: 0;
   display: grid;
   place-content: center;
-  font: 2.45em/1.23 Brush,serif;
+  font: 700 2.45em/1.23 var(--ui-face);
   color: #ffe09b;
   background: radial-gradient(circle,#1a5f56 20%,transparent 61%),
     repeating-radial-gradient(circle at 50% 50%,#114942 1px 7px,#265851 7px 9px);
@@ -112,7 +112,7 @@
 }
 .reveal-points small { font-size: .52em }
 .reveal-face header { display: flex; align-items: center; justify-content: center; gap: .7em; margin-block: .54em .3em }
-.reveal-face h2 { color: #153e38; font: 1.85em/1 Brush,serif }
+.reveal-face h2 { color: #153e38; font: 700 1.85em/1 var(--ui-face) }
 .reveal-face header b { padding: .1em .35em; border: 1px solid; color: #aa311d; font-size: .84em; letter-spacing: .11em }
 .reveal-face p { font-weight: 600; line-height: 1.52; text-align: center; text-wrap: balance }
 .reveal-face footer { border-top: 1px solid #b3834f8a; margin-top: .5em; padding-top: .26em; text-align: center; font-weight: 700 }

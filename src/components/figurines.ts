@@ -1,6 +1,6 @@
 import {
   BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
-  SRGBColorSpace, Texture,
+  BackSide, MeshBasicMaterial, SRGBColorSpace, Texture,
 } from 'three';
 import type { PieceId } from '../game/types';
 import { Carving } from './models';
@@ -126,10 +126,20 @@ export function traveler(id:PieceId, sheet:Sculptures) {
     map:sheet.map, emissiveMap:sheet.map, emissive:0xffffff, emissiveIntensity:.64,
     color:0x9e968e, roughness:.5, alphaTest:.38,
   }));
+  // A cream rim on the far side of the active relief remains legible
+  // against both dark roofs and pale terrain, even when pieces share a city.
+  const rim = new Mesh(body.geometry,new MeshBasicMaterial({color:0xfff5bf,side:BackSide}));
+  rim.scale.set(1.14,1.09,1.08);
+  rim.position.y=-2.25;
+  rim.visible=false;
+  body.add(rim);
   body.castShadow = true;
   body.position.z = 4;
   root.add(pedestal(),body);
-  return { root, pose(stride:number, lift:number, turn:number, idle=0) {
+  return { root, emphasize(active:boolean) {
+    rim.visible=active;
+    body.material.emissiveIntensity=active ? .78 : .40;
+  }, pose(stride:number, lift:number, turn:number, idle=0) {
     root.rotation.z = -.052*stride;
     body.rotation.y = .18*turn + .032*idle;
     body.rotation.z = -.024*stride + .012*idle;

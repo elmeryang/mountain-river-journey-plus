@@ -184,7 +184,7 @@ export function PublicScreen({host}:{host?:Host} = {}) {
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>
           {board.quiz && <QuizPanel board={board} volume={sound ? .88 : 0}/>}
-          {board.prize && !board.quiz && <ScoringOverlay onClose={host?.beginQuiz} key={board.prize} moving={moving}
+          {board.prize && !board.quiz && <ScoringOverlay board={board} onClose={host?.beginQuiz} key={board.prize} moving={moving}
             overlay={scoringCard(board.prize)!} volume={sound ? .88 : 0}
             traveler={pieceById(board.players[board.currentPlayerIndex]!.pieceId).name}
             score={board.scores[board.currentPlayerIndex]} />}

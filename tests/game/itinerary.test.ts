@@ -68,11 +68,11 @@ it('presents each award in route order before the return journey, without paying
 it('keeps the destination score secret until all earned cards have been seen', () => {
   const state = planning(['green','purple','red']);
   state.players[0]!.destinationId = 'nanjing';
-  state.players[0]!.eventPoints = 18;
+  state.players[0]!.eventPoints = 10;
   const route = stop(stop(state,'tianjin'),'nanjing');
   const landed = reduceGame(route, {type:'CONFIRM'}, rng);
-  expect(publicBoard(landed)).toMatchObject({stage:'playing', prize:'tianjin', scores:[19,0], winnerIds:[]});
-  expect(publicBoard(collect(landed))).toMatchObject({stage:'settlement', prize:null, scores:[20,0], winnerIds:[0]});
+  expect(publicBoard(landed)).toMatchObject({stage:'playing', prize:'tianjin', scores:[11,0], winnerIds:[]});
+  expect(publicBoard(collect(landed))).toMatchObject({stage:'settlement', prize:null, scores:[12,0], winnerIds:[0]});
 });
 
 it('defaults to a three-leg trip using saved tickets, collects en route and hands off once', () => {

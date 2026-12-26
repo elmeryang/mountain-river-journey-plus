@@ -146,6 +146,7 @@ export function usePartyPhone(invite:string) {
     const fail=(reason='连接中断，正在重连…',auto=true)=>{
       if(stopped) return;
       stopped=true;
+      setPacket(undefined);
       setError(reason);
       peer?.destroy();
       if(auto) reconnect=window.setTimeout(()=>retry(n=>n+1),2800);

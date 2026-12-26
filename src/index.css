@@ -7,7 +7,9 @@
 }
 
 :root {
-  font-family: "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --ui-face: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--ui-face);
   color: #18382f;
   background: #112f2e;
   --gold: #f3d28e;
@@ -163,7 +165,7 @@ nav { margin-left: auto; gap: 10px }
   top: 40.5%;
   min-width: 7.8em;
   height: 1.93em;
-  font: 400 clamp(28px, min(3vw, 5svh), 54px)/1 Brush, serif;
+  font: 700 clamp(28px, min(3vw, 5svh), 54px)/1 var(--ui-face);
   border-radius: .28em;
   letter-spacing: .12em;
   padding: 0 1em;
@@ -268,7 +270,7 @@ nav { margin-left: auto; gap: 10px }
 }
 .fact-popup strong { color: var(--seal) }
 .settlement { text-align: center; padding: 24px; margin: 24px auto; max-width: 880px; width: 100% }
-.settlement h2 { font: 38px Brush, serif }
+.settlement h2 { font: 700 38px var(--ui-face) }
 .score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 }
 .score-grid article { border: 1px solid #bc9049; padding: 10px 4px; border-radius: 9px; line-height: 1.55 }
 .score-grid .winner { color: var(--paper); background: linear-gradient(135deg, #205348, #092d2e) }
@@ -294,7 +296,7 @@ nav { margin-left: auto; gap: 10px }
   z-index: 1;
   right: 7%;
   top: 0;
-  font: bold clamp(17px,2vw,32px) Georgia,serif;
+  font: bold clamp(17px,2vw,32px) var(--ui-face);
   background: linear-gradient(#e25425,#a8200d);
   width: 1.7em;
   height: 1.7em;

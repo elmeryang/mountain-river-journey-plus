@@ -80,7 +80,7 @@
   box-shadow: inset 0 3px 0 #e5c78150, 0 -4px 12px #09252055;
 }
 .pick-caption { flex: none; display: grid; gap: 1px; white-space: nowrap }
-.pick-caption strong { color: #ffdf97; font: 24px/1.1 Brush,serif }
+.pick-caption strong { color: #ffdf97; font: 700 24px/1.1 var(--ui-face) }
 .pick-caption span { font-size: 14px; font-weight: 700 }
 .ticket-counter .ticket-tray {
   display: grid; grid-template-columns: repeat(6,minmax(44px,1fr));
@@ -96,8 +96,8 @@
   box-shadow: inset 0 0 0 2px #ffffff36, 0 3px 0 #020a0b60;
 }
 .ticket-counter .ticket-option { background-image: linear-gradient(#ffffff21,transparent 40%,#0002) }
-.ticket-option b { font: bold 22px/1.15 serif }
-.ticket-option small { font: 700 12px/1.3 system-ui,sans-serif; white-space: nowrap; padding: 2px }
+.ticket-option b { font: bold 22px/1.15 var(--ui-face) }
+.ticket-option small { font: 700 12px/1.3 var(--ui-face); white-space: nowrap; padding: 2px }
 .tabletop .city { min-width: 44px; min-height: 44px }
 .tabletop .city.waypoint .place { cursor:pointer; pointer-events:auto }
 .tabletop .live .city.selected { z-index: 3 }
@@ -225,4 +225,37 @@ html:fullscreen .app-shell.handset { height:100% }
   .route-controls .move-actions { gap:3px; padding:2px }
   .move-actions button { font-size:13px; padding-inline:5px }
   .move-actions button:first-child { white-space:normal; max-width:68px; line-height:1.15 }
+}
+
+/* Leave the map fully interactive while comparing fares. */
+.route-switch {
+  pointer-events:auto; position:absolute; z-index:2; right:var(--right);
+  bottom:calc(var(--bottom) + 67px); max-width:min(460px,calc(100vw - var(--left) - var(--right)));
+  display:flex; align-items:center; gap:5px; padding:4px;
+  background:linear-gradient(#17473ff7,#082e2bf7); color:#fff6d5; border:1px solid #ffd589;
+  border-radius:17px; box-shadow:0 4px 10px #102a2670; text-align:center;
+}
+.route-switch > div { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:3px; font-size:14px }
+.route-switch b { font-size:13px; color:#ffda90; font-variant-numeric:tabular-nums }
+.route-switch > div > span { white-space:nowrap; overflow:auto; scrollbar-width:thin; padding:0 4px; max-width:100% }
+.route-switch i { display:inline-block; font:inherit; font-weight:bold; margin:0 5px; padding:0 4px; border-radius:4px; border:1px solid #fff9 }
+.route-switch button { min-width:44px; height:46px; font: bold 30px/1 var(--ui-face); border-radius:12px; padding:0 }
+@media (orientation:landscape) {
+  .route-switch { bottom:var(--bottom); left:49%; right:auto; transform:translateX(-50%); width:max-content; max-width:calc(100% - var(--left) - var(--right) - 420px) }
+}
+@media (orientation:portrait) {
+  .handset .tabletop:has(.route-switch) > [aria-label="车票"] { bottom:calc(var(--bottom) + 132px) }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  .route-switch { left:calc(var(--left) + 173px); right:calc(var(--right) + 172px); transform:none;
+    max-width:460px; width:auto; margin:auto; justify-content:space-between; gap:2px; }
+  .tabletop.aiming:has(.route-switch) .board-surface { bottom:calc(var(--bottom) + 57px) }
+}
+@media (orientation:landscape) and (max-width:680px) {
+  .route-switch > div { font-size:12px }
+  .route-switch i { margin-inline:3px; padding:0 2px }
+}
+@media (orientation:portrait) and (max-height:700px) {
+  .handset .tabletop:has(.route-switch) > [aria-label="车票"] { bottom:calc(var(--bottom) + 117px) }
+  .tabletop.aiming:has(.route-switch) .board-surface { bottom:22px }
 }

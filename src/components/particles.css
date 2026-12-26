@@ -37,7 +37,7 @@
 }
 .particles.snow i:nth-child(odd)::before {
   content: '❄';
-  font: 1.3em/1 sans-serif;
+  font: 1.3em/1 var(--ui-face);
   color: white;
   background: none;
   clip-path: none;

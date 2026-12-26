@@ -1,3 +1,4 @@
+import { CITY_IDS } from '../data/cities';
 import { PIECE_IDS } from '../data/pieces';
 import { TICKET_COLORS } from '../data/tickets';
 import { publicBoard, type PublicBoardState } from './publicBoard';
@@ -90,6 +91,12 @@ export function command(room:Room,key:string,data:unknown,now:number,rng:Rng):Ro
       if (cityId && (g.phase==='awaitMove'||g.phase==='freeMove')) return run(room,{type:'SELECT_CITY',cityId},rng);
       break;
     }
+    case 'SELECT_ROUTE':
+      if (Array.isArray(m.path) && m.path.length<=g.reachableCityIds.length+1 &&
+          m.path.every((id):id is typeof CITY_IDS[number]=>CITY_IDS.includes(id))) {
+        return run(room,{type:'SELECT_ROUTE',path:m.path},rng);
+      }
+      break;
     case 'CONFIRM':
       if ((g.phase==='awaitMove'||g.phase==='freeMove') && g.selectedPath) return run(room,{type:'CONFIRM'},rng);
       break;

@@ -68,7 +68,9 @@ export function cast(table: Table, sheet: Sculptures) {
   const root = new Group();
   const pieces = table.players.map(player => traveler(player.pieceId, sheet));
   const ring = new Carving();
-  ring.add('post', 0x9d2116, 0, 0,0,17.5,2);
+  ring.add('post', 0x75180e, 0, 0,0,21,2);
+  ring.add('post', 0xffea90, 0, .75,0,20.5,1.4);
+  ring.add('post', 0xe93714, 0, 1.1,0,19,1.3);
   ring.add('post', 0xffca24, 0, 1,0,17,1.5);
   ring.add('post', 0xfff6b3, 0, 1.7,0,15.8,.7);
   const spotlight = ring.build();
@@ -91,6 +93,7 @@ export function cast(table: Table, sheet: Sculptures) {
       const x = motion?.x ?? city.x + (hero ? 0 : offset);
       const y = motion?.y ?? city.y - back;
       const piece = pieces[i]!;
+      piece.emphasize(hero);
       piece.root.position.copy(ground(x, y));
       // In close-up the front row stands on the ground beside the town.
       // Higher overview shots lift the pieces so the roofs never occlude them.
@@ -116,6 +119,7 @@ export function cast(table: Table, sheet: Sculptures) {
         }
       }
     });
+    return pieces[active]!.root;
   }
   return { root, place };
 }
@@ -151,6 +155,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
   water.receiveShadow = true;
   scene.add(water);
   const world = canvas.parentElement!;
+  const locator=world.querySelector<HTMLElement>('.traveler-locator');
   const labels = Array.from(world.querySelectorAll<HTMLButtonElement>('.city'));
   const plates = labels.map(el => el.querySelector<HTMLElement>('.place')!);
   let pathLight: ReturnType<typeof trail> | undefined;
@@ -181,7 +186,19 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     mist.far = distance + shot.height*2.35;
     const near = Math.min(1,Math.max(0,(465-shot.height)/183));
     const idle = !reduced.matches && !step ? Math.sin(performance.now()*.0028)*near : 0;
-    figures.place(view, step, near, idle, reduced.matches ? 0 : performance.now());
+    const hero=figures.place(view, step, near, idle, reduced.matches ? 0 : performance.now());
+    // Project the moving piece, not its eventual destination. Use screen
+    // units for the marker so zooming out never makes it unreadably small.
+    if (locator) {
+      const head=hero.position.clone();
+      head.y+=hero.scale.y*51;
+      head.z+=4;
+      head.project(camera);
+      const x=(1+head.x)*width/2, y=(1-head.y)*height/2;
+      locator.style.left=x+'px';
+      locator.style.top=y+'px';
+      locator.style.visibility=Math.abs(head.z)<=1 && x>=0 && x<=width && y>4 && y<height ? 'visible':'hidden';
+    }
     if (pathLight) pathLight.visible = !step;
     renderer.render(scene, camera);
     const current = view.players[step && view.journey ? view.journey.playerId : view.currentPlayerIndex]!;

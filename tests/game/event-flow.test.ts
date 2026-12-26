@@ -31,7 +31,7 @@ describe('city events through the reducer', () => {
     state = withPlayer(startGame(rng), {
       cityId: 'guangzhou',
       previousCityId: 'changsha',
-      scoringCards:['urumqi','lhasa','golmud','kunming'],
+      scoringCards:['urumqi','lhasa'],
       destinationId: 'haikou',
     });
     state = {
