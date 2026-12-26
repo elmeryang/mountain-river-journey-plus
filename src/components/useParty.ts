@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DataConnection, Peer } from 'peerjs';
-import { command, emptyRoom, forPhone, join, leave, lobby, run, skipOffline, start, type PhoneState, type Room } from '../game/party';
+import { command, emptyRoom, forPhone, join, leave, lobby, reassignOffline, run, skipOffline, start, type PhoneState, type Room } from '../game/party';
 import { isPublicBoardState, publicBoard } from '../game/publicBoard';
 import type { GameAction } from '../game/types';
 import { defaultRng } from '../game/rng';
 import { duration } from './travel';
 import { useQuizClock } from './QuizPanel';
+import { claimSeat, listenForPhones, retryDelay, uuid, watchNetwork, type SignalStatus } from './partyRecovery';
 
 const rng = defaultRng();
-const uuid = /^[a-f0-9-]{36}$/;
 export function partyInvite(hash:string) {
   return /^#play=([a-f0-9-]{36}\.[a-f0-9-]{36})$/.exec(hash)?.[1];
 }
@@ -21,8 +21,8 @@ function send(link:DataConnection,payload:unknown) {
 
 export function usePartyHost() {
   const [invite] = useState(()=>crypto.randomUUID()+'.'+crypto.randomUUID());
-  const [attempt,retry] = useState(0);
-  const [online,status] = useState<'opening'|'ready'|'failed'>('opening');
+  const retry = useRef<()=>void>(()=>{});
+  const [online,status] = useState<SignalStatus>('opening');
   const [room,setRoom] = useState(emptyRoom);
   const current = useRef(room);
   const links = useRef(new Map<string,Link>());
@@ -45,38 +45,94 @@ export function usePartyHost() {
   const beginQuiz = useCallback(()=>dispatch({type:'BEGIN_QUIZ',now:Date.now()}),[dispatch]);
   const finishStory = useCallback((serial:number)=>dispatch({type:'FINISH_ENCOUNTER',serial}),[dispatch]);
   const board = useMemo(()=>room.game ? publicBoard(room.game,room.game.phase==='shanghaiBonus') : null,[room.game]);
+  const [recovering,setRecovering]=useState(false);
+  const accepting=useRef(false);
+  const [code,setCode]=useState('');
+  type Request = {member:string; code:string; approve:(index:number)=>void; cancel:()=>void};
+  const pending=useRef<Request | undefined>(undefined);
+  function recover(open:boolean) {
+    accepting.current=open;
+    setRecovering(open);
+    if (!open) pending.current?.cancel();
+  }
   useEffect(()=>{
     const [id,token]=invite.split('.');
-    let stopped=false, peer:Peer|undefined;
+    let stopped=false;
     const connections = links.current;
-    const fail = () => { if (!stopped) status('failed'); };
-    const timeout=window.setTimeout(fail,18000);
     function attach(c:DataConnection) {
       if (stopped || c.metadata?.token!==token) { c.close(); return; }
-      let key='';
-      const authTimer=window.setTimeout(()=>{if(!key)c.close();},10000);
-      const lost=()=>{
+      let key='', closed=false, requested=false;
+      let authTimer=window.setTimeout(()=>{if(!key)c.close();},10000);
+      function clearRequest() {
+        if (pending.current?.cancel!==cancel) return;
+        pending.current=undefined;
+        setCode('');
+      }
+      function cancel() {
         clearTimeout(authTimer);
+        clearRequest();
+        send(c,{denied:'已结束核对，请重新扫码'});
+        c.close();
+      }
+      const lost=()=>{
+        closed=true;
+        clearTimeout(authTimer);
+        clearRequest();
         if(stopped || !key || connections.get(key)?.channel!==c) return;
         connections.delete(key);
         publish(leave(current.current,key));
       };
+      function admit(member:string,next:Room) {
+        key=member;
+        clearTimeout(authTimer);
+        const older=connections.get(key);
+        connections.set(key,{channel:c,seen:Date.now()});
+        older?.channel.close();
+        publish(next);
+      }
+      // A new browser cannot claim a role by naming it. Only the host can
+      // bind the live request to an offline seat after matching both screens.
+      function verify(member:string) {
+        const code=String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0');
+        const expires=Date.now()+90000;
+        clearTimeout(authTimer);
+        authTimer=window.setTimeout(cancel,90000);
+        requested=true;
+        pending.current={member,code,cancel,approve(index){
+          if (stopped || !accepting.current || closed || !c.open || Date.now()>=expires) return cancel();
+          const next=reassignOffline(current.current,index,member);
+          if (next===current.current) return;
+          clearRequest();
+          admit(member,next);
+          recover(false);
+        }};
+        setCode(code);
+        send(c,{verify:code});
+      }
       c.on('close',lost);
       c.on('error',lost);
       c.on('data',data=>{
-        if(stopped) return;
+        if(stopped || closed) return;
         if(!key) {
+          if (requested) {
+            if (data==='verify' && pending.current?.cancel===cancel) send(c,{verify:pending.current.code});
+            return;
+          }
           const member=(data as {hello?:string})?.hello;
           if(typeof member!=='string'||!uuid.test(member)) { c.close(); return; }
           const prev=current.current;
           const next=join(prev,member);
-          if(next===prev) { send(c,{denied:prev.game?'本局已开始':'本桌已满'}); return; }
-          key=member;
-          clearTimeout(authTimer);
-          const older=connections.get(key);
-          connections.set(key,{channel:c,seen:Date.now()});
-          older?.channel.close();
-          publish(next);
+          if(next===prev) {
+            if (prev.game && accepting.current) {
+              if (pending.current?.member===member) pending.current.cancel();
+              if (!pending.current) return verify(member);
+              send(c,{denied:'另一部手机正在核对，请稍后再试'});
+              return;
+            }
+            send(c,{denied:prev.game?'本局已开始':'本桌已满'});
+            return;
+          }
+          admit(member,next);
           return;
         }
         const socket=connections.get(key);
@@ -84,22 +140,24 @@ export function usePartyHost() {
         const now=Date.now();
         socket.seen=now;
         if(data==='ping') { send(c,'pong');return; }
+        if ((data as {type?:string})?.type==='sync') { send(c,forPhone(current.current,key,now));return; }
         if(now<blockUntil.current && !current.current.game?.quiz) return;
         const next=command(current.current,key,data,now,rng);
         if(next===current.current) send(c,forPhone(next,key,now));
         else publish(next);
       });
     }
-    void import('peerjs').then(({Peer})=>{
-      if(stopped) return;
-      peer=new Peer(id,{secure:true});
-      peer.on('connection',attach);
-      peer.on('open',()=>{if(!stopped){clearTimeout(timeout);status('ready');}});
-      peer.on('disconnected',fail);
-      peer.on('error',e=>{if(e.type!=='peer-unavailable' && e.type!=='webrtc') fail();});
-    }).catch(fail);
+    const signal=listenForPhones(id,attach,status);
+    retry.current=signal.retry;
+    let lastSweep=Date.now();
     const sweep=window.setInterval(()=>{
-      for (const [key,link] of connections) if(Date.now()-link.seen>16000) {
+      const now=Date.now();
+      // A frozen host hasn't been processing the other players' heartbeats.
+      const suspended=now-lastSweep>10000;
+      lastSweep=now;
+      for (const [key,link] of connections) {
+        if (suspended) link.seen=now;
+        if(now-link.seen<=16000) continue;
         connections.delete(key);
         link.channel.close();
         publish(leave(current.current,key));
@@ -107,81 +165,149 @@ export function usePartyHost() {
     },3000);
     return ()=>{
       stopped=true;
-      clearTimeout(timeout);clearInterval(sweep);
+      clearInterval(sweep);
+      pending.current?.cancel();
       connections.clear();
-      peer?.destroy();
+      signal.stop();
     };
-  },[invite,attempt,publish]);
+  },[invite,publish]);
   return {invite,room,online,board,beginQuiz,finishStory,
-    retry:()=>{
-      let next=current.current;
-      for (const key of links.current.keys()) next=leave(next,key);
-      publish(next);status('opening');retry(n=>n+1);
-    },
+    retry:()=>retry.current(),recover,recovering,code,
+    approve:(index:number)=>{ if (pending.current?.code===code) pending.current.approve(index); },
     start:()=>publish(start(current.current,rng)),
     skip:()=>publish(skipOffline(current.current,rng)),
-    restart:()=>publish(lobby(current.current))};
+    restart:()=>{recover(false);publish(lobby(current.current));}};
 }
 
 export function usePartyPhone(invite:string) {
-  const [key]=useState(()=>{
-    const name='journey-seat-'+invite.split('.')[0];
-    const fresh=crypto.randomUUID();
-    try {
-      const old=sessionStorage.getItem(name);
-      if(old && uuid.test(old)) return old;
-      sessionStorage.setItem(name,fresh);
-    } catch { /* Ephemeral seat for browsers without session storage. */ }
-    return fresh;
-  });
   const [attempt,retry]=useState(0);
   const [packet,setPacket]=useState<PhoneState>();
   const [error,setError]=useState('');
+  const [code,setCode]=useState('');
   const link=useRef<DataConnection | undefined>(undefined);
   useEffect(()=>{
     const [id,token]=invite.split('.');
-    let stopped=false, peer:Peer|undefined, seen=Date.now();
-    let reconnect:number|undefined;
-    setError('');
-    const fail=(reason='连接中断，正在重连…',auto=true)=>{
-      if(stopped) return;
-      stopped=true;
-      setPacket(undefined);
-      setError(reason);
+    const seat=claimSeat(id);
+    let stopped=false, paused=document.hidden, failures=0, generation=0;
+    let peer:Peer|undefined, timer:number|undefined, deadline:number|undefined;
+    let seen=0, joined=false, waiting=false;
+    function drop() {
+      ++generation;
+      clearTimeout(timer);
+      clearTimeout(deadline);
+      joined=waiting=false;
+      link.current=undefined;
       peer?.destroy();
-      if(auto) reconnect=window.setTimeout(()=>retry(n=>n+1),2800);
-    };
-    void import('peerjs').then(({Peer})=>{
-      if(stopped) return;
-      peer=new Peer(crypto.randomUUID(),{secure:true});
-      peer.on('error',()=>fail());
-      peer.on('open',()=>{
-        if(stopped || !peer || link.current) return;
-        const c=peer.connect(id,{metadata:{token},reliable:true});
-        link.current=c;
-        c.on('open',()=>send(c,{hello:key}));
-        c.on('close',()=>fail());
-        c.on('error',()=>fail());
-        c.on('data',data=>{
-          if(stopped) return;
-          seen=Date.now();
-          if(data==='pong') return;
-          const m=data as PhoneState & {denied?:string};
-          if(m?.denied) return fail(m.denied,false);
-          if(!m || !Array.isArray(m.seats) || !m.seats[m.me] || (m.play && (!isPublicBoardState(m.play.board) ||
-            m.play.own?.id!==m.me))) return;
-          setPacket(m);setError('');
+      peer=undefined;
+      setPacket(undefined);
+      setCode('');
+    }
+    function fail(reason='连接中断，正在重连…',auto=true) {
+      if (stopped) return;
+      drop();
+      stopped=!auto;
+      setError(reason);
+      if (auto && !paused && navigator.onLine) timer=window.setTimeout(connect,retryDelay(failures++));
+    }
+    function owner() {
+      if (!stopped && !seat.owns()) fail('已在另一个页面继续游戏',false);
+      return !stopped;
+    }
+    async function connect() {
+      if (!owner() || paused) return;
+      if (!navigator.onLine) return fail('网络已断开，联网后自动重连');
+      drop();
+      const version=generation;
+      const active=()=>!stopped && generation===version;
+      const lost=()=>{
+        if (!active()) return;
+        if (waiting) fail('核对已结束，请重新扫码',false);
+        else fail();
+      };
+      deadline=window.setTimeout(lost,12000);
+      try {
+        const {Peer}=await import('peerjs');
+        if (!active() || !owner()) return;
+        const client=new Peer(crypto.randomUUID(),{secure:true});
+        peer=client;
+        client.on('error',()=>{if(!link.current?.open) lost();});
+        client.on('disconnected',()=>{if(!link.current?.open) lost();});
+        client.on('open',()=>{
+          if (!active() || link.current) return;
+          const c=client.connect(id,{metadata:{token},reliable:true});
+          if (!c) return lost();
+          link.current=c;
+          c.on('open',()=>{if(active() && owner()) send(c,{hello:seat.key});});
+          c.on('close',lost);
+          c.on('error',lost);
+          c.on('data',data=>{
+            if(!active()) return;
+            if(data==='pong') { seen=Date.now(); return; }
+            const m=data as PhoneState & {denied?:string; verify?:string};
+            if(m?.denied) return fail(m.denied,false);
+            if(m?.verify && /^\d{4}$/.test(m.verify) && !joined) {
+              clearTimeout(deadline);
+              deadline=window.setTimeout(lost,95000);
+              waiting=true;
+              setCode(m.verify);
+              setError('');
+              return;
+            }
+            if(!m || !Array.isArray(m.seats) || !m.seats[m.me] || (m.play && (!isPublicBoardState(m.play.board) ||
+              m.play.own?.id!==m.me))) return;
+            clearTimeout(deadline);
+            seen=Date.now();
+            failures=0;
+            joined=true;
+            waiting=false;
+            setPacket(m);
+            setError('');
+            setCode('');
+          });
         });
-      });
-    }).catch(()=>fail());
+      } catch { lost(); }
+    }
+    const wake=()=>{
+      paused=false;
+      if (!owner()) return;
+      const c=link.current;
+      if (!joined && !waiting) {
+        if (!peer) void connect();
+        return;
+      }
+      if (!c?.open) return void connect();
+      // Verify the actual game channel. A suspended WebRTC link can still
+      // report open after the host timed it out. A pong is not a snapshot.
+      clearTimeout(deadline);
+      deadline=window.setTimeout(()=>void connect(),1800);
+      if (waiting) return send(c,'verify');
+      if (Date.now()-seen>12000) setError('正在同步对局…');
+      send(c,{type:'sync'});
+    };
+    const unwatch=watchNetwork(wake,()=>{
+      paused=true;
+      clearTimeout(timer);
+      if (!navigator.onLine) fail('网络已断开，联网后自动重连');
+      else if (joined) clearTimeout(deadline);
+    });
+    const changed=(e:StorageEvent)=>{ if(e.key===seat.name) owner(); };
+    window.addEventListener('storage',changed);
     const pulse=window.setInterval(()=>{
-      if(stopped) return;
-      if(Date.now()-seen>16500) return fail();
+      if (stopped || paused || !joined) return;
+      if(Date.now()-seen>16000) return fail();
       if(link.current) send(link.current,'ping');
     },3000);
-    return ()=>{stopped=true;clearTimeout(reconnect);clearInterval(pulse);link.current=undefined;peer?.destroy();};
-  },[invite,attempt,key]);
-  return {packet,error,retry:()=>retry(v=>v+1),send:(data:object)=>{
-    if(link.current&&!error) send(link.current,{...data,revision:packet?.revision});
+    setError('');
+    void connect();
+    return ()=>{
+      stopped=true;
+      unwatch();
+      window.removeEventListener('storage',changed);
+      clearInterval(pulse);
+      drop();
+    };
+  },[invite,attempt]);
+  return {packet,error,code,retry:()=>retry(v=>v+1),send:(data:object)=>{
+    if(link.current && packet && !error) send(link.current,{...data,revision:packet.revision});
   }};
 }

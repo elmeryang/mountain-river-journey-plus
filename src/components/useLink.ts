@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DataConnection, Peer } from 'peerjs';
+import { retryDelay, watchNetwork } from './partyRecovery';
 import { isPublicBoardState, type PublicBoardState } from '../game/publicBoard';
 
 type Status = 'idle' | 'connecting' | 'waiting' | 'linked' | 'failed';
@@ -14,6 +15,7 @@ export function readInvite(hash: string) {
 export function useLink(invite: string, endpoint: Endpoint) {
   const [status, setStatus] = useState<Status>('idle');
   const [attempt, retry] = useState(0);
+  const failures = useRef(0);
   const channel = useRef<DataConnection | null>(null);
   const receive = 'receive' in endpoint ? endpoint.receive : undefined;
   const snapshot = 'snapshot' in endpoint ? endpoint.snapshot : undefined;
@@ -108,6 +110,22 @@ export function useLink(invite: string, endpoint: Endpoint) {
     try { channel.current?.send(snapshot); }
     catch { channel.current?.close(); setStatus('failed'); }
   }, [snapshot, status]);
+
+  // In pass-and-play, the phone owns the match. Only reconnect the
+  // projection, never reset the game or require another scan.
+  useEffect(() => {
+    if (status==='linked' || !invite) failures.current=0;
+    if (status!=='failed' || !invite) return;
+    let timer:number|undefined;
+    const pause=()=>clearTimeout(timer);
+    const resume=()=>{
+      pause();
+      retry(n=>n+1);
+    };
+    if (!document.hidden && navigator.onLine) timer=window.setTimeout(resume,retryDelay(failures.current++));
+    const unwatch=watchNetwork(resume,pause);
+    return ()=>{pause();unwatch();};
+  },[status,invite]);
 
   return { status, reconnect: () => retry(n => n + 1) };
 }

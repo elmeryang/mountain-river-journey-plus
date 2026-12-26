@@ -27,8 +27,16 @@ import { Finale } from './Finale';
 export function PartyPhone({invite}:{invite:string}) {
   const phone=usePartyPhone(invite);
   if (phone.error || !phone.packet) return <main className="party-wait"><section className="pick-seat">
-    <h2>{phone.error || '正在连接大屏…'}</h2>
-    {phone.error && <button onClick={phone.retry}>重新连接</button>}
+    {phone.code ? <>
+      <h2>请主持人核对数字</h2>
+      <strong className="pair-digits">{phone.code}</strong>
+      <p>请在大屏上为你选回原角色，90 秒内有效。</p>
+      <button onClick={phone.retry}>重新连接</button>
+    </> : <>
+      <h2 role="status">{phone.error || '正在连接大屏…'}</h2>
+      {phone.error && phone.error!=='本桌已满' && !phone.error.includes('另一个页面') && <p>请保留大屏对局。需要重新扫码时，在大屏点「手机重连」。</p>}
+      {phone.error && <button onClick={phone.retry}>{phone.error.includes('另一个页面')?'在此页继续':'重新连接'}</button>}
+    </>}
   </section></main>;
   return phone.packet.play ? <Controller phone={phone}/> : <PhoneLobby phone={phone}/>;
 }

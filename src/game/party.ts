@@ -40,6 +40,14 @@ export function leave(room:Room,key:string):Room {
     : room.members.filter(m=>m.key!==key)};
 }
 
+// Rotate the phone credential only after the host verifies a replacement.
+// Preserve the board, player index and command revision exactly as they are.
+export function reassignOffline(room:Room,index:number,key:string):Room {
+  if (!room.game || room.game.phase==='settlement' || !room.members[index] || room.members[index].online ||
+      room.members.some(m=>m.key===key)) return room;
+  return {...room,members:room.members.map((member,i)=>i===index ? {...member,key,online:true}:member)};
+}
+
 export function start(room:Room,rng:Rng):Room {
   if (room.game || !readyToStart(room.members)) return room;
   return {...room,revision:room.revision+1,game:startGame(rng,room.members.map(m=>m.piece!))};

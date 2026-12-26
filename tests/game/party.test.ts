@@ -1,4 +1,4 @@
-import { command, emptyRoom, forPhone, join, leave, lobby, readyToStart, run, skipOffline, start, type Room } from '../../src/game/party';
+import { command, emptyRoom, forPhone, join, leave, lobby, reassignOffline, readyToStart, run, skipOffline, start, type Room } from '../../src/game/party';
 import { PIECE_IDS } from '../../src/data/pieces';
 import { isPublicBoardState } from '../../src/game/publicBoard';
 
@@ -88,4 +88,20 @@ it('supports double GO, retention and passing a disconnected turn',()=>{
   const free:Room={...r,game:{...r.game!,phase:'freeMove'}};
   expect(send(free,first,'SKIP_FREE_MOVE').game!.currentPlayerIndex).toBe(1);
   expect(skipOffline(leave(free,first),rng).game!.currentPlayerIndex).toBe(1);
+});
+
+it('only rotates an offline credential and never deals again or admits its former owner',()=>{
+  const playing=run(start(two(),rng),{type:'ROLL_DICE'},rng);
+  const away=leave(playing,first);
+  expect(reassignOffline(playing,0,'new')).toBe(playing);
+  expect(reassignOffline(away,0,second)).toBe(away);
+  expect(reassignOffline(away,-1,'new')).toBe(away);
+  const back=reassignOffline(away,0,'new');
+  expect(back.game).toBe(playing.game);
+  expect(back.revision).toBe(playing.revision);
+  expect(forPhone(back,'new',1)).toEqual(forPhone(playing,first,1));
+  expect(forPhone(back,first,1)).toBeNull();
+  expect(join(back,first)).toBe(back);
+  expect(send(back,first,'STAY')).toBe(back);
+  expect(send(back,'new','STAY').game!.currentPlayerIndex).toBe(1);
 });

@@ -80,3 +80,9 @@
   .cover .top-bar nav { gap:4px }
   .cover .top-bar button.tool { font-size:0; gap:0; width:44px; padding:0 }
 }
+
+.recover-seat { display:grid; justify-items:center; gap:12px; text-align:center; margin-top:18px }
+.recover-seat .invite { width:min(70vw,39dvh,360px) }
+.recover-seat p { margin:0 }
+.recover-seat button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px }
+.pair-digits { font:700 clamp(38px,7vmin,68px)/1.2 var(--ui-face); font-variant-numeric:tabular-nums; letter-spacing:.2em; padding-left:.2em }

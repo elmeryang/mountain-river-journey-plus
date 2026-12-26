@@ -1,4 +1,4 @@
-import { PartyLobby, type Host } from './PartyLobby';
+import { PartyLobby, RecoveryDialog, type Host } from './PartyLobby';
 import { usePartyHost } from './useParty';
 import { useGameScreen } from './useGameScreen';
 import { QuizPanel } from './QuizPanel';
@@ -64,7 +64,7 @@ export function useProjection(snapshot: PublicBoardState) {
   const panel = (
     <>
       {invite && <p role="status">{label} {link.status === 'failed' &&
-        <>确认电视已显示原二维码，如提示重试请先在电视重试。<button onClick={link.reconnect}>重新连接</button></>}</p>}
+        <>正在自动重连，请保留电视和手机上的原页面。<button onClick={link.reconnect}>重新连接</button></>}</p>}
       <p>多人各用一部手机，请先在 iPad 打开<a href="?screen=public" target="_blank" rel="noopener">多人大厅</a>，再各自扫码。</p>
       <p>传机模式用一台手机扫大屏二维码，轮流选角。大屏公开当前车票、骰子、位置与风物卡。秘密目的地只在手机查看，请勿镜像手机。</p>
       {'BroadcastChannel' in window && (
@@ -192,13 +192,14 @@ export function PublicScreen({host}:{host?:Host} = {}) {
             serial={board.journey.serial} moving={moving} finish={host?.finishStory} volume={sound ? .88 : 0} />}
           {board.introStep !== null && <JourneyIntro step={board.introStep} />}
           <div className="watch-tools">
+            {host && <button className="tool" onClick={()=>host.recover(true)}>手机重连</button>}
             {pairing.connected && <button className="tool" onClick={() => setOptions(true)}>配对</button>}
             {audioButton}
             {!choosingGo && <CameraToggle wide={wide} toggle={() => setOverride(!wide)} />}
             {screen.button}
           </div>
           {dropped && <div className="offline-turn">
-            {pieceById(board.players[board.currentPlayerIndex].pieceId).name} 掉线了，请在原手机重连
+            {pieceById(board.players[board.currentPlayerIndex].pieceId).name} 已掉线 · 可在右上角点「手机重连」
             <button onClick={host.skip}>跳过本轮</button>
           </div>}
           {host?.online==='failed' && <button className="retry-room" onClick={host.retry}>恢复房间连接</button>}
@@ -214,6 +215,7 @@ export function PublicScreen({host}:{host?:Host} = {}) {
             <div className="destination-ribbon">
               {board.preview.map(id => cityById(id).name).join(' → ')}
             </div>}
+          {host?.recovering && <RecoveryDialog host={host}/>}
           {options && <Dialog title="大屏配对" close={() => setOptions(false)}>{pairing.panel}</Dialog>}
         </div>
       )}

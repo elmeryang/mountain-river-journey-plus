@@ -3,6 +3,7 @@ import { PIECES, pieceById } from '../data/pieces';
 import { readyToStart } from '../game/party';
 import { WIN_SCORE } from '../game/settlement';
 import { PieceIcon } from './PieceIcon';
+import { Dialog } from './Guide';
 import { Title } from './SetupScreen';
 import type { usePartyHost, usePartyPhone } from './useParty';
 import './party.css';
@@ -10,17 +11,47 @@ import './party.css';
 export type Host = ReturnType<typeof usePartyHost>;
 export type Phone = ReturnType<typeof usePartyPhone>;
 
-export function PartyLobby({host, start}:{host:Host; start:()=>void}) {
+function Invite({host}:{host:Host}) {
   const url = new URL(location.pathname,location.origin);
   url.hash='play='+host.invite;
+  return host.online==='ready' ? <QRCodeSVG className="invite" value={url.href} size={380} marginSize={4} fgColor="#0c322f" />
+    : host.online==='failed' ? <><p>正在恢复房间连接…</p><button onClick={host.retry}>重试连接</button></> : <p>正在准备二维码…</p>;
+}
+
+export function RecoveryDialog({host}:{host:Host}) {
+  const members=host.room.members;
+  const offline=members.filter(m=>!m.online);
+  return <Dialog title="手机重连" close={()=>host.recover(false)}>
+    <div className="recover-seat">
+      {host.code ? <>
+        <p>请核对手机上的四位数字</p>
+        <strong className="pair-digits">{host.code}</strong>
+        <p>数字一致后，点选原角色，将手牌交还这部手机。</p>
+        {!offline.length && <p>暂无掉线角色。请关闭原手机的游戏页，稍等片刻。</p>}
+        {members.map((m,i)=>m.piece && !m.online &&
+          <button key={m.piece} aria-label={`让${pieceById(m.piece).name}回座`} onClick={()=>host.approve(i)}>
+            <PieceIcon pieceId={m.piece} size={40}/>让{pieceById(m.piece).name}回座
+          </button>)}
+        <button onClick={()=>host.recover(false)}>取消核对</button>
+      </> : <>
+        <p>用原手机的同一浏览器扫码，即可接着玩。</p>
+        <Invite host={host}/>
+        <p>{offline.length ? '等待回座 · '+offline.map(m=>pieceById(m.piece!).name).join('、') : '所有旅人均已连接'}</p>
+        <small>换了手机或浏览器？扫码后请与主持人核对数字。</small>
+        <button onClick={()=>host.recover(false)}>返回地图</button>
+      </>}
+    </div>
+  </Dialog>;
+}
+
+export function PartyLobby({host, start}:{host:Host; start:()=>void}) {
   const members=host.room.members;
   return <section className="party-lobby">
     <Title/>
     <div className="join-desk">
       <div className="ticket-invite">
         <h2>每人用手机扫码</h2>
-        {host.online==='ready' ? <QRCodeSVG className="invite" value={url.href} size={380} marginSize={4} fgColor="#0c322f" />
-          : host.online==='failed'? <button onClick={host.retry}>重试连接</button>:<p>正在准备二维码…</p>}
+        <Invite host={host}/>
         <p>2–6 人 · 一人一部手机</p>
       </div>
       <div className="seat-list">

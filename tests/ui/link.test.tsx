@@ -100,3 +100,18 @@ it('sends only the public snapshot after the display is ready', async () => {
   link.emit('close');
   expect(result.current.status).toBe('failed');
 });
+
+it('restores the current pass-and-play board automatically after losing the display',async()=>{
+  const snapshot=publicBoard(startGame(()=>0));
+  const {result}=renderHook(()=>useLink('display.token',{snapshot}));
+  await waitFor(()=>expect(peers.length).toBe(1));
+  peers[0].emit('open');
+  channels[0].emit('data','ready');
+  channels[0].emit('close');
+  expect(result.current.status).toBe('failed');
+  await waitFor(()=>expect(peers.length).toBe(2),{timeout:2000});
+  peers[1].emit('open');
+  channels[1].emit('data','ready');
+  expect(channels[1].send).toHaveBeenCalledWith(snapshot);
+  expect(result.current.status).toBe('linked');
+});
