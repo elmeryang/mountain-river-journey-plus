@@ -1,5 +1,5 @@
 import { command, type Room } from '../../src/game/party';
-import { openQuiz } from '../../src/game/quiz';
+import { openQuiz, resolveQuiz } from '../../src/game/quiz';
 import { QuizSync } from '../../src/game/quizSync';
 import { startGame } from '../../src/game/setup';
 import { scoringCard } from '../../src/data/scoringCards';
@@ -33,7 +33,8 @@ const rng=()=>.3;
 function round() {
   const game=startGame(rng,['panda','crane','bronze','lion']);
   const active=openQuiz({...game,scoringOverlay:{...scoringCard('tianjin')!,playerId:0}},rng,100);
-  return {game:active,revision:1,members:game.players.map(p=>({key:p.pieceId,online:true,piece:p.pieceId}))};
+  const readingDone=resolveQuiz(active,{type:'END_READING',id:active.quiz!.id,now:12100});
+  return {game:readingDone,revision:1,members:game.players.map(p=>({key:p.pieceId,online:true,piece:p.pieceId}))};
 }
 it('corrects host receipt order using measured latency only, with a cap and no early answers',()=>{
   const room=round();

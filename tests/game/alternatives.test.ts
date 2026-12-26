@@ -82,7 +82,8 @@ it('awards newly dealt cards immediately to all waiting players, once per card, 
   expect(n.players[1].hand).toEqual([]);
   expect(n.journey?.playerId).toBe(0);
   expect(n.journey?.path).toEqual(['beijing','zhengzhou']);
-  const room=run(roomFor(n),{type:'BEGIN_QUIZ',now:1},rng);
+  const reading=run(roomFor(n),{type:'BEGIN_QUIZ',now:1},rng);
+  const room=run(reading,{type:'END_READING',id:reading.game!.quiz!.id,now:12000},rng);
   const quiz=room.game!.quiz!;
   expect(isPublicBoardState(forPhone(room,'bronze',2)!.play!.board)).toBe(true);
   const submitted=command(room,'bronze',{type:'answer',id:quiz.id,choice:quiz.correct},quiz.startAt,rng);
@@ -116,7 +117,8 @@ it('allows multiple waiting awards, and a stay does not mint more points',()=>{
 it('bronze can win a quiz on another player’s turn before or after a wrong answer',()=>{
   const g=plan(['blue','red']);
   const moved=reduceGame({...g,selectedPath:['beijing','zhengzhou']},{type:'CONFIRM'},rng);
-  const room=run(roomFor(moved),{type:'BEGIN_QUIZ',now:1},rng);
+  const reading=run(roomFor(moved),{type:'BEGIN_QUIZ',now:1},rng);
+  const room=run(reading,{type:'END_READING',id:reading.game!.quiz!.id,now:12000},rng);
   const {id,correct,startAt,deadline}=room.game!.quiz!;
   const miss=command(room,'panda',{type:'answer',id,choice:(correct+1)%3},startAt,rng);
   for(const r of [room,miss]){

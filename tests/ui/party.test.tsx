@@ -118,18 +118,26 @@ it('connects two controllers, keeps cards private and accepts a quiz outside the
     expect(within(tv.container).getByRole('dialog',{name:'风物抢答'})).toHaveTextContent('沈阳');
     expect(transport.receipts).toHaveLength(2);
     act(()=>transport.receipts.shift()!());
-    expect(host.result.current.board?.quiz?.startAt).toBe(0);
+    expect(host.result.current.board?.quiz?.readAt).toBe(0);
     expect(a.view.container.querySelector('.quiz-choices')).toBeNull();
     act(()=>transport.receipts.shift()!());
-    expect(host.result.current.board?.quiz?.startAt).toBeGreaterThan(0);
-    const {correct,startAt,question}=host.result.current.room.game!.quiz!;
+    expect(host.result.current.board?.quiz?.readAt).toBeGreaterThan(0);
+    const {id,correct,readAt,question}=host.result.current.room.game!.quiz!;
     for (const device of [a,b]) {
       expect(device.get.queryByText(question)).toBeNull();
       expect(device.view.container.querySelectorAll('.quiz-choices button')).toHaveLength(0);
     }
-    clock.mockReturnValue(startAt+150);
+    clock.mockReturnValue(readAt+150);
     await b.get.findByText(question,{},{timeout:4000});
     const opts=b.view.container.querySelectorAll('.quiz-choices button');
+    expect(opts[correct]).toBeDisabled();
+    fireEvent.click(opts[correct]);
+    expect(host.result.current.board?.quiz?.attempted).toEqual([]);
+    expect(host.result.current.board?.quiz?.deadline).toBe(0);
+    act(()=>host.result.current.finishReading(id));
+    const startAt=host.result.current.board!.quiz!.startAt;
+    clock.mockReturnValue(startAt+150);
+    await waitFor(()=>expect(opts[correct]).toBeEnabled());
     fireEvent.click(opts[correct]);
     await waitFor(()=>expect(host.result.current.board?.quiz?.attempted).toEqual([1]));
     expect(host.result.current.board?.scores).toEqual([2,0]);

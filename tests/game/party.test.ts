@@ -67,6 +67,9 @@ it('authorizes a roll and route once, then accepts simultaneous answers by conne
   expect(send(r,second,'ROLL_DICE')).toBe(r);
   r=run(r,{type:'BEGIN_QUIZ',now:800},rng);
   const {id,correct}=r.game!.quiz!;
+  expect(send(r,first,'END_READING',{id})).toBe(r);
+  expect(send(r,first,'answer',{id,choice:correct})).toBe(r);
+  r=run(r,{type:'END_READING',id,now:4400},rng);
   expect(send(r,first,'answer',{id:'stale',choice:correct})).toBe(r);
   const pick={id,revision:r.revision,playerId:0,choice:correct};
   r=send(r,first,'answer',{...pick,choice:(correct+1)%3});

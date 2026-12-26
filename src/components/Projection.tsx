@@ -112,11 +112,11 @@ export function PublicScreen({host}:{host?:Host} = {}) {
   const moving = useJourney(board?.journey);
   useFootsteps(board, sound ? .88 : 0, moving);
   const { music, failed, toggleMusic } = useSoundtrack(sound && (moving || board?.stage !== 'settlement'), !!(board?.prize || board?.encounter) && !moving);
-  const enableSound = async () => {
+  const enableSound = async (preview=true) => {
     const ok = await rollSound.arm();
     setUnavailable(!ok);
     setSound(ok);
-    if (ok) void rollSound.play(.88);
+    if (ok && preview) void rollSound.play(.88);
   };
   const present = () => {
     if (!sound) void enableSound();
@@ -183,7 +183,8 @@ export function PublicScreen({host}:{host?:Host} = {}) {
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>
-          {board.quiz && <QuizPanel board={board} volume={sound ? .88 : 0}/>}
+          {board.quiz && <QuizPanel board={board} onRead={host?.finishReading} volume={sound ? .88 : 0}
+            enableVoice={host && !sound ? ()=>void enableSound(false) : undefined}/>}
           {board.prize && !board.quiz && <ScoringOverlay board={board} onClose={host?.beginQuiz} key={board.prize} moving={moving}
             overlay={scoringCard(board.prize)!} volume={sound ? .88 : 0}
             traveler={pieceById(board.players[board.currentPlayerIndex]!.pieceId).name}

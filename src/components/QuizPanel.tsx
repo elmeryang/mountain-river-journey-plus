@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { quizPlaces, quizTime, type QuizView } from '../game/quiz';
 import type { PublicBoardState } from '../game/publicBoard';
 import type { GameAction } from '../game/types';
 import { cityById } from '../data/cities';
 import { pieceById } from '../data/pieces';
 import { rollSound } from '../audio/RollSound';
+import { prepareQuiz, quizScript, readQuiz } from '../audio/quiz';
 import { burst } from '../audio/particles';
 import { Showers } from './Showers';
 import { PieceIcon } from './PieceIcon';
@@ -51,14 +52,28 @@ function useRemaining(target:number, offset:number) {
   return Math.max(0,Math.ceil((target-Date.now()-offset)/1000));
 }
 
-export function QuizPanel({board, seat, answer, volume, offset = 0}:{
+export function QuizPanel({board, seat, answer, volume, offset = 0, onRead, enableVoice}:{
+  onRead?:(id:string)=>void; enableVoice?:()=>void;
   board:PublicBoardState; seat?:number; answer?:(player:number,choice:number)=>void; volume:number; offset?:number;
 }) {
   const q = board.quiz!;
   const done = q.answer !== null;
   const seconds = useRemaining(done ? 0 : q.deadline,offset);
-  const count = seconds - quizTime/1000;
-  const phase = done ? 'result' : !q.startAt ? 'sync' : count>0 ? 'countdown' : 'open';
+  const count = useRemaining(q.startAt ? 0 : q.readAt,offset);
+  const phase = done ? 'result' : !q.readAt ? 'sync' : count>0 ? 'countdown' :
+    !q.startAt || seconds>quizTime/1000 ? 'reading' : 'open';
+  const reading=phase==='reading';
+  const [speaking,setSpeaking]=useState(-1);
+  const script=useMemo(()=>onRead && quizScript(q),[q.id,onRead]);
+  useEffect(()=>{
+    if (volume && script) void prepareQuiz(script);
+  },[script,volume]);
+  const narrate=reading && !q.startAt;
+  useEffect(()=>{
+    if (!narrate || !onRead) return;
+    setSpeaking(-1);
+    return readQuiz(script,volume,setSpeaking,()=>onRead(q.id));
+  },[narrate,q.id,onRead,script,volume]);
   const preparing = phase==='sync' || phase==='countdown';
   const places = quizPlaces(board.players.length);
   const [pending,setPending]=useState('');
@@ -70,7 +85,7 @@ export function QuizPanel({board, seat, answer, volume, offset = 0}:{
     return ()=>clearTimeout(timer);
   },[sending,done]);
   const points=q.awards.find(a=>a.playerId===seat)?.points ?? 0;
-  const sound=preparing ? null : !done ? 'spark' : q.awards.length ? 'cheer' : 'setback';
+  const sound=preparing || reading ? null : !done ? 'spark' : q.awards.length ? 'cheer' : 'setback';
   useEffect(() => {
     const ctx = rollSound.output;
     if (!volume || !ctx?.decodeAudioData || !sound) return;
@@ -80,7 +95,7 @@ export function QuizPanel({board, seat, answer, volume, offset = 0}:{
     const cancel = burst(ctx,gain,sound,.04);
     return () => { cancel(); gain.disconnect(); };
   },[q.id,sound,volume]);
-  const disabled = tried || sending || done || seconds === 0;
+  const disabled = tried || sending || phase!=='open' || seconds === 0;
   const rules=places===1 ? '最快答对得 2 分' :
     '第 1 名 +2 分 · '+(places===2?'第 2 名 +1 分':'第 2、3 名各 +1 分');
   return <div className="quiz-curtain" role="dialog" aria-label="风物抢答">
@@ -89,22 +104,24 @@ export function QuizPanel({board, seat, answer, volume, offset = 0}:{
       <header>
         <PostcardArt id={board.prize!} />
         <div><b>{cityById(board.prize!).name} · 风物抢答</b>
-          <small>{answer && seat===undefined && !preparing && !done ? '在自己角色旁点答案字母' : rules}</small>
+          <small>{answer && seat===undefined && phase==='open' ? '在自己角色旁点答案字母' : rules}</small>
         </div>
-        <strong>{preparing ? board.players.length+' 人局' : done ? '揭晓' : seconds+' 秒'}</strong>
+        {enableVoice && !q.startAt ?
+          <button className="quiz-unmute" onClick={enableVoice}>开启读题声音</button> :
+          <strong>{preparing ? board.players.length+' 人局' : reading ? '读题中' : done ? '揭晓' : seconds+' 秒'}</strong>}
       </header>
       {preparing ? <div className="quiz-ready" role="status">
         <div className="quiz-dial">
           <b className="quiz-count" key={count}>{phase==='sync'?'…':count}</b>
         </div>
         <h2>{phase==='sync'?'正在同步题目':'准备抢答'}</h2>
-        <p>同时亮题 · 15 秒内每人答一次</p>
+        <p>先听题和选项 · 再抢答 15 秒</p>
       </div> : <>
       <h2>{q.question}</h2>
       <div className="quiz-choices">
         {q.options.map((option,i)=>{
           const face = <><i>{letters[i]}</i><span>{option}</span></>;
-          const className = q.answer===i?'correct':'';
+          const className = q.answer===i?'correct':reading && speaking===i?'speaking':'';
           return seat !== undefined && answer
             ? <button key={i} className={className} disabled={disabled} onClick={()=>{
               if (!disabled) {setPending(q.id);answer(seat,i);}
@@ -124,7 +141,10 @@ export function QuizPanel({board, seat, answer, volume, offset = 0}:{
             </li>;
           })}
         </ol>}
-      </div> : answer && seat === undefined ? <div className="shared-buzzers">
+      </div> : reading ? <p role="status" className="quiz-verdict quiz-listening">
+          <span aria-hidden="true"><i/><i/><i/><i/><i/></span>
+          读完全部选项后开放抢答
+        </p> : answer && seat === undefined ? <div className="shared-buzzers">
           {board.players.map(p=><div key={p.id}>
             <PieceIcon pieceId={p.pieceId} size={36}/>
             {letters.map((letter,i)=><button key={i} disabled={q.attempted.includes(p.id) || !seconds}

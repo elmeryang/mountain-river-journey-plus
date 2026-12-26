@@ -214,7 +214,7 @@ export function reduceGame(
   rng: Rng,
 ): GameState {
   if (action.type === 'BEGIN_QUIZ') return openQuiz(state,rng,action.now,action.sync);
-  if (action.type === 'SCHEDULE_QUIZ' || action.type === 'ANSWER' || action.type === 'TIMEOUT') return resolveQuiz(state,action);
+  if (action.type === 'SCHEDULE_QUIZ' || action.type === 'END_READING' || action.type === 'ANSWER' || action.type === 'TIMEOUT') return resolveQuiz(state,action);
   if (state.quiz?.answer === null && action.type !== 'RESTART') return state;
   // Awards are presented before the landing event, handoff or final result.
   if (state.scoringOverlay && action.type !== 'DISMISS_SCORING' && action.type !== 'RESTART') return state;

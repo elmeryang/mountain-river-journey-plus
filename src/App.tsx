@@ -74,6 +74,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
 
   const finishStory = useCallback((serial: number) => dispatch({ type: 'FINISH_ENCOUNTER', serial }), [dispatch]);
   useQuizClock(state.quiz,dispatch);
+  const finishReading = useCallback((id:string) => dispatch({type:'END_READING',id,now:Date.now()}), [dispatch]);
   const closeScore = useCallback(() => dispatch({type:'BEGIN_QUIZ',now:Date.now()}), [dispatch]);
   const closeFact = useCallback(() => dispatch({ type: 'DISMISS_INFO' }), [dispatch]);
 
@@ -256,7 +257,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
       />}
       {!state.scoringOverlay && state.encounter && state.journey && <EncounterCard event={state.encounter}
         serial={state.journey.serial} moving={moving} volume={muted ? 0 : volume} finish={finishStory} />}
-      {state.quiz && <QuizPanel board={snapshot} volume={muted ? 0 : volume}
+      {state.quiz && <QuizPanel board={snapshot} onRead={finishReading} volume={muted ? 0 : volume}
         answer={(playerId,choice) => dispatch({type:'ANSWER',playerId,choice,id:state.quiz!.id,now:Date.now()})} />}
       {state.scoringOverlay && !state.quiz && <ScoringOverlay board={snapshot} key={state.scoringOverlay.cityId}
         overlay={state.scoringOverlay} moving={moving} volume={muted ? 0 : volume}

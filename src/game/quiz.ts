@@ -17,6 +17,7 @@ export type QuizView = {
   id: string;
   question: string;
   options: string[];
+  readAt: number;
   startAt: number;
   deadline: number;
   attempted: number[];
@@ -29,13 +30,13 @@ export type Quiz = QuizView & { correct: number; hits: {playerId:number; at:numb
 export type QuizAction =
   | { type:'BEGIN_QUIZ'; now:number; sync?:boolean }
   | { type:'SCHEDULE_QUIZ'; id:string; now:number }
+  | { type:'END_READING'; id:string; now:number }
   | { type:'ANSWER'; id:string; playerId:number; choice:number; now:number }
   | { type:'TIMEOUT'; id:string; now:number };
 
-function schedule(now:number) {
-  const startAt=now+countdownMs;
-  return {startAt, deadline:startAt+quizTime};
-}
+// Broadcast the start slightly ahead so every phone can unlock on its
+// synchronized clock. No part of the answer window runs during narration.
+const openLeadMs = 400;
 
 export function openQuiz(state:GameState, rng:Rng, now:number, sync=false): GameState {
   const city = state.scoringOverlay?.cityId;
@@ -47,7 +48,7 @@ export function openQuiz(state:GameState, rng:Rng, now:number, sync=false): Game
   const [question, ...answers] = bank[index].split('|');
   const options = shuffle(rng,answers);
   const quiz:Quiz = { id:city+'-'+state.journey?.serial+'-'+now, question, options,
-    ...(sync ? {startAt:0,deadline:0} : schedule(now)), attempted:[], hits:[], awards:[],
+    readAt:sync ? 0 : now+countdownMs, startAt:0, deadline:0, attempted:[], hits:[], awards:[],
     answer:null, correct:options.indexOf(answers[0]) };
   return {...state, quiz, asked:{...state.asked,[city]:[...seen,index]}};
 }
@@ -76,7 +77,12 @@ export function resolveQuiz(state:GameState, action:Exclude<QuizAction,{type:'BE
   const q = state.quiz;
   if (!q || q.id !== action.id || q.answer !== null || !Number.isFinite(action.now)) return state;
   if (action.type==='SCHEDULE_QUIZ') {
-    return q.startAt ? state : {...state,quiz:{...q,...schedule(action.now)}};
+    return q.readAt ? state : {...state,quiz:{...q,readAt:action.now+countdownMs}};
+  }
+  if (action.type==='END_READING') {
+    if (!q.readAt || q.startAt || action.now<q.readAt) return state;
+    const startAt=action.now+openLeadMs;
+    return {...state,quiz:{...q,startAt,deadline:startAt+quizTime}};
   }
   if (!q.startAt || action.now < q.startAt) return state;
   if (action.now >= q.deadline) return reveal(state,q);
@@ -90,15 +96,16 @@ export function resolveQuiz(state:GameState, action:Exclude<QuizAction,{type:'BE
 }
 
 export function visibleQuiz(q:Quiz):QuizView {
-  const {id,question,options,startAt,deadline,attempted,awards,answer} = q;
-  return {id,question,options,startAt,deadline,attempted,awards,answer};
+  const {id,question,options,readAt,startAt,deadline,attempted,awards,answer} = q;
+  return {id,question,options,readAt,startAt,deadline,attempted,awards,answer};
 }
 
 export function validQuiz(q:QuizView, count:number) {
   const seat = (n:number) => Number.isInteger(n) && n>=0 && n<count;
-  return !!q && Object.keys(q).length === 8 && typeof q.id === 'string' && typeof q.question === 'string' &&
+  return !!q && Object.keys(q).length === 9 && typeof q.id === 'string' && typeof q.question === 'string' &&
     Array.isArray(q.options) && q.options.length === 3 && q.options.every(v=>typeof v==='string') &&
-    Number.isSafeInteger(q.startAt) && (q.startAt>0 ? q.deadline===q.startAt+quizTime :
+    Number.isSafeInteger(q.readAt) && q.readAt>=0 && Number.isSafeInteger(q.startAt) &&
+    (q.startAt>0 ? q.readAt>0 && q.startAt>q.readAt && q.deadline===q.startAt+quizTime :
       q.startAt===0 && q.deadline===0 && q.answer===null && q.attempted?.length===0) &&
     Array.isArray(q.attempted) && q.attempted.length<=count && q.attempted.every(seat) &&
     new Set(q.attempted).size===q.attempted.length && Array.isArray(q.awards) &&

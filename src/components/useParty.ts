@@ -20,7 +20,7 @@ function snapshot(link:Link,room:Room,key:string,now:number) {
   const packet=forPhone(room,key,now);
   const quiz=packet?.play?.board.quiz;
   if (packet && quiz) {
-    if (!quiz.startAt) link.clock.prepare(quiz.id,now);
+    if (!quiz.readAt) link.clock.prepare(quiz.id,now);
     else packet.clockOffset=link.clock.schedule(quiz.id,now);
   }
   send(link.channel,packet);
@@ -54,14 +54,15 @@ export function usePartyHost() {
   },[]);
   const dispatch = useCallback((action:GameAction)=>publish(run(current.current,action,rng)),[publish]);
   useQuizClock(room.game?.quiz,dispatch,maxLatencyCredit);
+  const finishReading = useCallback((id:string)=>dispatch({type:'END_READING',id,now:Date.now()}),[dispatch]);
   const beginQuiz = useCallback(()=>dispatch({type:'BEGIN_QUIZ',now:Date.now(),sync:true}),[dispatch]);
   const scheduleIfReady = useCallback(()=>{
     const {members,game}=current.current;
     const quiz=game?.quiz;
-    if (!quiz || quiz.startAt || members.some(m=>m.online && links.current.get(m.key)?.clock.ready!==quiz.id)) return;
+    if (!quiz || quiz.readAt || members.some(m=>m.online && links.current.get(m.key)?.clock.ready!==quiz.id)) return;
     dispatch({type:'SCHEDULE_QUIZ',id:quiz.id,now:Date.now()});
   },[dispatch]);
-  const waitingId=room.game?.quiz?.startAt===0 ? room.game.quiz.id : undefined;
+  const waitingId=room.game?.quiz?.readAt===0 ? room.game.quiz.id : undefined;
   useEffect(()=>{
     if (waitingId) scheduleIfReady();
   },[scheduleIfReady,waitingId,room.members]);
@@ -174,7 +175,7 @@ export function usePartyHost() {
         if (message?.type==='echo') {
           if (socket.clock.receive(message,now)) {
             if (message.id) scheduleIfReady();
-            else if (current.current.game?.quiz?.startAt && socket.clock.latency===undefined) {
+            else if (current.current.game?.quiz?.readAt && socket.clock.latency===undefined) {
               // A fresh link may have joined an already scheduled question.
               snapshot(socket,current.current,key,now);
             }
@@ -212,7 +213,7 @@ export function usePartyHost() {
       signal.stop();
     };
   },[invite,publish,scheduleIfReady]);
-  return {invite,room,online,board,beginQuiz,finishStory,
+  return {invite,room,online,board,beginQuiz,finishReading,finishStory,
     retry:()=>retry.current(),recover,recovering,code,
     approve:(index:number)=>{ if (pending.current?.code===code) pending.current.approve(index); },
     start:()=>publish(start(current.current,rng)),
@@ -308,7 +309,7 @@ export function usePartyPhone(invite:string) {
             waiting=false;
             setPacket(m);
             const quiz=m.play?.board.quiz;
-            if (quiz && !quiz.startAt) send(c,{type:'echo',id:quiz.id,sent:m.now,clientTime:seen});
+            if (quiz && !quiz.readAt) send(c,{type:'echo',id:quiz.id,sent:m.now,clientTime:seen});
             setError('');
             setCode('');
           });

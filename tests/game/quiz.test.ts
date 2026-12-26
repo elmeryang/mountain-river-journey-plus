@@ -12,9 +12,10 @@ const play = () => {
   g = reduceGame(g,{type:'ROLL_DICE'},rng);
   g = reduceGame(g,{type:'SELECT_CITY',cityId:'shenyang'},rng);
   g = reduceGame(g,{type:'CONFIRM'},rng);
-  return reduceGame(g,{type:'BEGIN_QUIZ',now:500},rng);
+  g=reduceGame(g,{type:'BEGIN_QUIZ',now:500},rng);
+  return reduceGame(g,{type:'END_READING',id:g.quiz!.id,now:g.quiz!.readAt+9000},rng);
 };
-function answer(g:GameState,playerId:number,choice:number,now=500+countdownMs+10) {
+function answer(g:GameState,playerId:number,choice:number,now=g.quiz!.startAt+10) {
   return reduceGame(g,{type:'ANSWER',id:g.quiz!.id,playerId,choice,now},rng);
 }
 
@@ -36,7 +37,8 @@ it('has 20 original prompts and three distinct choices per collectible city',()=
 
 it('uses all 20 before repeating, without exposing the key or bank in snapshots',()=>{
   const first=play();
-  expect(first.quiz!.deadline).toBe(500+countdownMs+quizTime);
+  expect(first.quiz!.readAt).toBe(500+countdownMs);
+  expect(first.quiz!.deadline).toBe(first.quiz!.startAt+quizTime);
   expect(first.quiz!.options[first.quiz!.correct]).toBe(questions.shenyang![2].split('|')[1]);
   expect(openQuiz(first,rng,500)).toBe(first);
   const wire=publicBoard(first);
@@ -92,18 +94,26 @@ it('waits for a schedule before starting the countdown, disallows early taps and
   const action={type:'SCHEDULE_QUIZ',id,now:1900} as const;
   expect(reduceGame(g,{...action,id:'stale'},rng)).toBe(g);
   const ready=reduceGame(g,action,rng);
-  expect(ready.quiz!.startAt).toBe(4900);
-  expect(ready.quiz!.deadline).toBe(19900);
+  expect(ready.quiz).toMatchObject({readAt:4900,startAt:0,deadline:0});
   expect(reduceGame(ready,{...action,now:2200},rng)).toBe(ready);
-  expect(answer(ready,0,correct,4899)).toBe(ready);
-  const attempted=answer(ready,0,correct,4900);
+  const finish={type:'END_READING',id,now:13500} as const;
+  expect(reduceGame(g,finish,rng)).toBe(g);
+  expect(reduceGame(ready,{...finish,now:4899},rng)).toBe(ready);
+  expect(reduceGame(ready,{...finish,id:'stale'},rng)).toBe(ready);
+  expect(answer(ready,0,correct,13000)).toBe(ready);
+  expect(reduceGame(ready,{type:'TIMEOUT',id,now:99000},rng)).toBe(ready);
+  const scheduled=reduceGame(ready,finish,rng);
+  expect(scheduled.quiz).toMatchObject({startAt:13900,deadline:28900});
+  expect(reduceGame(scheduled,{...finish,now:15000},rng)).toBe(scheduled);
+  expect(answer(scheduled,0,correct,13899)).toBe(scheduled);
+  const attempted=answer(scheduled,0,correct,13900);
   expect(attempted.quiz?.answer).toBeNull();
   expect(visibleQuiz(attempted.quiz!)).not.toHaveProperty('hits');
   expect(publicBoard(attempted).scores).toEqual([2,0]);
-  const end=reduceGame(attempted,{type:'TIMEOUT',id,now:19900},rng);
+  const end=reduceGame(attempted,{type:'TIMEOUT',id,now:28900},rng);
   expect(publicBoard(end).scores).toEqual([4,0]);
   expect(isPublicBoardState(publicBoard(end))).toBe(true);
-  expect(answer(end,1,correct,19900)).toBe(end);
+  expect(answer(end,1,correct,28900)).toBe(end);
 });
 
 it.each([[2,1],[3,2],[4,3],[5,3],[6,3]])('keeps the round open for all %i players then pays %i places',(n,count)=>{
@@ -113,7 +123,7 @@ it.each([[2,1],[3,2],[4,3],[5,3],[6,3]])('keeps the round open for all %i player
   for (let i=n-1;i>=0;i--) {
     expect(publicBoard(g).quiz).toMatchObject({awards:[],answer:null});
     expect(g.players.every(p=>!p.quizPoints)).toBe(true);
-    g=answer(g,i,key,4000+(n-i)*20);
+    g=answer(g,i,key,g.quiz!.startAt+(n-i)*20);
   }
   expect(g.quiz!.awards).toEqual(Array.from({length:count},(_,i)=>({playerId:n-1-i,points:i===0?2:1})));
   expect(g.players.map(p=>p.quizPoints??0).reverse()).toEqual(Array.from({length:n},(_,i)=>i===0?2:i<count?1:0));

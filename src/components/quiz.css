@@ -85,3 +85,19 @@
   .shared-buzzers button { min-height:44px }
 }
 @media (prefers-reduced-motion:reduce) { .quiz-count { animation:none } }
+
+.quiz-sheet[data-phase="reading"] .quiz-choices > * {
+  opacity:1; color:#fff1cf; background:#0c3936; border-color:#98b6a2; box-shadow:none;
+}
+.quiz-sheet[data-phase="reading"] .quiz-choices i { color:#fff1cf; background:#37615a }
+.quiz-sheet[data-phase="reading"] .quiz-choices .speaking {
+  border-color:#ffdb87; box-shadow:0 0 .6em #ffcf644a; background:#27574c;
+}
+.quiz-sheet[data-phase="reading"] .speaking i { background:#ffdb87; color:#26362a }
+.quiz-listening span { display:flex; gap:.15em; align-items:center; height:1em }
+.quiz-listening i { width:.16em; height:1em; border-radius:.2em; background:currentColor; animation:reading-pulse .72s ease-in-out infinite alternate }
+.quiz-listening i:nth-child(2n) { animation-delay:-.4s; height:.78em }
+.quiz-listening i:first-child, .quiz-listening i:last-child { animation-delay:-.27s; height:.55em }
+@keyframes reading-pulse { from { transform:scaleY(.38) } to { transform:scaleY(1) } }
+@media (prefers-reduced-motion:reduce) { .quiz-listening i { animation:none } }
+.quiz-unmute { margin-left:auto; color:#41240b; background:#ffe3a2; white-space:nowrap; border-radius:2em; font-size:.85em }
