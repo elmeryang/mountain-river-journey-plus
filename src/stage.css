@@ -456,3 +456,18 @@
 .viewport .waypoint { z-index: 2 }
 .connect .music-switch { background: #15483e; color: #fff7d6 }
 .watch-tools .music-switch[aria-pressed="false"] { color: #ffd690 }
+
+/* All stations share the same face, including the current city and stops.
+   Smaller lettering leaves the 44px touch targets unchanged. */
+.viewport .world .city .place {
+  font-family: "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  font-weight:650; font-size:clamp(10px,1vw,24px); line-height:1.14;
+  padding:.09em .32em; letter-spacing:normal;
+}
+.viewport.focused .world .city .place { font-size:clamp(11px,1.21vw,28px) }
+.viewport .city .place .coin { font-size:.95em }
+.viewport.focused .city.here .coin { left:calc(50% + 1.5em) }
+@media(max-height:600px) and (orientation:landscape) {
+  .viewport .world .city .place { font-size:10px }
+  .viewport.focused .world .city .place { font-size:11px }
+}

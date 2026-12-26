@@ -1,3 +1,4 @@
+import { openQuiz, resolveQuiz } from './quiz';
 import { cityById } from '../data/cities';
 import { findEdge } from '../data/edges';
 import { TICKETS } from '../data/tickets';
@@ -228,6 +229,9 @@ export function reduceGame(
   action: GameAction,
   rng: Rng,
 ): GameState {
+  if (action.type === 'BEGIN_QUIZ') return openQuiz(state,rng,action.now);
+  if (action.type === 'ANSWER' || action.type === 'TIMEOUT') return resolveQuiz(state,action);
+  if (state.quiz?.answer === null && action.type !== 'RESTART') return state;
   // Awards are presented before the landing event, handoff or final result.
   if (state.scoringOverlay && action.type !== 'DISMISS_SCORING' && action.type !== 'RESTART') return state;
   switch (action.type) {
@@ -238,7 +242,7 @@ export function reduceGame(
     case 'DISMISS_INFO':
       return { ...state, infoPopup: null };
     case 'DISMISS_SCORING':
-      return { ...state, scoringOverlay: state.remainingScores?.[0] ?? null,
+      return { ...state, quiz:undefined, scoringOverlay: state.remainingScores?.[0] ?? null,
         remainingScores: state.remainingScores?.slice(1) };
     case 'DISMISS_NOTICE':
       return {

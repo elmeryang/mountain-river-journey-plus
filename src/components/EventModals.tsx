@@ -2,7 +2,7 @@ import { TICKETS, TICKET_COLORS } from '../data/tickets';
 import type { GameState, TicketColor } from '../game/types';
 
 interface Props {
-  state: GameState;
+  state: Pick<GameState,'phase'|'dice'|'pendingGoIndex'|'bonusRemaining'> & { players:{hand: TicketColor[]}[]; currentPlayerIndex:number };
   onGoColor: (color: TicketColor) => void;
   onBonusColor: (color: TicketColor) => void;
 }

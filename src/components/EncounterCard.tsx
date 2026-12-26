@@ -25,7 +25,7 @@ export function EncounterCard({ event: { cityId, outcome }, moving, volume, seri
       image.src = art;
       return;
     }
-    // The phone owns turn progression even if the display is muted or absent.
+    // Only the game host advances the turn, even when muted.
     const start = performance.now();
     const advance = () => finish?.(serial);
     let timer = window.setTimeout(advance, pending ? 8400 : 7150);

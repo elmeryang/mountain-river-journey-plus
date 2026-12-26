@@ -1,3 +1,7 @@
+import { PartyLobby, type Host } from './PartyLobby';
+import { usePartyHost } from './useParty';
+import { useGameScreen } from './useGameScreen';
+import { QuizPanel } from './QuizPanel';
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { readInvite, useLink } from './useLink';
@@ -61,7 +65,8 @@ export function useProjection(snapshot: PublicBoardState) {
     <>
       {invite && <p role="status">{label} {link.status === 'failed' &&
         <>确认电视已显示原二维码，如提示重试请先在电视重试。<button onClick={link.reconnect}>重新连接</button></>}</p>}
-      <p>用一台手机扫大屏二维码，轮流选角。大屏公开当前车票、骰子、位置与风物卡。秘密目的地只在手机查看，请勿镜像手机。</p>
+      <p>多人各用一部手机，请先在 iPad 打开<a href="?screen=public" target="_blank" rel="noopener">多人大厅</a>，再各自扫码。</p>
+      <p>传机模式用一台手机扫大屏二维码，轮流选角。大屏公开当前车票、骰子、位置与风物卡。秘密目的地只在手机查看，请勿镜像手机。</p>
       {'BroadcastChannel' in window && (
         <button onClick={() => {
           const id = room || crypto.randomUUID();
@@ -71,23 +76,30 @@ export function useProjection(snapshot: PublicBoardState) {
       )}
       <h3>连接另一台设备</h3>
       <p>在电视浏览器打开下方链接，或在电脑打开后投到电视。已开局请使用手动配对，刷新手机会丢失对局。</p>
-      <a href={displayURL.href} target="_blank" rel="noopener">用作公共大屏 ↗</a>
+      <a href={displayURL.href + '&pass=1'} target="_blank" rel="noopener">用作公共大屏 ↗</a>
       {pairing.panel}
     </>
   );
   return { panel, label };
 }
 
-export function PublicScreen() {
+export function PartyScreen() {
+  const host = usePartyHost();
+  return <PublicScreen host={host}/>;
+}
+
+export function PublicScreen({host}:{host?:Host} = {}) {
+  const screen = useGameScreen(true);
   const room = window.location.hash.slice(1);
-  const [invite] = useState(() => room || !crypto.randomUUID ? '' : crypto.randomUUID() + '.' + crypto.randomUUID());
+  const [invite] = useState(() => host || room || !crypto.randomUUID ? '' : crypto.randomUUID() + '.' + crypto.randomUUID());
   const url = new URL(window.location.pathname, location.origin);
   url.hash = 'join=' + invite;
-  const [board, setBoard] = useState<PublicBoardState | null>(null);
+  const [received, setBoard] = useState<PublicBoardState | null>(null);
+  const board=host ? host.board : received;
   const [options, setOptions] = useState(false);
   const pairing = usePairScreen({ role: 'display', onReceive: setBoard });
   const link = useLink(pairing.connected ? '' : invite, { receive: setBoard });
-  const linked = pairing.connected || link.status === 'linked';
+  const linked = !!host || pairing.connected || link.status === 'linked';
   const [sound,setSound] = useState(false);
   const [unavailable,setUnavailable] = useState(false);
   const [override, setOverride] = useState<boolean | null>(null);
@@ -100,12 +112,19 @@ export function PublicScreen() {
   const moving = useJourney(board?.journey);
   useFootsteps(board, sound ? .88 : 0, moving);
   const { music, failed, toggleMusic } = useSoundtrack(sound && (moving || board?.stage !== 'settlement'), !!(board?.prize || board?.encounter) && !moving);
-  const audioButton = <><button className="tool sound-switch" aria-pressed={sound} onClick={async () => {
-    if (sound) { rollSound.stop(); setSound(false); return; }
+  const enableSound = async () => {
     const ok = await rollSound.arm();
     setUnavailable(!ok);
     setSound(ok);
     if (ok) void rollSound.play(.88);
+  };
+  const present = () => {
+    if (!sound) void enableSound();
+    void screen.enter();
+  };
+  const audioButton = <><button className="tool sound-switch" aria-pressed={sound} onClick={() => {
+    if (sound) { rollSound.stop(); setSound(false); }
+    else void enableSound();
   }}>{sound ? '大屏静音' : unavailable ? '重试声音' : '开启声音'}</button>
     {sound && <button className="tool music-switch" aria-pressed={music} onClick={toggleMusic}>
       {failed ? '重试音乐' : music ? '音乐开' : '音乐关'}
@@ -125,9 +144,19 @@ export function PublicScreen() {
   }, [room]);
 
   const waiting = !hud || !board || board.stage === 'setup' || (!room && !linked);
+  const controls = <div className="lobby-sound">
+    {!sound && !screen.installed && !screen.native && !unavailable && <button className="tool present" onClick={present}>全屏并开启声音</button>}
+    {(!host || sound || screen.installed || screen.native || unavailable) && <>{audioButton}{screen.button}</>}
+  </div>;
+  const dropped = host && board && !moving && !board.prize && !board.encounter &&
+    !host.room.members[board.currentPlayerIndex]?.online;
   return (
     <main className={waiting ? 'app-shell display' : 'app-shell display showing'}>
-      {waiting ? (
+      {screen.hint}
+      {waiting && host ? <div className="room-frame">
+        <PartyLobby host={host} start={()=>{present();host.start();}}/>
+        {controls}
+      </div> : waiting ? (
         <section className="connect">
           <Title />
           {room || linked ? <h2>已连接 · 请在手机上选角色并开始旅程</h2> : <>
@@ -139,13 +168,14 @@ export function PublicScreen() {
                 : <p>正在准备二维码…</p>}
             <p>2–6 人轮流传递手机 · 目的地仅自己可见</p>
           </>}
-          {audioButton}
+          {controls}
           {!room && link.status !== 'linked' && <details open={pairing.connected}>
             <summary>手动配对</summary>{pairing.panel}
           </details>}
         </section>
       ) : !moving && board.stage === 'settlement' ? (
-        <Finale board={board} volume={sound ? .88 : 0} />
+        <Finale board={board} volume={sound ? .88 : 0} onRestart={host?.restart}
+          breakdown={host?.room.game?.settlement ?? undefined} />
       ) : (
         <div className="broadcast">
           <div className="board-surface" data-moving={moving}>
@@ -153,22 +183,25 @@ export function PublicScreen() {
               aim={rolling || moving ? [] : board.aim} preview={moving ? [] : board.preview} />
             <DiceRoller dice={board.dice} turn={board.turnSerial} volume={sound ? .88 : 0} moving={moving} />
           </div>
-          {board.prize && <ScoringOverlay key={board.prize} moving={moving}
+          {board.quiz && <QuizPanel board={board} volume={sound ? .88 : 0}/>}
+          {board.prize && !board.quiz && <ScoringOverlay onClose={host?.beginQuiz} key={board.prize} moving={moving}
             overlay={scoringCard(board.prize)!} volume={sound ? .88 : 0}
             traveler={pieceById(board.players[board.currentPlayerIndex]!.pieceId).name}
             score={board.scores[board.currentPlayerIndex]} />}
           {board.encounter && board.journey && <EncounterCard event={board.encounter}
-            serial={board.journey.serial} moving={moving} volume={sound ? .88 : 0} />}
+            serial={board.journey.serial} moving={moving} finish={host?.finishStory} volume={sound ? .88 : 0} />}
           {board.introStep !== null && <JourneyIntro step={board.introStep} />}
           <div className="watch-tools">
             {pairing.connected && <button className="tool" onClick={() => setOptions(true)}>配对</button>}
             {audioButton}
             {!choosingGo && <CameraToggle wide={wide} toggle={() => setOverride(!wide)} />}
-            {document.fullscreenEnabled && <button className="tool" onClick={() => {
-              if (document.fullscreenElement) void document.exitFullscreen();
-              else void document.documentElement.requestFullscreen();
-            }}>全屏</button>}
+            {screen.button}
           </div>
+          {dropped && <div className="offline-turn">
+            {pieceById(board.players[board.currentPlayerIndex].pieceId).name} 掉线了，请在原手机重连
+            <button onClick={host.skip}>跳过本轮</button>
+          </div>}
+          {host?.online==='failed' && <button className="retry-room" onClick={host.retry}>恢复房间连接</button>}
           <section className="roster">
             <div className="turn">{moving ? '旅途中' : '第 ' + (hud.turnSerial + 1) + ' 回合'}</div>
             <PlayerHud state={hud} />

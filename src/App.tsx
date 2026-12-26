@@ -1,3 +1,4 @@
+import { QuizPanel, useQuizClock } from './components/QuizPanel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AudioControls } from './components/AudioControls';
 import { RouteControls } from './components/RouteControls';
@@ -72,7 +73,8 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, [rng]);
 
   const finishStory = useCallback((serial: number) => dispatch({ type: 'FINISH_ENCOUNTER', serial }), [dispatch]);
-  const closeScore = useCallback(() => dispatch({type:'DISMISS_SCORING'}), [dispatch]);
+  useQuizClock(state.quiz,dispatch);
+  const closeScore = useCallback(() => dispatch({type:'BEGIN_QUIZ',now:Date.now()}), [dispatch]);
   const closeFact = useCallback(() => dispatch({ type: 'DISMISS_INFO' }), [dispatch]);
 
   const unlockAudio = useCallback(async () => {
@@ -140,6 +142,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
           </span>
         </button>}
         <nav aria-label="游戏菜单">
+          {state.phase==='setup' && <a className="tool open-party" href="?screen=public">多人投屏</a>}
           <button className="tool" aria-label="大屏" data-link={projection.label} onClick={() => setPanel('display')}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 17H3V4h18v13h-5M7 21l5-6 5 6z" />
@@ -253,7 +256,9 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
       />}
       {!state.scoringOverlay && state.encounter && state.journey && <EncounterCard event={state.encounter}
         serial={state.journey.serial} moving={moving} volume={muted ? 0 : volume} finish={finishStory} />}
-      {state.scoringOverlay && <ScoringOverlay key={state.scoringOverlay.cityId}
+      {state.quiz && <QuizPanel board={snapshot} volume={muted ? 0 : volume}
+        answer={(playerId,choice) => dispatch({type:'ANSWER',playerId,choice,id:state.quiz!.id,now:Date.now()})} />}
+      {state.scoringOverlay && !state.quiz && <ScoringOverlay key={state.scoringOverlay.cityId}
         overlay={state.scoringOverlay} moving={moving} volume={muted ? 0 : volume}
         traveler={pieceById(state.players[state.scoringOverlay.playerId]!.pieceId).name}
         score={snapshot.scores[state.scoringOverlay.playerId]} onClose={closeScore} />}

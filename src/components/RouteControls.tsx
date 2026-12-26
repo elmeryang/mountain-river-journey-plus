@@ -4,7 +4,7 @@ import { pathEdges } from '../game/graph';
 import type { GameAction, GameState } from '../game/types';
 
 interface Props {
-  state: GameState;
+  state: Pick<GameState,'phase'|'selectedPath'|'reachableCityIds'>;
   dispatch: (action: GameAction) => void;
   rolling?: boolean;
 }

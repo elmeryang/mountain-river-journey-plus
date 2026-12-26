@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../src/App';
 
@@ -40,7 +40,13 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   expect(screen.getByRole('button', {name:'沈阳'})).toHaveAttribute('aria-pressed','true');
   await click('确认前行');
   expect(screen.getByRole('dialog',{name:'得分卡'})).toHaveTextContent('当前积分 2 分');
-  await click('收下风物卡');
+  vi.useFakeTimers();
+  try {
+    act(()=>screen.getByRole('button',{name:'收下风物卡'}).click());
+    expect(screen.getByRole('dialog',{name:'风物抢答'})).toHaveTextContent('沈阳');
+    act(()=>vi.advanceTimersByTime(15100));
+    act(()=>vi.advanceTimersByTime(3600));
+  } finally { vi.useRealTimers(); }
   expect(screen.getByRole('dialog',{name:'传递手机'})).toHaveTextContent('2 分');
   await click('接过手机');
   expect(screen.getByLabelText('当前旅人')).toHaveTextContent('醒狮');

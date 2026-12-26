@@ -128,7 +128,7 @@
     width: 140px; bottom: calc(var(--bottom) + 61px);
     border-radius: 10px; padding: 4px;
   }
-  .tabletop .ticket-tray { grid-template-columns: repeat(3,1fr); gap: 3px }
+  .tabletop > [aria-label="车票"] .ticket-tray { grid-template-columns: repeat(3,1fr); gap: 3px }
   .tabletop .ticket { padding: 1px; gap: 2px; min-height: 23px; font-size: 12px }
   .tabletop .ticket b { padding-left: 1px }
   .tabletop > [aria-label="车票"] h3, .tabletop .postcards h3 { display:none }

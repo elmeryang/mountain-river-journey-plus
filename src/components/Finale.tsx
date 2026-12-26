@@ -112,7 +112,7 @@ export function Finale({ board, volume, breakdown, onRestart }: Props) {
           return <li key={player.id} className={won ? 'gold-seat' : ''}>
             <PieceIcon pieceId={player.pieceId} size="100%" />
             <div><b>{pieceById(player.pieceId).name}</b> {won && <em>胜者</em>}
-              <small>{detail ? '风物 ' + detail.scoringPoints + ' · 奇遇 ' + detail.eventPoints +
+              <small>{detail ? '风物 ' + detail.scoringPoints + ' · 抢答 ' + (detail.quizPoints ?? 0) + ' · 奇遇 ' + detail.eventPoints +
                 ' · 目的地 ' + detail.destinationPoints : cityById(player.cityId).name}</small>
             </div>
             <strong>{board.scores[player.id]} 分</strong>

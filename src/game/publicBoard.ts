@@ -1,3 +1,4 @@
+import { visibleQuiz, validQuiz, type QuizView } from './quiz';
 import { hasEncounter, type Encounter } from '../data/encounters';
 import { scoringCard } from '../data/scoringCards';
 import { scoringPoints } from './scoring';
@@ -21,6 +22,7 @@ export interface PublicBoardState {
   journey: Journey | null;
   encounter: Encounter | null;
   prize: CityId | null;
+  quiz?: QuizView;
   overview: boolean;
   aim: CityId[];
   preview: CityId[];
@@ -34,6 +36,7 @@ export function publicBoard(state: GameState, overview = false, introStep: numbe
   const pending = state.remainingScores?.reduce((sum, card) => sum + card.points, 0) ?? 0;
   const settled = state.phase === 'settlement' && !award;
   return {
+    ...(state.quiz ? {quiz:visibleQuiz(state.quiz)} : {}),
     overview, prize: award?.cityId ?? null,
     encounter: state.encounter && !award ? {cityId: state.encounter.cityId, outcome: state.encounter.outcome} : null,
     introStep,
@@ -73,7 +76,8 @@ export function isPublicBoardState(value: unknown): value is PublicBoardState {
   if (b.prize !== null && (!CITY_IDS.includes(b.prize) || !scoringCard(b.prize) || event ||
     b.stage !== 'playing' || !move || move.playerId !== b.currentPlayerIndex ||
     !Array.isArray(move.path) || !move.path.slice(1).includes(b.prize))) return false;
-  return Object.keys(b).length === 16 && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
+  if ('quiz' in b && (!b.quiz || !b.prize || !validQuiz(b.quiz,count))) return false;
+  return Object.keys(b).length === (b.quiz ? 17 : 16) && (b.introStep === null || [0,1,2].includes(b.introStep)) &&
     Array.isArray(b.scores) && b.scores.length === count &&
     b.scores.every(n => Number.isSafeInteger(n) && n >= 0) && typeof b.overview === 'boolean' &&
     cities(b.aim) && b.aim.length <= CITY_IDS.length &&

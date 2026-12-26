@@ -1,0 +1,82 @@
+.display:has(.party-lobby), .party-wait {
+  min-height:100dvh; display:grid; align-items:safe center; justify-items:center;
+  color:#fff1c9; background:linear-gradient(180deg,#071f1e42,#22352b18 46%,#092725dc),url('/art/journey.webp') center / cover;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.party-lobby { display:grid; gap:2.5vmin; justify-items:center; width:min(100%,1140px,145vmin); text-align:center }
+.party-lobby .title { font-size:clamp(42px,8.5vmin,92px); text-shadow:0 3px 0 #703719,0 3px 16px #261204 }
+.join-desk,.pick-seat {
+  background:linear-gradient(135deg,#1c574bfa,#0b3532fc 75%); border:2px solid #ffe2a3; border-radius:20px;
+  box-shadow:inset 0 0 0 4px #133531,inset 0 0 0 5px #e8c48097,0 16px 42px #24190980;
+}
+.join-desk { width:100%; display:grid; grid-template-columns:40% 60%; padding:3.4vmin 0 }
+.join-desk h2,.pick-seat h2 { font:clamp(22px,4vmin,46px)/1.2 Brush,serif; color:#ffe4a5 }
+.ticket-invite { padding:0 2vmin; display:grid; justify-items:center; align-content:center; gap:1.5vmin; border-right:1px dashed #e0bd7999 }
+.ticket-invite .invite { width:min(100%,35vmin); min-width:155px }
+.seat-list { padding:0 4vmin; display:grid; gap:1.4vmin; align-content:center }
+.seat-list header { display:flex; align-items:center; justify-content:space-between }
+.seat-list header strong { color:#ffe2a3; font:700 clamp(18px,3vmin,32px) Georgia,serif }
+.seat-list ol { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3,1fr); gap:1.8vmin }
+.seat-list li { display:grid; justify-items:center; gap:4px; font-size:clamp(13px,2vmin,22px); color:#cddbd0 }
+.seat-list li > div { width:clamp(50px,10vmin,115px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center;
+  background:#06292566; border:1px dashed #d0ae6b94; color:#8aaf9e; font:italic 2em Georgia,serif }
+.seat-list li .piece { overflow:hidden }
+.seat-list li.occupied > div { border:2px solid #ffdb8f; background:radial-gradient(#fff5cb,#d69444); overflow:hidden }
+.seat-list li.occupied b { color:#ffe6a0 }
+.join-desk p,.pick-seat p { font:500 clamp(13px,2vmin,22px)/1.5 system-ui,sans-serif }
+.seat-list .primary,.pick-seat .primary { width:min(100%,320px); justify-self:center; font-size:clamp(18px,2.7vmin,30px) }
+.mode-link { color:#ffedc6; display:grid; place-items:center; min-height:44px; padding:5px 18px; background:#0d342cdd; border:1px solid #c79655; border-radius:26px; text-decoration:none }
+.display .lobby-sound { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:12px auto 0 }
+.display .lobby-sound .tool { padding-inline:14px; font-size:clamp(14px,2vmin,23px) }
+.display .screen-switch { display:flex; gap:4px; padding-inline:10px; min-width:48px }
+.display .screen-hint { position:fixed; top:10px; right:10px; background:#103c35 }
+.pick-seat { text-align:center; padding:clamp(16px,3vmin,40px); width:min(100%,640px); display:grid; gap:1.6vmin; justify-items:center }
+.pick-seat > div { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(7px,1.5vmin,14px) }
+.pick-seat > div button { position:relative; display:grid; padding:4px; justify-items:center; border-radius:14px; border:2px solid #e9bc6f; font-size:clamp(14px,2.4vmin,22px); gap:3px }
+.pick-seat .piece { width:min(100%,22dvh,145px); height:auto; aspect-ratio:1; overflow:hidden; display:block }
+.pick-seat button[aria-pressed=true] { border-color:#b0ffe3; box-shadow:0 0 0 3px #39b486; background:#c4ffdf }
+.pick-seat button b { position:absolute; top:0; right:0; color:white; padding:2px 7px; background:#aa371c; border-radius:0 12px 0 10px; font-size:13px }
+.pick-seat button:disabled b { background:#594826 }
+.remote .turn-beacon { border:1px solid #efca7c; border-radius:20px; color:#ffe5ac; background:#0b3433ed; font-weight:bold; padding:8px 14px }
+.remote .turn-beacon.up { background:#ae3b1b; color:white }
+@media (orientation:portrait) and (max-width:660px) {
+  .party-lobby { width:100%; padding-block:10px }
+  .join-desk { grid-template-columns:100%; gap:14px }
+  .ticket-invite { border:0 }
+  .ticket-invite .invite { width:min(54vw,28dvh) }
+  .seat-list { width:100%; padding-inline:15px }
+  .remote .turn-beacon { font-size:13px; padding:5px 8px }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .pick-seat { padding:10px; gap:4px; width:min(84vw,540px) }
+  .pick-seat .piece { width:min(100%,16dvh) }
+  .pick-seat .primary { min-height:44px }
+  .pick-seat > div { gap:6px }
+  .remote .turn-beacon { font-size:13px }
+}
+
+.room-frame { display:grid; width:min(100%,1140px,145vmin); justify-items:center }
+.lobby-sound .present { color:#18352d; background:linear-gradient(#fff0bb,#efbe68); border:1px solid #ffe6aa }
+.offline-turn,.retry-room { z-index:9; position:absolute; top:18%; left:50%; transform:translateX(-50%); background:#143c35; color:#fff6d5; padding:8px; border-radius:14px; text-align:center }
+.retry-room { top:8% }
+.offline-turn button { margin-left:10px }
+.display:has(.room-frame) { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center }
+.display .lobby-sound .tool svg { width:21px }
+@media (max-height:650px) and (orientation:landscape) {
+  .party-lobby { gap:1.3vmin }
+  .join-desk { padding:2vmin 0 }
+  .seat-list ol { gap:6px }
+  .seat-list .primary { min-height:44px }
+}
+
+.cover .open-party { min-height:44px; text-decoration:none; color:#14392f; background:linear-gradient(#fff3c7,#edbd6d); font-weight:bold; white-space:nowrap }
+@media (max-height:570px) and (orientation:landscape) {
+  .cover .top-bar { left:max(10px,env(safe-area-inset-left)) }
+  .cover .top-bar nav { gap:4px; width:100% }
+  .cover .top-bar .open-party { margin-right:auto }
+  .cover .top-bar button.tool { font-size:0; gap:0; width:44px; padding:0 }
+}
+@media (max-width:360px) {
+  .cover .top-bar nav { gap:4px }
+  .cover .top-bar button.tool { font-size:0; gap:0; width:44px; padding:0 }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "./?screen=public",
+  "name": "山河之旅 · 多人大厅",
+  "short_name": "山河大屏",
+  "lang": "zh-CN",
+  "start_url": "./?screen=public",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#092f2c",
+  "theme_color": "#123e39",
+  "icons": [{ "src": "seal.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

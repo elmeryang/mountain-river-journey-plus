@@ -2,7 +2,7 @@ import { scoringCard } from '../data/scoringCards';
 import { scoringPoints } from './scoring';
 import type { CityId, PlayerState, ScoreBreakdown } from './types';
 
-export const WIN_SCORE = 12;
+export const WIN_SCORE = 20;
 
 export function destinationPoints(id: CityId): number {
   return scoringCard(id)?.points ?? 0;
@@ -23,7 +23,8 @@ export function scorePlayer(player: PlayerState): ScoreBreakdown {
     playerId: player.id,
     name: player.name,
     pieceId: player.pieceId,
-    scoringPoints: scoring - player.eventPoints,
+    scoringPoints: scoring - player.eventPoints - (player.quizPoints ?? 0),
+    quizPoints: player.quizPoints ?? 0,
     eventPoints: player.eventPoints,
     destinationPoints: destination,
     total: scoring + destination,
@@ -35,8 +36,6 @@ export function hasWon(player: PlayerState) {
 }
 
 export function settleGame(players: PlayerState[]) {
-  // Only the player who has just landed can qualify, even if an opponent
-  // has more points. Keep the seats in the same order as the live scoreboard.
   const winner = players.find(hasWon);
   return { settlement: players.map(scorePlayer), winnerIds: winner ? [winner.id] : [] };
 }

@@ -7,8 +7,8 @@ import * as audio from '../../src/audio/celebration';
 
 function arrived() {
   const state = startGame(() => .1, ['panda', 'lion']);
-  Object.assign(state.players[0]!, { cityId:'shanghai', destinationId:'shanghai', eventPoints:11 });
-  state.players[1]!.eventPoints = 14;
+  Object.assign(state.players[0]!, { cityId:'shanghai', destinationId:'shanghai', eventPoints:19 });
+  state.players[1]!.eventPoints = 22;
   const scores = settleGame(state.players);
   return { board: publicBoard({...state, phase:'settlement', ...scores}), breakdown:scores.settlement };
 }
@@ -27,8 +27,8 @@ it('celebrates arrival before showing all scores, even when another player has m
     act(() => vi.advanceTimersByTime(4600));
     const rows = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent(/熊猫.*胜者.*12 分/);
-    expect(rows[1]).toHaveTextContent(/醒狮.*14 分/);
+    expect(rows[0]).toHaveTextContent(/熊猫.*胜者.*20 分/);
+    expect(rows[1]).toHaveTextContent(/醒狮.*22 分/);
     expect(screen.queryByText(/目的地/)).toBeNull();
     expect(stop).toHaveBeenCalled();
   } finally { cheer.mockRestore(); vi.useRealTimers(); }

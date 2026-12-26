@@ -16,7 +16,7 @@ async function landscape() {
   }
 }
 
-export function useGameScreen() {
+export function useGameScreen(display = false) {
   const [native, setNative] = useState(inFullscreen);
   const [compact, setCompact] = useState(false);
   const [notice, setNotice] = useState(false);
@@ -48,16 +48,15 @@ export function useGameScreen() {
     const root = document.documentElement as WebKitRoot;
     try {
       // Call directly in the pointer handler, before audio or other promises.
-      if (document.fullscreenEnabled === false) throw Error('disabled');
-      if (typeof root.requestFullscreen === 'function') {
+      if (document.fullscreenEnabled !== false && typeof root.requestFullscreen === 'function') {
         await root.requestFullscreen({ navigationUI: 'hide' });
-      } else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      } else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
       else throw Error('unsupported');
       setNative(inFullscreen());
       await landscape();
     } catch {
       if (!automatic) {
-        setCompact(true);
+        if (!display) setCompact(true);
         setNotice(true);
       }
     }
@@ -76,7 +75,7 @@ export function useGameScreen() {
   const active = compact || native;
   const label = native ? '退出全屏' : compact ? '恢复菜单' : '全屏';
   return {
-    enter, compact,
+    enter, compact, installed, native,
     button: !installed && <button className="screen-switch tool" type="button" aria-label={label}
       title={label} aria-pressed={active} onClick={() => void toggle()}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -85,7 +84,7 @@ export function useGameScreen() {
       {native ? '还原' : compact ? '菜单' : '全屏'}
     </button>,
     hint: notice && <div className="screen-hint" role="status">
-      浏览器未允许全屏，已收起菜单。iPhone 可在 Safari 分享菜单中选「添加到主屏幕」，下局从图标打开。
+      浏览器未允许全屏。可在 iPhone 或 iPad 的 Safari 分享菜单选「添加到主屏幕」，选「作为网页 App 打开」，下局从图标启动。
       <button onClick={() => setNotice(false)} aria-label="关闭全屏说明">×</button>
     </div>,
   };

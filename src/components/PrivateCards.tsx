@@ -85,7 +85,8 @@ export function PrivateCards({ player, close }: { player: PlayerState; close: ()
         <DestinationCard key={player.id} player={player} />
         <div className="travel-wallet">
         <TicketTray hand={player.hand} />
-        <h3>我的风物卡 <small>{scoringPoints(player) - player.eventPoints} 分</small></h3>
+        <h3>我的风物卡 <small>{scoringPoints(player) - player.eventPoints - (player.quizPoints ?? 0)} 分</small></h3>
+        {!!player.quizPoints && <p>风物抢答另加 {player.quizPoints} 分</p>}
         {player.eventPoints > 0 && <p>城市奇遇另加 {player.eventPoints} 分</p>}
         <p>{player.scoringCards.map(id => cityById(id).name).join(' · ') || '尚未收集'}</p>
         <button className="primary" onClick={close}>收起卡牌</button>

@@ -1,14 +1,22 @@
+import { PartyPhone } from './components/PartyPhone';
+import { partyInvite } from './components/useParty';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PublicScreen } from './components/Projection';
+import { PublicScreen, PartyScreen } from './components/Projection';
 import App from './App';
 import './index.css';
 import './stage.css';
 import './components/postcards.css';
 import './handset.css';
 
+const params = new URLSearchParams(location.search);
+const invite = partyInvite(location.hash);
+const display = params.get('screen') === 'public';
+const shared = params.has('pass') || !!location.hash;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {new URLSearchParams(location.search).get('screen') === 'public' ? <PublicScreen /> : <App />}
+    {display ? shared ? <PublicScreen /> : <PartyScreen /> :
+      invite ? <PartyPhone invite={invite}/> : <App />}
   </StrictMode>,
 );

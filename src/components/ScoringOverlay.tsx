@@ -22,7 +22,7 @@ export function ScoringOverlay({ overlay, score, traveler, moving, volume = 0, i
       if (volume) void preparePostcard(cityId);
       return;
     }
-    // Only the phone advances the award queue. Leave time for a TV with
+    // Only the host advances the award queue. Leave time for a TV with
     // sound enabled to finish its line even when the handset is muted.
     if (inspect || !onClose) return readPostcard(cityId, volume, () => {}, !inspect);
     const advance = onClose;

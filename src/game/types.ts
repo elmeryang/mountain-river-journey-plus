@@ -1,3 +1,4 @@
+import type { Quiz, QuizAction } from './quiz';
 import type { Encounter } from '../data/encounters';
 
 export type TicketColor = 'red' | 'blue' | 'green' | 'yellow' | 'purple' | 'black';
@@ -123,6 +124,7 @@ export interface PlayerState {
   scoringCards: CityId[];
   skipNextTurn: boolean;
   eventPoints: number;
+  quizPoints?: number;
   restriction?: 'single' | 'short';
 }
 
@@ -165,11 +167,14 @@ export interface ScoreBreakdown {
   pieceId: PieceId;
   scoringPoints: number;
   eventPoints: number;
+  quizPoints?: number;
   destinationPoints: number;
   total: number;
 }
 
 export interface GameState {
+  quiz?: Quiz;
+  asked?: Partial<Record<CityId,number[]>>;
   phase: GamePhase;
   encounter: Encounter | null;
   encounterCities: CityId[];
@@ -203,6 +208,7 @@ export interface Journey {
 }
 
 export type GameAction =
+  | QuizAction
   | { type: 'START_GAME'; pieces?: PieceId[] }
   | { type: 'ROLL_DICE' }
   | { type: 'CHOOSE_GO_COLOR'; color: TicketColor }

@@ -7,6 +7,11 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <link rel="manifest" href="/game.webmanifest" />
+    <script>
+      if (new URLSearchParams(location.search).get('screen') === 'public') {
+        document.querySelector('link[rel=manifest]').href = new URL('display.webmanifest',location.href).href;
+      }
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

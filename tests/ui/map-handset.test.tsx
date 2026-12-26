@@ -8,7 +8,7 @@ it('shows a running score and no ticket stubs until a roll, even when no move is
   const click = (name:string) => user.click(screen.getByRole('button',{name}));
   await click('开始旅程');
   await click('跳过讲解');
-  expect(screen.getByLabelText('当前旅人')).toHaveTextContent('积分0 分 / 12');
+  expect(screen.getByLabelText('当前旅人')).toHaveTextContent('积分0 分 / 20');
   expect(screen.getByLabelText('车票')).toHaveTextContent('暂无车票');
   await click('掷骰');
   expect(screen.getByLabelText('紫票，2张')).toBeInTheDocument();

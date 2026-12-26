@@ -52,3 +52,30 @@ it('explains the home-screen fallback if browser fullscreen is unavailable', () 
     expect(screen.getByRole('main')).toHaveAttribute('data-compact','false');
   } finally { restore(); }
 });
+
+it('uses the WebKit fullscreen gesture on tablets that lack the standard API', async () => {
+  const root=document.documentElement;
+  const changes:Array<()=>void>=[];
+  const change=(el:Element|null)=>{
+    changes.push(stub(document,'webkitFullscreenElement',el));
+    document.dispatchEvent(new Event('webkitfullscreenchange'));
+  };
+  changes.push(stub(document,'fullscreenEnabled',false),
+    stub(root,'webkitRequestFullscreen',()=>change(root)),
+    stub(document,'webkitExitFullscreen',()=>change(null)));
+  try {
+    render(<Screen/>);
+    fireEvent.click(screen.getByLabelText('全屏'));
+    await waitFor(()=>expect(screen.getByLabelText('退出全屏')).toBeVisible());
+    fireEvent.click(screen.getByLabelText('退出全屏'));
+    await waitFor(()=>expect(screen.getByLabelText('全屏')).toBeVisible());
+  } finally { changes.reverse().forEach(restore=>restore()); }
+});
+
+it('keeps a standalone display free of browser controls',()=>{
+  const restore=stub(navigator,'standalone',true);
+  try {
+    render(<Screen/>);
+    expect(screen.queryByRole('button')).toBeNull();
+  } finally { restore(); }
+});
