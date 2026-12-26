@@ -1,3 +1,4 @@
+import { WIN_SCORE } from '../../src/game/settlement';
 import { reduceGame, startGame } from '../../src/game/reducer';
 import { publicBoard, isPublicBoardState } from '../../src/game/publicBoard';
 import { mulberry32 } from '../../src/game/rng';
@@ -70,14 +71,14 @@ it('awards only the chosen city before the return journey, never an intermediate
 it('does not use a passed card to meet the win threshold and keeps the goal secret', () => {
   const state = planning(['green','purple','red']);
   state.players[0]!.destinationId = 'nanjing';
-  state.players[0]!.eventPoints = 10;
+  state.players[0]!.eventPoints = WIN_SCORE-2;
   const route = stop(stop(state,'tianjin'),'nanjing');
   const landed = reduceGame(route, {type:'CONFIRM'}, ()=>.9);
   expect(landed.players[0].scoringCards).toEqual([]);
-  expect(publicBoard(landed)).toMatchObject({stage:'playing',prize:null,scores:[10,0],winnerIds:[]});
-  state.players[0]!.eventPoints=11;
-  const won=reduceGame(route,{type:'CONFIRM'},rng);
-  expect(publicBoard(won)).toMatchObject({stage:'settlement',prize:null,scores:[12,0],winnerIds:[0]});
+  expect(publicBoard(landed)).toMatchObject({stage:'playing',prize:null,scores:[WIN_SCORE-2,0],winnerIds:[]});
+  const players=route.players.map(p=>p.id===0 ? {...p,eventPoints:WIN_SCORE-1} : p);
+  const won=reduceGame({...route,players},{type:'CONFIRM'},rng);
+  expect(publicBoard(won)).toMatchObject({stage:'settlement',prize:null,scores:[WIN_SCORE,0],winnerIds:[0]});
 });
 
 it('defaults to a three-leg trip using saved tickets, leaves both en-route cards and hands off once', () => {

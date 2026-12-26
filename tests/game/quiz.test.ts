@@ -1,6 +1,7 @@
 import { SCORING_CARDS } from '../../src/data/scoringCards';
 import { isPublicBoardState, publicBoard } from '../../src/game/publicBoard';
-import { openQuiz, questions, quizTime, validQuiz, visibleQuiz } from '../../src/game/quiz';
+import { PIECE_IDS } from '../../src/data/pieces';
+import { countdownMs, openQuiz, questions, quizTime, validQuiz, visibleQuiz } from '../../src/game/quiz';
 import { reduceGame, startGame } from '../../src/game/reducer';
 import { scorePlayer, WIN_SCORE } from '../../src/game/settlement';
 import type { GameState } from '../../src/game/types';
@@ -13,7 +14,7 @@ const play = () => {
   g = reduceGame(g,{type:'CONFIRM'},rng);
   return reduceGame(g,{type:'BEGIN_QUIZ',now:500},rng);
 };
-function answer(g:GameState,playerId:number,choice:number,now=510) {
+function answer(g:GameState,playerId:number,choice:number,now=500+countdownMs+10) {
   return reduceGame(g,{type:'ANSWER',id:g.quiz!.id,playerId,choice,now},rng);
 }
 
@@ -35,7 +36,7 @@ it('has 20 original prompts and three distinct choices per collectible city',()=
 
 it('uses all 20 before repeating, without exposing the key or bank in snapshots',()=>{
   const first=play();
-  expect(first.quiz!.deadline).toBe(500+quizTime);
+  expect(first.quiz!.deadline).toBe(500+countdownMs+quizTime);
   expect(first.quiz!.options[first.quiz!.correct]).toBe(questions.shenyang![2].split('|')[1]);
   expect(openQuiz(first,rng,500)).toBe(first);
   const wire=publicBoard(first);
@@ -55,7 +56,7 @@ it('uses all 20 before repeating, without exposing the key or bank in snapshots'
   expect(openQuiz({...g,quiz:undefined},rng,521).quiz!.question).toBe(first.quiz!.question);
 });
 
-it('gives one point once, including to a player outside their turn',()=>{
+it('gives two points once, including to a player outside their turn',()=>{
   const g=play(), k=g.quiz!.correct;
   expect(reduceGame(g,{type:'DISMISS_SCORING'},rng)).toBe(g);
   expect(answer(g,2,k)).toBe(g);
@@ -65,9 +66,9 @@ it('gives one point once, including to a player outside their turn',()=>{
   expect(answer(missed,0,k)).toBe(missed);
   const won=answer(missed,1,k);
   expect(answer(won,1,k)).toBe(won);
-  expect(won.quiz?.winner).toBe(1);
-  expect(scorePlayer(won.players[1])).toMatchObject({total:1,quizPoints:1,scoringPoints:0});
-  expect(publicBoard(won).scores).toEqual([2,1]);
+  expect(won.quiz?.awards).toEqual([{playerId:1,points:2}]);
+  expect(scorePlayer(won.players[1])).toMatchObject({total:2,quizPoints:2,scoringPoints:0});
+  expect(publicBoard(won).scores).toEqual([2,2]);
   expect(reduceGame(won,{type:'DISMISS_SCORING'},rng).quiz).toBeUndefined();
 });
 
@@ -77,25 +78,77 @@ it('closes on deadline or after everyone misses and ignores late or stale answer
   expect(reduceGame(g,{...timeout,now:q.deadline-1},rng)).toBe(g);
   expect(reduceGame(g,{...timeout,id:'old'},rng)).toBe(g);
   for(const state of [answer(g,0,q.correct,q.deadline),reduceGame(g,timeout,rng),answer(answer(g,1,miss),0,miss)]) {
-    expect(state.quiz).toMatchObject({winner:null,answer:q.correct});
+    expect(state.quiz).toMatchObject({awards:[],answer:q.correct});
     expect(answer(state,1,q.correct)).toBe(state);
     expect(publicBoard(state).scores).toEqual([2,0]);
   }
 });
 
-it('can finish on another player’s trip only at the secret city with 12 points',()=>{
+it('waits for a schedule before starting the countdown, disallows early taps and duplicate schedules',()=>{
+  const g=openQuiz({...play(),quiz:undefined},rng,20,true);
+  const {id,correct}=g.quiz!;
+  expect(isPublicBoardState(publicBoard(g))).toBe(true);
+  expect(answer(g,0,correct,6000)).toBe(g);
+  const action={type:'SCHEDULE_QUIZ',id,now:1900} as const;
+  expect(reduceGame(g,{...action,id:'stale'},rng)).toBe(g);
+  const ready=reduceGame(g,action,rng);
+  expect(ready.quiz!.startAt).toBe(4900);
+  expect(ready.quiz!.deadline).toBe(19900);
+  expect(reduceGame(ready,{...action,now:2200},rng)).toBe(ready);
+  expect(answer(ready,0,correct,4899)).toBe(ready);
+  const attempted=answer(ready,0,correct,4900);
+  expect(attempted.quiz?.answer).toBeNull();
+  expect(visibleQuiz(attempted.quiz!)).not.toHaveProperty('hits');
+  expect(publicBoard(attempted).scores).toEqual([2,0]);
+  const end=reduceGame(attempted,{type:'TIMEOUT',id,now:19900},rng);
+  expect(publicBoard(end).scores).toEqual([4,0]);
+  expect(isPublicBoardState(publicBoard(end))).toBe(true);
+  expect(answer(end,1,correct,19900)).toBe(end);
+});
+
+it.each([[2,1],[3,2],[4,3],[5,3],[6,3]])('keeps the round open for all %i players then pays %i places',(n,count)=>{
+  const players=startGame(rng,PIECE_IDS.slice(0,n)).players;
+  let g={...play(),players};
+  const key=g.quiz!.correct;
+  for (let i=n-1;i>=0;i--) {
+    expect(publicBoard(g).quiz).toMatchObject({awards:[],answer:null});
+    expect(g.players.every(p=>!p.quizPoints)).toBe(true);
+    g=answer(g,i,key,4000+(n-i)*20);
+  }
+  expect(g.quiz!.awards).toEqual(Array.from({length:count},(_,i)=>({playerId:n-1-i,points:i===0?2:1})));
+  expect(g.players.map(p=>p.quizPoints??0).reverse()).toEqual(Array.from({length:n},(_,i)=>i===0?2:i<count?1:0));
+  const view=visibleQuiz(g.quiz!);
+  expect(validQuiz(view,n)).toBe(true);
+  expect(validQuiz({...view,answer:null},n)).toBe(false);
+  expect(validQuiz({...view,awards:[...view.awards,view.awards[0]]},n)).toBe(false);
+  expect(validQuiz({...view,attempted:[1,1]},n)).toBe(false);
+});
+
+it('can finish on another player’s trip only at the secret city; ranks simultaneous wins by quiz order',()=>{
   const g=play(), k=g.quiz!.correct;
-  expect(WIN_SCORE).toBe(12);
+  expect(WIN_SCORE).toBe(16);
   const other=g.players[1];
-  other.eventPoints=11;
-  expect(answer(g,1,k).phase).not.toBe('settlement');
+  other.eventPoints=WIN_SCORE-2;
+  const both=()=>answer(answer(g,1,k),0,k);
+  expect(both().phase).not.toBe('settlement');
   other.cityId=other.destinationId;
   other.eventPoints-=scorePlayer(other).destinationPoints;
-  const won=answer(g,1,k);
+  const won=both();
   expect(won.phase).toBe('settlement');
   expect(publicBoard(won).stage).toBe('playing');
   const board=publicBoard(reduceGame(won,{type:'DISMISS_SCORING'},rng));
   expect(board.stage).toBe('settlement');
-  expect(board.scores[1]).toBe(12);
+  expect(board.scores[1]).toBe(WIN_SCORE);
   expect(board.winnerIds).toEqual([1]);
+  const players=startGame(rng,['panda','crane','bronze']).players;
+  for(const p of players) {
+    p.cityId=p.destinationId;
+    p.eventPoints=WIN_SCORE-1-scorePlayer(p).destinationPoints;
+  }
+  const three={...g,players};
+  const finish=(s:GameState)=>answer(answer(answer(s,2,k),0,k),1,k);
+  const result=finish(three);
+  expect(result.winnerIds).toEqual([2]);
+  expect(result.settlement?.map(p=>p.total)).toEqual([WIN_SCORE,WIN_SCORE-1,WIN_SCORE+1]);
+  expect(finish({...three,phase:'settlement',winnerIds:[1]}).winnerIds).toEqual([1]);
 });

@@ -3,7 +3,7 @@ import { partyInvite, usePartyHost, usePartyPhone } from '../../src/components/u
 import { PartyPhone } from '../../src/components/PartyPhone';
 import { PublicScreen } from '../../src/components/Projection';
 
-const transport=vi.hoisted(()=>({peers:new Map<string,{
+const transport=vi.hoisted(()=>({receipts:[] as (()=>void)[],peers:new Map<string,{
   channels:{open:boolean;close:()=>void;received:unknown[]}[];
   reconnects:number;disconnect:()=>void;emit:(name:string,data?:unknown)=>void;
 }>()}));
@@ -26,7 +26,13 @@ vi.mock('peerjs',()=>{
     open=true;
     metadata:unknown;
     constructor(metadata:unknown){super();this.metadata=metadata;}
-    send(data:unknown){Promise.resolve().then(()=>{if(this.open)this.remote.emit('data',structuredClone(data));});}
+    send(data:unknown){
+      const deliver=()=>{if(this.open)this.remote.emit('data',structuredClone(data));};
+      // Hold preload receipts to exercise independently delayed devices.
+      const message=data as {type?:string;id?:string};
+      if(message?.type==='echo' && message.id) transport.receipts.push(deliver);
+      else Promise.resolve().then(deliver);
+    }
     close(){
       if (!this.open) return;
       this.open=false;
@@ -110,11 +116,29 @@ it('connects two controllers, keeps cards private and accepts a quiz outside the
     await b.get.findByRole('dialog',{name:'风物抢答'});
     const tv=render(<PublicScreen host={host.result.current}/>);
     expect(within(tv.container).getByRole('dialog',{name:'风物抢答'})).toHaveTextContent('沈阳');
-    const correct=host.result.current.room.game!.quiz!.correct;
+    expect(transport.receipts).toHaveLength(2);
+    act(()=>transport.receipts.shift()!());
+    expect(host.result.current.board?.quiz?.startAt).toBe(0);
+    expect(a.view.container.querySelector('.quiz-choices')).toBeNull();
+    act(()=>transport.receipts.shift()!());
+    expect(host.result.current.board?.quiz?.startAt).toBeGreaterThan(0);
+    const {correct,startAt,question}=host.result.current.room.game!.quiz!;
+    for (const device of [a,b]) {
+      expect(device.get.queryByText(question)).toBeNull();
+      expect(device.view.container.querySelectorAll('.quiz-choices button')).toHaveLength(0);
+    }
+    clock.mockReturnValue(startAt+150);
+    await b.get.findByText(question,{},{timeout:4000});
     const opts=b.view.container.querySelectorAll('.quiz-choices button');
     fireEvent.click(opts[correct]);
-    await a.get.findByText(/醒狮 抢答成功/);
-    expect(host.result.current.board?.scores).toEqual([2,1]);
+    await waitFor(()=>expect(host.result.current.board?.quiz?.attempted).toEqual([1]));
+    expect(host.result.current.board?.scores).toEqual([2,0]);
+    expect(host.result.current.board?.quiz?.answer).toBeNull();
+    await a.get.findByText(question);
+    clock.mockReturnValue(startAt+750);
+    fireEvent.click(a.view.container.querySelectorAll('.quiz-choices button')[correct]);
+    await waitFor(()=>expect(a.view.container.querySelector('.quiz-podium')).toHaveTextContent('醒狮'));
+    expect(host.result.current.board?.scores).toEqual([2,2]);
     clock.mockRestore();
     act(()=>b.view.unmount());
     await waitFor(()=>expect(host.result.current.room.members[1].online).toBe(false));

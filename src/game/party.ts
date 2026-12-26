@@ -2,13 +2,14 @@ import { CITY_IDS } from '../data/cities';
 import { PIECE_IDS } from '../data/pieces';
 import { TICKET_COLORS } from '../data/tickets';
 import { publicBoard, type PublicBoardState } from './publicBoard';
+import { maxLatencyCredit } from './quiz';
 import { reduceGame, startGame } from './reducer';
 import type { GameAction, GameState, PieceId, PlayerState, Rng } from './types';
 
 export type Seat = { piece: PieceId|null; online:boolean };
 type Member = Seat & { key:string };
 export type PhoneState = {
-  seats:Seat[]; me:number; revision:number; now:number;
+  seats:Seat[]; me:number; revision:number; now:number; clockOffset?:number;
   play: null | {
     board:PublicBoardState;
     own:PlayerState;
@@ -76,7 +77,7 @@ export function run(room:Room,action:GameAction,rng:Rng):Room {
 
 // Never forward a remote object into the game reducer. Use the sender's
 // connection for identity, and the host clock for simultaneous answers.
-export function command(room:Room,key:string,data:unknown,now:number,rng:Rng):Room {
+export function command(room:Room,key:string,data:unknown,now:number,rng:Rng,latency=0):Room {
   const id = room.members.findIndex(m=>m.key===key && m.online);
   if (id<0 || !data || typeof data!=='object') return room;
   const m = data as Record<string,unknown>;
@@ -88,7 +89,12 @@ export function command(room:Room,key:string,data:unknown,now:number,rng:Rng):Ro
     return {...room,members:room.members.map((s,i)=>i===id?{...s,piece}:s)};
   }
   if (g.quiz && m.type==='answer' && m.id===g.quiz.id && typeof m.choice==='number') {
-    return run(room,{type:'ANSWER',id:g.quiz.id,playerId:id,choice:m.choice,now},rng);
+    // Only host observations are used. An expired packet cannot close the
+    // quiz while another device's on-time answer is still in flight.
+    const {startAt,deadline}=g.quiz;
+    const credit=Math.max(0,Math.min(latency,maxLatencyCredit));
+    if (!startAt || now<startAt || now-credit>=deadline) return room;
+    return run(room,{type:'ANSWER',id:g.quiz.id,playerId:id,choice:m.choice,now:Math.max(startAt,now-credit)},rng);
   }
   if (g.currentPlayerIndex!==id || m.revision!==room.revision || g.scoringOverlay || g.encounter) return room;
   switch(m.type) {

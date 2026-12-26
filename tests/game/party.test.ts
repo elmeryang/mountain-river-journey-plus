@@ -5,7 +5,7 @@ import { isPublicBoardState } from '../../src/game/publicBoard';
 const rng=()=>.1;
 const first='secret-one',second='secret-two';
 function send(room:Room,key:string,type:string,props:object={}) {
-  return command(room,key,{type,revision:room.revision,...props},1000,rng);
+  return command(room,key,{type,revision:room.revision,...props},5000,rng);
 }
 function two() {
   let r=join(join(emptyRoom(),first),second);
@@ -71,9 +71,9 @@ it('authorizes a roll and route once, then accepts simultaneous answers by conne
   const pick={id,revision:r.revision,playerId:0,choice:correct};
   r=send(r,first,'answer',{...pick,choice:(correct+1)%3});
   r=send(r,second,'answer',pick);
-  expect(r.game!.quiz?.winner).toBe(1);
+  expect(r.game!.quiz?.awards).toEqual([{playerId:1,points:2}]);
   expect(send(r,first,'answer',pick)).toBe(r);
-  expect(forPhone(r,first,2)!.play!.board.scores).toEqual([2,1]);
+  expect(forPhone(r,first,2)!.play!.board.scores).toEqual([2,2]);
 });
 
 it('supports double GO, retention and passing a disconnected turn',()=>{

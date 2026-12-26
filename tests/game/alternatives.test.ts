@@ -85,10 +85,11 @@ it('awards newly dealt cards immediately to all waiting players, once per card, 
   const room=run(roomFor(n),{type:'BEGIN_QUIZ',now:1},rng);
   const quiz=room.game!.quiz!;
   expect(isPublicBoardState(forPhone(room,'bronze',2)!.play!.board)).toBe(true);
-  const right=command(room,'bronze',{type:'answer',id:quiz.id,choice:quiz.correct},2,rng);
-  expect(right.game!.quiz!.winner).toBe(1);
+  const submitted=command(room,'bronze',{type:'answer',id:quiz.id,choice:quiz.correct},quiz.startAt,rng);
+  const right=run(submitted,{type:'TIMEOUT',id:quiz.id,now:quiz.deadline},rng);
+  expect(right.game!.quiz!.awards).toEqual([{playerId:1,points:2}]);
   const next=run(right,{type:'DISMISS_SCORING'},rng).game!;
-  expect(publicBoard(next)).toMatchObject({scores:[1,5,4],prize:null,currentPlayerIndex:1});
+  expect(publicBoard(next)).toMatchObject({scores:[1,6,4],prize:null,currentPlayerIndex:1});
   expect(next.players[1].scoringCards).toEqual(['kunming']);
 });
 
@@ -116,11 +117,12 @@ it('bronze can win a quiz on another player’s turn before or after a wrong ans
   const g=plan(['blue','red']);
   const moved=reduceGame({...g,selectedPath:['beijing','zhengzhou']},{type:'CONFIRM'},rng);
   const room=run(roomFor(moved),{type:'BEGIN_QUIZ',now:1},rng);
-  const {id,correct}=room.game!.quiz!;
-  const miss=command(room,'panda',{type:'answer',id,choice:(correct+1)%3},3,rng);
+  const {id,correct,startAt,deadline}=room.game!.quiz!;
+  const miss=command(room,'panda',{type:'answer',id,choice:(correct+1)%3},startAt,rng);
   for(const r of [room,miss]){
-    const answered=command(r,'bronze',{type:'answer',id,choice:correct},4,rng);
-    expect(answered.game!.quiz!.winner).toBe(1);
-    expect(publicBoard(answered.game!).scores).toEqual([1,1,0]);
+    const answered=command(r,'bronze',{type:'answer',id,choice:correct},startAt+20,rng);
+    const end=run(answered,{type:'TIMEOUT',id,now:deadline},rng);
+    expect(end.game!.quiz!.awards).toEqual([{playerId:1,points:2}]);
+    expect(publicBoard(end.game!).scores).toEqual([1,2,0]);
   }
 });

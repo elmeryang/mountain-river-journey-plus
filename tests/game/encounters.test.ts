@@ -1,3 +1,4 @@
+import { WIN_SCORE } from '../../src/game/settlement';
 import { CITY_IDS } from '../../src/data/cities';
 import { drawEncounter, ENCOUNTERS } from '../../src/data/encounters';
 import { pathEdges } from '../../src/game/graph';
@@ -76,13 +77,13 @@ it('uses the intended distribution for every city including ordinary stations',(
 
 it('wins immediately before a setback or after a bonus, never on points alone', () => {
   const path: CityId[] = ['beijing','harbin'];
-  expect(land(path,.5,{destinationId:'harbin',eventPoints:9}).phase).toBe('settlement');
-  const state = land(path,0,{destinationId:'harbin',eventPoints:8});
-  expect(publicBoard(state).scores[0]).toBe(8);
+  expect(land(path,.5,{destinationId:'harbin',eventPoints:WIN_SCORE-3}).phase).toBe('settlement');
+  const state = land(path,0,{destinationId:'harbin',eventPoints:WIN_SCORE-4});
+  expect(publicBoard(state).scores[0]).toBe(WIN_SCORE-4);
   const result = finish(state);
   expect(result.winnerIds).toEqual([0]);
-  expect(result.settlement?.[0]).toMatchObject({eventPoints:9,destinationPoints:3,total:12});
-  expect(finish(land(path,0,{eventPoints:11})).winnerIds).toEqual([]);
+  expect(result.settlement?.[0]).toMatchObject({eventPoints:WIN_SCORE-3,destinationPoints:3,total:WIN_SCORE});
+  expect(finish(land(path,0,{eventPoints:WIN_SCORE-1})).winnerIds).toEqual([]);
 });
 
 it('uses an additional free journey for detours, no event chain or penalty ticket', () => {

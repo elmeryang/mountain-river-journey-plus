@@ -1,3 +1,4 @@
+import { WIN_SCORE } from '../../src/game/settlement';
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../src/App';
@@ -52,7 +53,7 @@ describe('pass and play and projection', () => {
     expect(screen.getByLabelText('当前旅人')).toHaveTextContent('醒狮');
     expect(screen.getByLabelText('当前旅人')).toHaveTextContent('0 分');
     await click('当前旅人');
-    expect(screen.getByRole('dialog')).toHaveTextContent('合计至少 12 分');
+    expect(screen.getByRole('dialog')).toHaveTextContent(`合计至少 ${WIN_SCORE} 分`);
     expect(screen.getByRole('dialog')).toHaveTextContent('熊猫');
     await click('关闭');
     await click('掷骰');

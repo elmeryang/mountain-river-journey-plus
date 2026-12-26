@@ -3,6 +3,8 @@ import type { DataConnection, Peer } from 'peerjs';
 import { command, emptyRoom, forPhone, join, leave, lobby, reassignOffline, run, skipOffline, start, type PhoneState, type Room } from '../game/party';
 import { isPublicBoardState, publicBoard } from '../game/publicBoard';
 import type { GameAction } from '../game/types';
+import { maxLatencyCredit } from '../game/quiz';
+import { QuizSync, readyWaitMs } from '../game/quizSync';
 import { defaultRng } from '../game/rng';
 import { duration } from './travel';
 import { useQuizClock } from './QuizPanel';
@@ -12,7 +14,17 @@ const rng = defaultRng();
 export function partyInvite(hash:string) {
   return /^#play=([a-f0-9-]{36}\.[a-f0-9-]{36})$/.exec(hash)?.[1];
 }
-type Link = { channel:DataConnection; seen:number };
+type Link = { channel:DataConnection; seen:number; clock:QuizSync };
+
+function snapshot(link:Link,room:Room,key:string,now:number) {
+  const packet=forPhone(room,key,now);
+  const quiz=packet?.play?.board.quiz;
+  if (packet && quiz) {
+    if (!quiz.startAt) link.clock.prepare(quiz.id,now);
+    else packet.clockOffset=link.clock.schedule(quiz.id,now);
+  }
+  send(link.channel,packet);
+}
 
 function send(link:DataConnection,payload:unknown) {
   try { if (link.open) link.send(payload); }
@@ -38,11 +50,27 @@ export function usePartyHost() {
     else if (!old.game?.dice && next.game.dice) blockUntil.current=now+1650;
     current.current=next;
     setRoom(next);
-    for (const [key,{channel}] of links.current) send(channel,forPhone(next,key,now));
+    for (const [key,link] of links.current) snapshot(link,next,key,now);
   },[]);
   const dispatch = useCallback((action:GameAction)=>publish(run(current.current,action,rng)),[publish]);
-  useQuizClock(room.game?.quiz,dispatch);
-  const beginQuiz = useCallback(()=>dispatch({type:'BEGIN_QUIZ',now:Date.now()}),[dispatch]);
+  useQuizClock(room.game?.quiz,dispatch,maxLatencyCredit);
+  const beginQuiz = useCallback(()=>dispatch({type:'BEGIN_QUIZ',now:Date.now(),sync:true}),[dispatch]);
+  const scheduleIfReady = useCallback(()=>{
+    const {members,game}=current.current;
+    const quiz=game?.quiz;
+    if (!quiz || quiz.startAt || members.some(m=>m.online && links.current.get(m.key)?.clock.ready!==quiz.id)) return;
+    dispatch({type:'SCHEDULE_QUIZ',id:quiz.id,now:Date.now()});
+  },[dispatch]);
+  const waitingId=room.game?.quiz?.startAt===0 ? room.game.quiz.id : undefined;
+  useEffect(()=>{
+    if (waitingId) scheduleIfReady();
+  },[scheduleIfReady,waitingId,room.members]);
+  useEffect(()=>{
+    if (!waitingId) return;
+    // A sleeping or unreachable phone cannot hold the whole table forever.
+    const timer=window.setTimeout(()=>dispatch({type:'SCHEDULE_QUIZ',id:waitingId,now:Date.now()}),readyWaitMs);
+    return ()=>clearTimeout(timer);
+  },[dispatch,waitingId]);
   const finishStory = useCallback((serial:number)=>dispatch({type:'FINISH_ENCOUNTER',serial}),[dispatch]);
   const board = useMemo(()=>room.game ? publicBoard(room.game,room.game.phase==='shanghaiBonus') : null,[room.game]);
   const [recovering,setRecovering]=useState(false);
@@ -86,7 +114,9 @@ export function usePartyHost() {
         key=member;
         clearTimeout(authTimer);
         const older=connections.get(key);
-        connections.set(key,{channel:c,seen:Date.now()});
+        const clock=new QuizSync();
+        connections.set(key,{channel:c,seen:Date.now(),clock});
+        send(c,clock.ping(Date.now()));
         older?.channel.close();
         publish(next);
       }
@@ -139,11 +169,22 @@ export function usePartyHost() {
         if(!socket || socket.channel!==c) return;
         const now=Date.now();
         socket.seen=now;
-        if(data==='ping') { send(c,'pong');return; }
-        if ((data as {type?:string})?.type==='sync') { send(c,forPhone(current.current,key,now));return; }
+        if(data==='ping') { send(c,socket.clock.ping(now));return; }
+        const message=data as {type?:string; id?:unknown; sent?:unknown; clientTime?:unknown};
+        if (message?.type==='echo') {
+          if (socket.clock.receive(message,now)) {
+            if (message.id) scheduleIfReady();
+            else if (current.current.game?.quiz?.startAt && socket.clock.latency===undefined) {
+              // A fresh link may have joined an already scheduled question.
+              snapshot(socket,current.current,key,now);
+            }
+          }
+          return;
+        }
+        if (message?.type==='sync') { snapshot(socket,current.current,key,now);return; }
         if(now<blockUntil.current && !current.current.game?.quiz) return;
-        const next=command(current.current,key,data,now,rng);
-        if(next===current.current) send(c,forPhone(next,key,now));
+        const next=command(current.current,key,data,now,rng,socket.clock.latency);
+        if(next===current.current) snapshot(socket,next,key,now);
         else publish(next);
       });
     }
@@ -170,7 +211,7 @@ export function usePartyHost() {
       connections.clear();
       signal.stop();
     };
-  },[invite,publish]);
+  },[invite,publish,scheduleIfReady]);
   return {invite,room,online,board,beginQuiz,finishStory,
     retry:()=>retry.current(),recover,recovering,code,
     approve:(index:number)=>{ if (pending.current?.code===code) pending.current.approve(index); },
@@ -242,7 +283,12 @@ export function usePartyPhone(invite:string) {
           c.on('error',lost);
           c.on('data',data=>{
             if(!active()) return;
-            if(data==='pong') { seen=Date.now(); return; }
+            const probe=data as {type?:string;sent?:number};
+            if (probe?.type==='clock') {
+              seen=Date.now();
+              send(c,{type:'echo',sent:probe.sent,clientTime:seen});
+              return;
+            }
             const m=data as PhoneState & {denied?:string; verify?:string};
             if(m?.denied) return fail(m.denied,false);
             if(m?.verify && /^\d{4}$/.test(m.verify) && !joined) {
@@ -261,6 +307,8 @@ export function usePartyPhone(invite:string) {
             joined=true;
             waiting=false;
             setPacket(m);
+            const quiz=m.play?.board.quiz;
+            if (quiz && !quiz.startAt) send(c,{type:'echo',id:quiz.id,sent:m.now,clientTime:seen});
             setError('');
             setCode('');
           });

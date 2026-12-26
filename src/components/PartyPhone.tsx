@@ -42,7 +42,7 @@ export function PartyPhone({invite}:{invite:string}) {
 }
 
 function Controller({phone}:{phone:Phone}) {
-  const {me,play,now}=phone.packet!;
+  const {me,play,now,clockOffset}=phone.packet!;
   const {board,own,phase,pendingGoIndex,bonusRemaining}=play!;
   const screen=useGameScreen();
   const [panel,setPanel]=useState<'hand'|'scores'|null>(null);
@@ -58,7 +58,7 @@ function Controller({phone}:{phone:Phone}) {
   const aiming=(phase==='awaitMove'||phase==='freeMove') && !moving && !rolling;
   const name=pieceById(own.pieceId).name;
   const turn=pieceById(board.players[board.currentPlayerIndex].pieceId).name;
-  const offset=useMemo(()=>now-Date.now(),[now]);
+  const offset=useMemo(()=>clockOffset ?? now-Date.now(),[clockOffset,now]);
   const send=(action:GameAction)=>{
     if (action.type==='CONFIRM') setWideTurn(null);
     phone.send(action);

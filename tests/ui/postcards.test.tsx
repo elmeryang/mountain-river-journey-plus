@@ -44,6 +44,9 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   try {
     act(()=>screen.getByRole('button',{name:'收下风物卡'}).click());
     expect(screen.getByRole('dialog',{name:'风物抢答'})).toHaveTextContent('沈阳');
+    expect(screen.queryByRole('button',{name:'熊猫选A'})).toBeNull();
+    act(()=>vi.advanceTimersByTime(3100));
+    expect(screen.getByRole('button',{name:'熊猫选A'})).toBeEnabled();
     act(()=>vi.advanceTimersByTime(15100));
     act(()=>vi.advanceTimersByTime(3600));
   } finally { vi.useRealTimers(); }
