@@ -5,6 +5,7 @@ import { useFootsteps, useJourney, useSettled } from './useJourney';
 import { TicketTray } from './TicketTray';
 import { CameraToggle } from './CameraToggle';
 import { cityById } from '../data/cities';
+import { Finale } from './Finale';
 import { useSoundtrack } from '../audio/soundtrack';
 import { rollSound } from '../audio/RollSound';
 import { DiceRoller, useRoll } from './DiceRoller';
@@ -98,7 +99,7 @@ export function PublicScreen() {
   const wide = choosingGo || (override ?? board?.overview ?? false);
   const moving = useJourney(board?.journey);
   useFootsteps(board, sound ? .88 : 0, moving);
-  const { music, failed, toggleMusic } = useSoundtrack(sound, !!(board?.prize || board?.encounter) && !moving);
+  const { music, failed, toggleMusic } = useSoundtrack(sound && (moving || board?.stage !== 'settlement'), !!(board?.prize || board?.encounter) && !moving);
   const audioButton = <><button className="tool sound-switch" aria-pressed={sound} onClick={async () => {
     if (sound) { rollSound.stop(); setSound(false); return; }
     const ok = await rollSound.arm();
@@ -143,6 +144,8 @@ export function PublicScreen() {
             <summary>手动配对</summary>{pairing.panel}
           </details>}
         </section>
+      ) : !moving && board.stage === 'settlement' ? (
+        <Finale board={board} volume={sound ? .88 : 0} />
       ) : (
         <div className="broadcast">
           <div className="board-surface" data-moving={moving}>
@@ -168,18 +171,16 @@ export function PublicScreen() {
             }}>全屏</button>}
           </div>
           <section className="roster">
-            <div className="turn">{moving ? '旅途中' : board.stage === 'settlement' ? '最终积分' : '第 ' + (hud.turnSerial + 1) + ' 回合'}</div>
+            <div className="turn">{moving ? '旅途中' : '第 ' + (hud.turnSerial + 1) + ' 回合'}</div>
             <PlayerHud state={hud} />
           </section>
           <TicketTray hand={hud.tickets} title={pieceById(hud.players[hud.currentPlayerIndex]!.pieceId).name + '的车票'} />
           <PublicCards cities={hud.scoringFaceUp} />
           {!moving && !rolling && board.stage === 'playing' && board.introStep === null &&
             !board.prize && !board.encounter && !board.preview.length && !wide && <div className="goal-note">抵达自己的目的地 · 含目的地牌满 {WIN_SCORE} 分获胜</div>}
-          {(!moving && !rolling && (board.stage === 'settlement' || board.preview.length > 1)) &&
+          {(!moving && !rolling && board.preview.length > 1) &&
             <div className="destination-ribbon">
-              {board.stage === 'settlement'
-                ? '胜者 · ' + board.winnerIds.map(id => pieceById(board.players[id]!.pieceId).name + ' ' + board.scores[id] + ' 分').join('、')
-                : board.preview.map(id => cityById(id).name).join(' → ')}
+              {board.preview.map(id => cityById(id).name).join(' → ')}
             </div>}
           {options && <Dialog title="大屏配对" close={() => setOptions(false)}>{pairing.panel}</Dialog>}
         </div>

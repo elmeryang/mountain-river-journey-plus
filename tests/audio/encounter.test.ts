@@ -28,10 +28,10 @@ it('preloads once, plays an effect and the matching voice, and cancels stale nar
   const stop = narrate({cityId:'tianjin',outcome:'good'}, .8, ended);
   await Promise.resolve();
   expect(fetchLine).toHaveBeenCalledTimes(2);
-  expect(fetchLine).toHaveBeenCalledWith(expect.stringContaining('spark.mp3'));
+  expect(fetchLine).toHaveBeenCalledWith(expect.stringContaining('cheer.mp3'));
   expect(fetchLine).toHaveBeenCalledWith(expect.stringContaining('voice/tianjin-good.mp3'));
   expect(sources[0]?.start).toHaveBeenCalledWith(.12);
-  expect(sources[1]?.start).toHaveBeenCalledWith(.4);
+  expect(sources[1]?.start).toHaveBeenCalledWith(1.2);
   sources[1]?.onended?.();
   expect(ended).toHaveBeenCalledOnce();
   stop?.();
@@ -40,7 +40,7 @@ it('preloads once, plays an effect and the matching voice, and cancels stale nar
   cancel?.();
   await prepareLine('harbin-bad');
   expect(sources).toHaveLength(2);
-  expect(fetchLine).toHaveBeenCalledWith(expect.stringContaining('tumble.mp3'));
+  expect(fetchLine).toHaveBeenCalledWith(expect.stringContaining('setback.mp3'));
   const finish = narrate({cityId:'harbin',outcome:'bad'},1,ended);
   await vi.waitFor(() => expect(sources).toHaveLength(4));
   finish?.();

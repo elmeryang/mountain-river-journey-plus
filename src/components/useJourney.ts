@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { prepareCelebration } from '../audio/celebration';
 import { duration, footfalls, type Table } from './travel';
 import { playSteps, prepareStep } from '../audio/steps';
 import type { Journey } from '../game/types';
@@ -30,7 +31,10 @@ export function useFootsteps(table: Table | null, volume: number, moving: boolea
   const legs = move ? move.path.length - 1 : 0;
   const last = useRef(serial);
   useEffect(() => {
-    if (volume && player) void prepareStep(player);
+    if (volume && player) {
+      void prepareStep(player);
+      prepareCelebration();
+    }
   }, [player, volume]);
   useEffect(() => {
     if (last.current === serial) return;

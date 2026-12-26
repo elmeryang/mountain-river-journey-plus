@@ -1,0 +1,67 @@
+.finale {
+  position:fixed; inset:0; z-index:45; isolation:isolate; overflow:auto;
+  display:grid; align-items:safe center; justify-items:center;
+  color:#fff2bf; text-align:center; padding:12px;
+  background:radial-gradient(ellipse at 50% 44%,#45786b85,#072422f7 80%),url('/art/journey.webp') center/cover;
+}
+.finale::before {
+  position:absolute; inset:0; z-index:-1; content:'';
+  backdrop-filter:blur(6px);
+  background:linear-gradient(0deg,#07272594,transparent 40%);
+}
+.finale:has(.triumph) { overflow:hidden }
+.triumph { isolation:isolate; position:relative; display:grid; justify-items:center; animation: welcome .64s ease-out both }
+.triumph::before {
+  content:''; position:absolute; z-index:-1;
+  top:47%; left:50%; width: min(120vw,125dvh); aspect-ratio:1;
+  background:repeating-conic-gradient(#ffe69e5c 0deg 8deg, transparent 8deg 22.5deg);
+  mask-image:radial-gradient(circle,#000 15%,transparent 68%);
+  transform:translate(-50%,-50%); animation: fan 26s linear infinite;
+}
+.finale h2 { color:#ffdf8e; font:clamp(32px,8vmin,90px)/1.3 Brush,serif; text-shadow:0 4px #752814,0 7px 18px #130801 }
+.triumph h2 { letter-spacing:.14em }
+.champion { position:relative; width:min(88vw,56dvh); aspect-ratio:1; margin:-1vmin 0 }
+.champion::before {
+  position:absolute; z-index:-1; content:''; width:58%; height:14%; left:21%; bottom:3%;
+  border-radius:50%; border:2px solid #fff4b1; background: radial-gradient(#ffc039,#ad371f);
+  box-shadow: 0 5px #b43615,0 8px #ffc140,0 12px #532a14,0 0 38px #ffcd2e;
+}
+.champion canvas { width:100%; height:100%; position:absolute; inset:0 }
+.champion .piece { position:absolute; left:12%; bottom:6%; animation: champion-jump .84s ease-in-out 4 }
+.triumph h3 {
+  margin:0; padding:.16em 2em; color:#ffefb2;
+  background:linear-gradient(90deg,#a32317,#c94d28,#a32317);
+  border-block:3px solid #ffd178; font:clamp(24px,6vmin,72px)/1.32 Brush,serif;
+  clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
+}
+.triumph p { font-size:clamp(17px,3.4vmin,38px); font-weight:bold; margin:.6em 0 }
+.finale .skip-win { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); right:max(12px,env(safe-area-inset-right)); padding-inline:14px }
+.standings { position:relative; width:min(96%,91vmin,900px); animation:welcome .5s ease-out }
+.standings h2 { font-size: clamp(26px,5.8vmin,68px) }
+.standings ol { list-style:none; display:grid; gap:1.1vmin; padding:0; margin:2.4vmin 0 }
+.standings li {
+  display:flex; align-items:center; padding:.24em .66em; gap:.62em;
+  border:1px solid #d2aa67; border-radius:.58em;
+  color:#143934; text-align:left; font-size:clamp(16px,3vmin,34px);
+  background:linear-gradient(110deg,#f0ddad,#fff6da); box-shadow:0 4px 0 #40291766;
+}
+.standings .piece { width:2.56em; height:2.56em }
+.standings strong { margin-left:auto; font-size:1.25em; white-space:nowrap }
+.standings small { display:block; font-size:.73em }
+.standings .gold-seat { background:linear-gradient(115deg,#eebb60,#fff4b4,#f6c057); border-color:#fff5c4 }
+.standings em { padding:.14em .58em; background:#a83422; color:white; border-radius:.48em; font-size:.7em; font-style:normal }
+.standings .primary { min-width:48%; font-size:clamp(15px,2.4vmin,28px) }
+@keyframes fan { to { transform:translate(-50%,-50%) rotate(360deg) } }
+@keyframes welcome { from { opacity:0; transform:translateY(12%) scale(.87) } }
+@keyframes champion-jump { 50% { transform:translateY(-14%) rotate(6deg) } }
+@media (max-height:590px) and (orientation:landscape) {
+  .standings { width:min(97%,810px) }
+  .standings ol { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .standings li { font-size:15px }
+  .standings .primary { min-height:44px }
+}
+@media (max-width:415px) {
+  .standings li { font-size:15px; padding-inline:8px; gap:5px }
+  .finale .skip-win { bottom:8px }
+}
+@media (prefers-reduced-motion:reduce) { .finale *, .triumph::before { animation:none!important } }

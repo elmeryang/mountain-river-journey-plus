@@ -5,6 +5,7 @@ import App from './App';
 import './index.css';
 import './stage.css';
 import './components/postcards.css';
+import './handset.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -9,8 +9,8 @@ let clip: { key: string; buffer: Promise<AudioBuffer | null> } | undefined;
 export function prepareLine(key: string) {
   const ctx = rollSound.output;
   if (!ctx?.decodeAudioData) return;
-  if (key.endsWith('-good')) void prepareEffect(ctx, 'spark');
-  if (key.endsWith('-bad')) void prepareEffect(ctx, 'tumble');
+  if (key.endsWith('-good')) void prepareEffect(ctx, 'cheer');
+  if (key.endsWith('-bad')) void prepareEffect(ctx, 'setback');
   if (clip?.key !== key) {
     const buffer = fetch(import.meta.env.BASE_URL + 'voice/' + key + '.mp3')
       .then(response => response.arrayBuffer())
@@ -36,14 +36,15 @@ export function narrate(event: Encounter, volume: number, ended: () => void) {
   const play = async () => {
     if (ctx.state !== 'running') await ctx.resume();
     if (!active) return;
-    cancelBurst = burst(ctx, bus, event.outcome === 'good' ? 'spark' : 'tumble', .12);
+    const narrationAt = ctx.currentTime + 1.2;
+    cancelBurst = burst(ctx, bus, event.outcome === 'good' ? 'cheer' : 'setback', .12);
     const voice = await prepareLine(event.cityId + '-' + event.outcome);
     if (!active || !voice) return;
     source = ctx.createBufferSource();
     source.buffer = voice;
     source.connect(bus);
     source.onended = () => { if (active) ended(); };
-    source.start(ctx.currentTime + .4);
+    source.start(Math.max(ctx.currentTime, narrationAt));
   };
   void play().catch(() => { /* Subtitles and the independent timer remain available. */ });
   return () => {

@@ -1,0 +1,211 @@
+/* Floating instruments keep the full touch surface available between controls. */
+.handset {
+  --left: max(var(--margin),env(safe-area-inset-left));
+  --right: max(var(--margin),env(safe-area-inset-right));
+  --bottom: max(var(--margin),env(safe-area-inset-bottom));
+  --counter: 68px;
+}
+.handset .top-bar, .handset .top-bar nav, .control-deck { pointer-events: none }
+.handset .top-bar button, .control-deck button { pointer-events: auto }
+.handset .tabletop .city:disabled { pointer-events: none }
+.tabletop .control-deck { position: absolute; inset: 0; color: #fff4d4 }
+.control-deck .tool, .control-deck .roll-now {
+  position: absolute;
+  bottom: var(--bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border-radius: 50%;
+}
+.control-deck .tool {
+  width: 62px; height: 62px; font-size: 14px; color: #ffedbd;
+  background: var(--glass); box-shadow: var(--edge); border: 1px solid #ffda87;
+}
+.control-deck .tool svg { width: 24px; height: 24px }
+.control-deck .camera-switch { left: var(--left) }
+.control-deck .my-card { left: calc(var(--left) + 70px) }
+.control-deck .roll-now {
+  right: var(--right);
+  bottom: calc(var(--bottom) + 8px);
+  width: clamp(78px, 12vmin, 114px);
+  height: clamp(78px, 12vmin, 114px);
+  font-size: clamp(22px, 3.4vmin, 30px);
+  margin: 0;
+}
+.control-deck .roll-now svg { width: 55% }
+.handset .tabletop > [aria-label="车票"] { bottom: calc(var(--bottom) + 80px) }
+.handset .tabletop .postcards { bottom: calc(var(--bottom) + 140px) }
+.route-controls .throwing, .control-deck .en-route, .control-deck .turn-limit,
+.control-deck .route-picker, .route-controls .move-actions, .ticket-counter {
+  position: absolute;
+  background: var(--glass);
+  box-shadow: var(--edge);
+  border: 1px solid #ffda87;
+  color: #fff1cc;
+  text-align: center;
+  margin: 0;
+  bottom: var(--bottom);
+  border-radius: 18px;
+  padding: 5px;
+}
+.route-controls .throwing, .control-deck .en-route, .control-deck .turn-limit, .control-deck .route-picker {
+  left: 50%; transform: translateX(-50%);
+}
+.control-deck .turn-limit { top: auto; bottom: calc(var(--bottom) + 64px) }
+.control-deck .en-route, .route-controls .throwing { padding: 8px 16px }
+.control-deck .route-picker {
+  width: clamp(230px,35vw,450px);
+  gap: 6px;
+  font-weight: 700;
+  font-size: 16px;
+  grid-template-columns: 46px minmax(0,1fr) 46px;
+}
+.route-picker > div {
+  pointer-events: auto;
+  max-height: 48px;
+  text-wrap: balance;
+  overflow: auto;
+  scrollbar-width: thin;
+  line-height: 1.35;
+}
+.route-picker strong { display:block }
+.route-picker button { height: 44px; font-weight: bold; line-height: 1.1; font-family: inherit; font-size: 14px; border-radius: 13px }
+.route-picker button[aria-pressed=true] { background:#ffde97; color: #183a31 }
+.route-picker small { font-size: .82em; padding-top: 2px }
+.route-controls .move-actions {
+  right: var(--right); display: flex; gap: 6px; width: auto;
+}
+.move-actions button { border-radius: 13px; padding-inline: 12px; white-space: nowrap }
+.move-actions .primary { min-height: 44px }
+.tabletop.picking .board-surface { bottom: calc(var(--counter) + env(safe-area-inset-bottom)) }
+.tabletop.picking > .players, .tabletop.aiming:has(.wide) > .players { display: none }
+@media (orientation:landscape) {
+  /* The route preview occupies the same strip as the colour picker. */
+  .tabletop.aiming:has(.wide) .board-surface { bottom: calc(57px + var(--bottom)) }
+}
+.ticket-counter {
+  z-index: 3; display: flex; align-items: center; justify-content: center;
+  gap: 18px; width: 100%; left: 0; bottom: 0;
+  padding: 6px var(--right) calc(6px + env(safe-area-inset-bottom)) var(--left);
+  height: calc(var(--counter) + env(safe-area-inset-bottom));
+  border: 0; border-top: 2px solid #c9934e; border-radius: 0;
+  background: linear-gradient(180deg,#16483e,#0d2927);
+  box-shadow: inset 0 3px 0 #e5c78150, 0 -4px 12px #09252055;
+}
+.pick-caption { flex: none; display: grid; gap: 1px; white-space: nowrap }
+.pick-caption strong { color: #ffdf97; font: 24px/1.1 Brush,serif }
+.pick-caption span { font-size: 14px; font-weight: 700 }
+.ticket-counter .ticket-tray {
+  display: grid; grid-template-columns: repeat(6,minmax(44px,1fr));
+  gap: clamp(5px,1.25vw,16px); width:min(760px,80%);
+}
+.ticket-option {
+  text-shadow: 0 1px 2px #0005;
+  display: flex; align-items: center; justify-content: space-evenly;
+  padding: 2px 4px;
+  border-radius: 7px;
+  border: 1px solid #fff1c6;
+  min-height: 50px;
+  box-shadow: inset 0 0 0 2px #ffffff36, 0 3px 0 #020a0b60;
+}
+.ticket-counter .ticket-option { background-image: linear-gradient(#ffffff21,transparent 40%,#0002) }
+.ticket-option b { font: bold 22px/1.15 serif }
+.ticket-option small { font: 700 12px/1.3 system-ui,sans-serif; white-space: nowrap; padding: 2px }
+.tabletop .city { min-width: 44px; min-height: 44px }
+.tabletop .city.waypoint .place { cursor:pointer; pointer-events:auto }
+.tabletop .city.waypoint:not(.reachable,.selected) .place { background: #ffdc89; outline: 2px solid #9e4125 }
+.tabletop .live .city.selected { z-index: 3 }
+.live.wide .city.waypoint::before { display:none }
+.live.wide .city.reachable .place {
+  background: #00794e; border-color: #fffed8;
+  box-shadow: 0 0 0 2px #00d999,0 0 8px 2px #89ffbe;
+}
+.live.wide .city.selected .place { background:#c93615; box-shadow:0 0 0 2px #ffb625,0 2px 8px #38170990 }
+.wide .place .coin {
+  margin-left:.18em; width:1.22em; height:1.22em; box-shadow:none; vertical-align:top;
+}
+@media (orientation:landscape) and (max-height:600px) {
+  .app-shell.handset { --margin: 8px; --counter: 62px }
+  .handset .top-bar .tool { padding:0; font-size: 0; gap:0 }
+  .handset .top-bar nav { gap: 4px }
+  .handset .badge { gap: 5px; min-height:44px; padding: 3px 7px 3px 3px }
+  .handset .badge .piece { width: 36px; height: 36px }
+  .handset .badge small { font-size: 11px }
+  .handset .badge .score-medal { position: static; padding: 2px 7px; gap: 3px; font-size: 12px }
+  .handset .badge .score-medal b { font-size: 17px }
+  .handset .badge .score-medal span:last-child { font-size: 13px }
+  .handset .badge .score-medal span:first-child { display:none }
+  .control-deck .tool { width: 51px; height: 51px; font-size: 12px; gap: 0 }
+  .control-deck .my-card { left: calc(var(--left) + 57px) }
+  .control-deck .tool svg { height: 21px; width: 21px }
+  .handset .tabletop > [aria-label="车票"] {
+    width: 140px; bottom: calc(var(--bottom) + 61px);
+    border-radius: 10px; padding: 4px;
+  }
+  .tabletop .ticket-tray { grid-template-columns: repeat(3,1fr); gap: 3px }
+  .tabletop .ticket { padding: 1px; gap: 2px; min-height: 23px; font-size: 12px }
+  .tabletop .ticket b { padding-left: 1px }
+  .tabletop > [aria-label="车票"] h3, .tabletop .postcards h3 { display:none }
+  .tabletop .empty-wallet { font-size:12px; line-height: 1.8 }
+  .handset .tabletop .postcards { top: calc(max(8px,env(safe-area-inset-top)) + 56px); bottom:auto; width: 152px }
+  .handset .tabletop .postcard { padding: 2px; font-size: 10px; white-space: nowrap }
+  .tabletop .postcard .coin { font-size:12px; left:-4px; top:-2px }
+  .handset .tabletop:is(.picking,.aiming:has(.wide)) .postcards { width: 46px }
+  .handset .tabletop:is(.picking,.aiming:has(.wide)) .postcards > div { flex-direction: column; gap: 4px }
+  .handset .tabletop:is(.picking,.aiming:has(.wide)) .postcard { width: 44px; height: min(17dvh,56px); transform:none }
+  .handset .tabletop:is(.picking,.aiming:has(.wide)) .postcard-art { max-height: min(10dvh,36px) }
+  .handset .tabletop .rolled { top: 8px; gap: 4px }
+  .tabletop .rolled b { padding: .14em .44em; font-size:13px; border-width:2px }
+  .tabletop .live .city { font-size:12px }
+  .tabletop .viewport.wide .city { font-size:11px; width: 44px }
+  .tabletop .viewport.wide .city .place { padding: 1px 3px; line-height: 1.07 }
+  .tabletop .viewport.wide .city .coin { font-size:11px }
+  .control-deck .route-picker { font-size:13px; padding: 3px; gap: 3px; border-radius: 13px }
+  .route-controls .move-actions { padding:3px; gap:4px; border-radius: 13px }
+  .move-actions button { font-size:14px; padding-inline: 7px; border-radius: 10px }
+  .route-picker button { border-radius: 10px; font-size: 13px }
+  .handset .tabletop .map-zoom { top: 40%; left: var(--left); right:auto }
+  .handset .tabletop.picking .map-zoom { top: 50% }
+  .handset .tabletop.aiming .map-zoom { top: 47% }
+  .handset .map-zoom button { min-width:44px; min-height:44px }
+}
+@media (orientation:landscape) and (max-width:750px) {
+  .control-deck .route-picker { width: 234px; font-size:12px; left: 46% }
+  .handset .tabletop .postcards { width: 142px }
+  .handset:has(.aiming .wide) .top-bar [aria-label="旅途记录"],
+  .handset:has(.picking) .top-bar [aria-label="旅途记录"] { display:none }
+  .ticket-option { flex-direction: column; padding: 0; min-height: 46px }
+  .ticket-option b { font-size:18px }
+  .ticket-option small { padding:0; font-size:11px }
+  .pick-caption strong { font-size:19px }
+  .ticket-counter { gap: 9px }
+}
+@media (orientation: portrait) {
+  .handset .tabletop .postcards { top: calc(max(9px,env(safe-area-inset-top)) + 58px); bottom: auto; width: 165px }
+  .handset .tabletop .postcards h3 { display:none }
+  .handset .tabletop > [aria-label="车票"] { bottom: calc(var(--bottom) + 104px) }
+  .handset .tabletop.aiming > [aria-label="车票"] { bottom: calc(var(--bottom) + 128px) }
+  .control-deck .route-picker { bottom: calc(var(--bottom) + 64px); width: min(96vw, 465px); font-size: 14px }
+  .control-deck .tool { height: 54px; width: 54px; font-size: 12px }
+  .control-deck .my-card { left: calc(var(--left) + 60px) }
+  .move-actions button { font-size:14px; padding-inline:6px }
+  .handset .tabletop .map-zoom { top: max(144px,19dvh); bottom:auto; left:50%; transform:translateX(-50%); flex-direction:row }
+  .handset .tabletop.picking .map-zoom { top:auto; bottom: 6px }
+  .ticket-counter { flex-direction:column; gap: 4px; padding-inline:4px }
+  .pick-caption { display:flex; gap:9px; align-items:center }
+  .pick-caption strong { font-size: 18px }
+  .ticket-option { flex-direction: column; padding:0; min-height:46px }
+  .ticket-option b { font-size:18px }
+  .ticket-option small { font-size:11px; padding:0 }
+  .ticket-counter .ticket-tray { width: 100%; max-width: 520px; gap:4px }
+  .app-shell.handset { --counter: 86px }
+}
+
+@media (orientation:portrait) and (max-height:650px) {
+  .handset .tabletop.aiming .wide { bottom: 50px }
+  .handset .tabletop.aiming .map-zoom { top: 138px; left:var(--left); transform:none }
+  .handset .tabletop .postcards { width: 148px }
+}

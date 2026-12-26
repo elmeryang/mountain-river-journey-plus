@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AudioControls } from './components/AudioControls';
-import { DPad } from './components/DPad';
+import { RouteControls } from './components/RouteControls';
 import { rollSound } from './audio/RollSound';
 import { CameraToggle } from './components/CameraToggle';
 import { TicketTray } from './components/TicketTray';
@@ -21,8 +21,8 @@ import { useProjection } from './components/Projection';
 import { publicBoard } from './game/publicBoard';
 import { PieceIcon } from './components/PieceIcon';
 import { pieceById } from './data/pieces';
-import { SetupScreen, Title } from './components/SetupScreen';
-import { SettlementScreen } from './components/SettlementScreen';
+import { SetupScreen } from './components/SetupScreen';
+import { Finale } from './components/Finale';
 import { sharedAudio } from './audio/AudioManager';
 import { cityById } from './data/cities';
 import { createInitialState, reduceGame } from './game/reducer';
@@ -45,7 +45,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const wide = wideTurn === state.turnSerial;
   const [introStep, setIntroStep] = useState<number | null>(null);
   const closeIntro = useCallback(() => setIntroStep(null), []);
-  const snapshot = useMemo(() => publicBoard(state, wide, introStep), [state,wide,introStep]);
+  const snapshot = useMemo(() => publicBoard(state, wide || state.phase === 'shanghaiBonus', introStep), [state,wide,introStep]);
   const projection = useProjection(snapshot);
   const rolling = useRoll(state.dice, state.turnSerial);
   const moving = useJourney(state.journey);
@@ -55,10 +55,12 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   const current = hud.players[roster.currentPlayerIndex];
   const [accepted, accept] = useState(0);
   const passing = !moving && state.phase === 'awaitRoll' && accepted !== state.turnSerial && !state.scoringOverlay;
+  const picking = !rolling && !moving && !state.scoringOverlay &&
+    (state.phase === 'chooseGo' || state.phase === 'shanghaiBonus');
   const eventOpen = !!inspect || introStep !== null || rolling || moving || passing || Boolean(state.scoringOverlay) ||
-    ['chooseGo', 'shanghaiBonus', 'freeMove', 'encounter'].includes(state.phase);
+    ['freeMove', 'encounter'].includes(state.phase);
   const playing = state.phase !== 'setup' && (moving || snapshot.stage !== 'settlement');
-  const blocked = eventOpen || panel || state.scoringOverlay ||
+  const blocked = !playing || eventOpen || panel || state.scoringOverlay ||
     (state.phase !== 'awaitRoll' && state.phase !== 'awaitMove');
 
   const dispatch = useCallback((action: GameAction) => {
@@ -77,6 +79,15 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
   }, []);
 
   const startGame = useCallback(async (pieces?: PieceId[]) => {
+    // A user gesture is required for immersive mode. Safari can still use
+    // the full viewport and native rotation when orientation lock is unavailable.
+    if (document.fullscreenEnabled && !document.fullscreenElement &&
+        window.matchMedia?.('(pointer: coarse) and (max-device-width: 950px)')?.matches) {
+      void document.documentElement.requestFullscreen({navigationUI:'hide'}).then(() => {
+        const screenMode = screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> };
+        return screenMode?.lock?.('landscape');
+      }).catch(() => {});
+    }
     accept(0);
     setIntroStep(0);
     setWideTurn(null);
@@ -123,8 +134,7 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
 
   return (
     <div className={state.phase === 'setup' ? 'cover' : playing ? 'app-shell handset' : 'app-shell'}>
-      <header className="top-bar" inert={eventOpen}>
-        {!playing && state.phase !== 'setup' && <Title />}
+      <header className="top-bar" inert={eventOpen || snapshot.stage === 'settlement'}>
         {playing && current && <button className="badge" aria-label="当前旅人" aria-haspopup="dialog"
           title="查看积分与胜负规则" onClick={() => setPanel('scores')}>
           <PieceIcon pieceId={current.pieceId} size={56} />
@@ -187,12 +197,12 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
       )}
       {state.phase === 'setup' && <SetupScreen onStart={startGame} />}
       {!moving && snapshot.stage === 'settlement' && (
-        <SettlementScreen state={state} onRestart={() => dispatch({ type: 'RESTART' })} />
+        <Finale board={snapshot} breakdown={state.settlement ?? undefined} volume={muted ? 0 : volume} onRestart={() => dispatch({ type: 'RESTART' })} />
       )}
       {playing && current && (
-        <main className={'tabletop' + (state.phase === 'awaitMove' && !rolling ? ' aiming' : '')} inert={eventOpen}>
+        <main className={'tabletop' + (picking ? ' picking' : '') + (state.phase === 'awaitMove' && !rolling ? ' aiming' : '')} inert={eventOpen}>
           <div className="board-surface" data-moving={moving}>
-            <MapBoard state={snapshot} overview={wide} moving={moving}
+            <MapBoard state={snapshot} overview={wide || picking} choosingGo={!!picking} moving={moving}
               manual={!rolling && state.phase === 'awaitMove' && !state.routeHints}
               aim={rolling || moving ? [] : snapshot.aim} preview={moving ? [] : snapshot.preview}
               onSelectCity={cityId => dispatch({type:state.routeHints ? 'SELECT_CITY' : 'PLAN_STOP',cityId})} />
@@ -206,8 +216,8 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
             void rollSound.arm();
             setInspect(id);
           }} />
-          <TicketTray hand={current.hand} title="手中车票" />
-          <aside className="control-deck">
+          {!picking && <TicketTray hand={current.hand} title="手中车票" />}
+          {!picking && <aside className="control-deck">
             {current.restriction && <p className="turn-limit">{current.restriction === 'single'
               ? '成都火锅 · 本轮单骰' : '广州台风 · 本轮限走一站'}</p>}
             <CameraToggle wide={wide} toggle={() => {
@@ -216,14 +226,14 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
             }} />
             {moving && state.journey
               ? <p className="en-route">{state.journey.path.map(id => cityById(id).name).join(' → ')}</p>
-              : <DPad state={state} dispatch={dispatch} rolling={rolling} />}
+              : <RouteControls state={state} dispatch={dispatch} rolling={rolling} />}
             <button className="my-card tool" aria-label="查看我的卡牌" onClick={() => setPanel('cards')}>
               <svg viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M3 8l6-2m-6 2 5 17 5-1M12 3l13 3-4 19-13-3zM17 10l2 4-4 3-2-4z" />
               </svg>
               手牌
             </button>
-          </aside>
+          </aside>}
         </main>
       )}
 

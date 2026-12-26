@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EventModals } from '../../src/components/EventModals';
 import { ScoringOverlay } from '../../src/components/ScoringOverlay';
-import { SettlementScreen } from '../../src/components/SettlementScreen';
+import { Finale } from '../../src/components/Finale';
+import { publicBoard } from '../../src/game/publicBoard';
 import { TicketCard } from '../../src/components/TicketCard';
 import { startGame } from '../../src/game/setup';
 import { mulberry32 } from '../../src/game/rng';
@@ -78,13 +79,13 @@ describe('presentational game panels', () => {
     const started = startGame(mulberry32(4));
     const settled = settleGame(started.players);
     render(
-      <SettlementScreen
-        state={{
+      <Finale volume={0}
+        board={publicBoard({
           ...started,
           phase: 'settlement',
           settlement: settled.settlement,
-          winnerIds: settled.winnerIds,
-        }}
+          winnerIds: [],
+        })}
         onRestart={onRestart}
       />,
     );

@@ -1,4 +1,4 @@
-type Accent = 'spark' | 'tumble';
+type Accent = 'spark' | 'cheer' | 'setback' | 'victory';
 const effects = new Map<Accent, Promise<AudioBuffer | null>>();
 
 export function prepareEffect(ctx: AudioContext, name: Accent) {
@@ -21,7 +21,7 @@ export function burst(ctx: AudioContext, bus: GainNode, name: Accent, delay: num
   let source: AudioBufferSourceNode | undefined;
   let cancelled = false;
   void prepareEffect(ctx, name).then(buffer => {
-    if (!buffer || cancelled || ctx.currentTime > beat + .35) return;
+    if (!buffer || cancelled || ctx.currentTime > beat + (name === 'victory' ? 1.5 : .75)) return;
     source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(bus);

@@ -25,7 +25,7 @@ describe('pass and play and projection', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await click('掷骰');
     await click('沈阳');
-    expect(screen.getByLabelText('方向键控制')).toHaveTextContent('北京 → 沈阳');
+    expect(screen.getByLabelText('路线选择')).toHaveTextContent('北京 → 沈阳');
     await click('留票停留');
     expect(screen.getByRole('dialog', { name: '传递手机' })).toHaveTextContent('旅人二');
     await click('接过手机');
@@ -117,7 +117,7 @@ describe('pass and play and projection', () => {
       await click('接过手机');
       await click('掷骰');
       expect(map).toHaveAttribute('data-zoom','1');
-      expect(controls.getByLabelText('山河地图')).not.toHaveAttribute('data-zoom');
+      expect(controls.getByLabelText('山河地图')).toHaveAttribute('data-zoom','1');
       await click('绿票');
       expect(map).toHaveAttribute('data-zoom','1');
       await click('紫票');

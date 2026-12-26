@@ -7,9 +7,9 @@ async function startAndRoll(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: '跳过讲解' }));
   const rollButtons = screen.getAllByRole('button', { name: '掷骰' });
   await user.click(rollButtons[0]!);
-  if (screen.queryByRole('dialog', { name: '选择GO颜色' })) {
+  if (screen.queryByRole('region', { name: '选择GO颜色' })) {
     await user.click(screen.getAllByRole('button', { name: /红票/ })[0]!);
-    if (screen.queryByRole('dialog', { name: '选择GO颜色' })) {
+    if (screen.queryByRole('region', { name: '选择GO颜色' })) {
       await user.click(screen.getAllByRole('button', { name: /蓝票/ })[0]!);
     }
   }
@@ -40,7 +40,7 @@ describe('app UI flows', () => {
     await user.click(screen.getByRole('button', { name: '线路提示' }));
     expect(document.querySelector('.city.reachable')).toBeTruthy();
     await user.keyboard('{ArrowRight}{Enter}');
-    expect(screen.getByLabelText('方向键控制')).toBeInTheDocument();
+    expect(screen.getByLabelText('路线选择')).toBeInTheDocument();
   });
 
   it('restores hints for the next player and lets one tap select a multi-stop destination', async () => {
@@ -57,10 +57,10 @@ describe('app UI flows', () => {
     await click('绿票');
     await click('紫票');
     expect(screen.getByRole('button',{name:'南京'})).toHaveClass('reachable');
-    expect(screen.getByLabelText('方向键控制')).toHaveTextContent('可一次走多站');
+    expect(screen.getByLabelText('路线选择')).toHaveTextContent('可一次走多站');
     await click('南京');
-    expect(screen.getByLabelText('方向键控制')).toHaveTextContent('北京 → 天津 → 南京');
-    expect(screen.getByLabelText('方向键控制')).toHaveTextContent('2 站');
+    expect(screen.getByLabelText('路线选择')).toHaveTextContent('北京 → 天津 → 南京');
+    expect(screen.getByLabelText('路线选择')).toHaveTextContent('2 站');
     await click('确认前行');
     expect(screen.getByRole('dialog',{name:'传递手机'})).toHaveTextContent('南京');
   });

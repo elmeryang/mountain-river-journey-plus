@@ -4,7 +4,8 @@ import {
 import { CanvasTexture, InstancedMesh, Matrix4, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, TorusGeometry } from 'three';
 import type { CityId } from '../game/types';
 import { follow, interpolate, overview, positionCamera, type Shot, type View } from './camera';
-import { CITIES, cityById, isStation } from '../data/cities';
+import { CITIES, cityById } from '../data/cities';
+import { spaceLabels } from './mapLabels';
 import { ground } from './terrain';
 import { continent, scenery } from './scenery';
 import { Carving, release } from './models';
@@ -151,6 +152,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
   scene.add(water);
   const world = canvas.parentElement!;
   const labels = Array.from(world.querySelectorAll<HTMLButtonElement>('.city'));
+  const plates = labels.map(el => el.querySelector<HTMLElement>('.place')!);
   let pathLight: ReturnType<typeof trail> | undefined;
   let pathKey = '';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -183,6 +185,15 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     if (pathLight) pathLight.visible = !step;
     renderer.render(scene, camera);
     const current = view.players[step && view.journey ? view.journey.playerId : view.currentPlayerIndex]!;
+    // Batch measurements before writes. Avoid DOM reads in the walking loop.
+    const layout = view.overview && !step && next.fov < 4.01 && (view.atlas?.zoom ?? 1) === 1
+      ? plates.map((plate,i) => {
+        const c = CITIES[i]!;
+        const anchor = project(c.x, c.y);
+        const h = plate.offsetHeight;
+        return { x: anchor.x, y: anchor.y + 3 + h/2, w: plate.offsetWidth, h };
+      }) : null;
+    if (layout) spaceLabels(layout, width, height);
     labels.forEach((label,i) => {
       const city = CITIES[i]!;
       const here = city.id === current.cityId;
@@ -195,14 +206,13 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
         p.y = (1-foot.y)*height/2;
       }
       const important = here || view.aim?.includes(city.id) || view.preview?.includes(city.id);
-      // In a portrait overview, keep the buildings but reveal their small
-      // plaques on zoom. Stops a player can act on must always stay labeled.
-      const legible = !isStation(city.id) || height / next.height >= .7;
-      const visible = (important || legible) && !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
-        (important || view.overview || shot!.height > 390 || view.scoringFaceUp.includes(city.id));
+      // The full atlas must show all 50 names, including way stations.
+      const visible = !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
+        (important || view.overview || !step || view.scoringFaceUp.includes(city.id));
       label.style.visibility = visible ? 'visible' : 'hidden';
-      label.style.left = p.x + 'px';
-      label.style.top = p.y + 'px';
+      const box = layout?.[i];
+      label.style.left = (box ? box.x : p.x) + 'px';
+      label.style.top = (box ? box.y - 3 - box.h/2 : p.y) + 'px';
     });
   }
   function tick(now: number) {
@@ -259,7 +269,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
       if (pathLight) scene.add(pathLight);
     }
     const key = [state.turnSerial, move?.serial, state.currentPlayerIndex, state.overview,
-      state.atlas?.zoom, state.atlas?.x, state.atlas?.y, nextPath, state.aim?.join(), ...state.players.map(p => p.cityId)].join('/');
+      state.atlas?.zoom, state.atlas?.x, state.atlas?.y, nextPath, state.aim?.join(), state.scoringFaceUp.join(), ...state.players.map(p => p.cityId)].join('/');
     if (previous === key) return;
     const first = !previous;
     previous = key;

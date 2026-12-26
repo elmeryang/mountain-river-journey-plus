@@ -23,13 +23,16 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   await click('接过手机');
   value = .99;
   await click('掷骰');
-  const go = within(screen.getByRole('dialog', {name:'选择GO颜色'}));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByLabelText('山河地图')).toHaveAttribute('data-zoom','1');
+  const go = within(screen.getByRole('region', {name:'选择GO颜色'}));
   expect(go.getByLabelText('红票，2张')).toBeInTheDocument();
   await user.click(go.getByRole('button', {name:'绿票'}));
   expect(go.getByLabelText('绿票，0张')).toBeInTheDocument();
-  expect(go.getByText('绿票')).toBeVisible();
+  expect(screen.getByLabelText('骰子')).toHaveTextContent('绿票');
   await user.click(go.getByRole('button', {name:'蓝票'}));
   expect(screen.getByLabelText('绿票，1张')).toBeVisible();
+  expect(screen.getByLabelText('山河地图')).not.toHaveAttribute('data-zoom');
   await click('天津');
   await click('退一站');
   expect(screen.getByRole('button', {name:'确认前行'})).toBeDisabled();

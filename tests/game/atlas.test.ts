@@ -26,3 +26,13 @@ it('bounds zoom and pan, resets exactly and ignores a hidden viewport', () => {
   expect(adjustAtlas(view,390,600,.2,far)).toEqual(whole);
   expect(adjustAtlas(whole,0,0,2,far)).toBe(whole);
 });
+
+it('uses the wider horizontal field for the phone ticket tray without clipping either pole', () => {
+  const aspect = 844/328;
+  const shot = overview(aspect);
+  expect(shot.height).toBeLessThan(extent(aspect));
+  expect(shot.height / Math.sin(shot.angle)).toBeCloseTo(710 / Math.sin(.69));
+  const drag = adjustAtlas({...whole, zoom:2},844,328,1,{x:220,y:156},{x:230,y:166});
+  expect(drag.x).toBeCloseTo(-5*shot.height/328);
+  expect(drag.y).toBeCloseTo(-5*extent(aspect)/328);
+});

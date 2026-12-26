@@ -1,7 +1,6 @@
 import { TICKETS, TICKET_COLORS } from '../data/tickets';
 import { cityById } from '../data/cities';
 import type { GameState, TicketColor } from '../game/types';
-import { TicketCard } from './TicketCard';
 
 interface Props {
   state: GameState;
@@ -24,32 +23,26 @@ export function EventModals({
     const dice = state.dice;
     const choose = go ? onGoColor : onBonusColor;
     return (
-      <div className="overlay" role="dialog" aria-label={go ? '选择GO颜色' : '上海事件'}>
-        <div className="modal ticket-counter">
-          <h2>{go ? 'GO 万能骰' : '上海 · 自选两张车票'}</h2>
-          <section aria-label="已有票根">
-            <h3>手中票根 <span>{hand.length} 张</span></h3>
-            <div className="ticket-tray">
-              {TICKET_COLORS.map(color => <TicketCard key={color} color={color}
-                count={hand.filter(item => item === color).length} />)}
-            </div>
-            {go && dice && <div className="roll-picks" aria-live="polite">本次掷骰
-              {dice.faces.map((face, i) => {
-                const color = face === 'go' ? dice.chosen[i] : face;
-                const ticket = color && TICKETS[color];
-                return ticket ? <b key={i} style={{background:ticket.hex, color:ticket.ink}}>{ticket.label}票</b>
-                  : <b key={i} className={i === state.pendingGoIndex ? 'choosing' : ''}>GO</b>;
-              })}
-            </div>}
-          </section>
-          <p>{go ? (dice?.faces.every(f => f === 'go') && dice.faces.length === 2
-            ? '选择第' + (state.pendingGoIndex === 0 ? '一' : '二') + '张车票 · 可以同色' : '选一张车票')
-            : '还可选 ' + state.bonusRemaining + ' 张，可以同色'}</p>
-          <div className="ticket-tray">
-            {TICKET_COLORS.map(color => <TicketCard key={color} color={color} onClick={() => choose(color)} />)}
-          </div>
+      <section className="ticket-counter" aria-label={go ? '选择GO颜色' : '上海奖励选票'}>
+        <div className="pick-caption">
+          <strong>{go ? 'GO 选票' : '上海赠票'}</strong>
+          <span>{go && dice && dice.faces.filter(face => face === 'go').length === 2
+            ? '第 ' + (state.pendingGoIndex === 0 ? 1 : 2) + ' / 2 张'
+            : go ? '选 1 张' : '还可选 ' + state.bonusRemaining + ' 张'}</span>
         </div>
-      </div>
+        <div className="ticket-tray" aria-label="已有票根">
+          {TICKET_COLORS.map(color => {
+            const ticket = TICKETS[color];
+            const count = hand.filter(t => t === color).length;
+            return <button key={color} type="button" className="ticket-option"
+              aria-label={ticket.label + '票'} style={{backgroundColor:ticket.hex, color:ticket.ink}}
+              onClick={() => choose(color)}>
+              <b>{ticket.label}</b>
+              <small aria-label={ticket.label + '票，' + count + '张'}>已有 {count}</small>
+            </button>;
+          })}
+        </div>
+      </section>
     );
   }
 

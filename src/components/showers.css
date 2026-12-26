@@ -1,0 +1,33 @@
+.showers { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+.showers i {
+  position: absolute; top: -17%; width: clamp(5px, .8vw, 15px);
+  height: clamp(10px, 1.6vw, 26px);
+  background: currentColor;
+  box-shadow: inset -2px 2px #ffffff66;
+  animation: confetti-fall var(--time) var(--delay) linear both;
+}
+.showers i:nth-child(5n) {
+  width:clamp(16px,2.4vw,48px); height:auto; background:none; box-shadow:none;
+  filter:drop-shadow(1px 3px 2px #47221850);
+}
+.showers i:nth-child(3n) { border-radius:60% 0; }
+.showers svg { display:block; width:100% }
+.shower-bad i {
+  background:linear-gradient(transparent,#abdbff);
+  width:2px; height:10vh; opacity:.6;
+  animation: cold-rain .85s var(--delay) linear 4 both;
+}
+.shower-bad i:nth-child(5n) {
+  width: 10px; height: 10px; background:#e2f1ff; border-radius:50%; animation-duration:1.4s;
+}
+[data-city=dunhuang] .shower-bad i { background:#ecc685; width:5px; height:6px }
+@keyframes confetti-fall {
+  0% { transform: translate3d(0,-12vh,0) rotate(0) }
+  38% { transform: translate3d(var(--sway),52vh,0) rotate(calc(var(--twirl)*.5)) rotateY(245deg) }
+  100% { transform: translate3d(0,130vh,0) rotate(var(--twirl)) rotateY(630deg) }
+}
+@keyframes cold-rain {
+  from { transform:translate(12vw,-4vh) rotate(25deg) }
+  to { transform:translate(-14vw,125vh) rotate(25deg) }
+}
+@media (prefers-reduced-motion: reduce) { .showers { display:none } }

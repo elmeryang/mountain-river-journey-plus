@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { cityById } from '../data/cities';
 import { ENCOUNTERS, effects, story, type Encounter } from '../data/encounters';
 import { narrate, prepareLine } from '../audio/encounter';
+import { Showers } from './Showers';
 import { Particles } from './Particles';
 import './encounter.css';
 
@@ -27,15 +28,19 @@ export function EncounterCard({ event: { cityId, outcome }, moving, volume, seri
     // The phone owns turn progression even if the display is muted or absent.
     const start = performance.now();
     const advance = () => finish?.(serial);
-    let timer = window.setTimeout(advance, pending ? 7500 : 5750);
+    let timer = window.setTimeout(advance, pending ? 8400 : 7150);
     const stop = narrate({cityId, outcome}, volume, () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(advance, Math.max(720, 4900 - (performance.now() - start)));
+      timer = window.setTimeout(advance, Math.max(720, 5400 - (performance.now() - start)));
     });
     return () => { window.clearTimeout(timer); stop?.(); };
   }, [cityId, outcome, moving, volume, serial, finish, art]);
   if (moving) return null;
   return <div className="encounter-stage" data-outcome={outcome} data-city={cityId}>
+    <Showers kind={outcome} />
+    <div className="story-seal" aria-hidden="true">
+      <small>{cityById(cityId).name}</small>{outcome === 'good' ? '喜遇' : '波折'}
+    </div>
     <article className="encounter-card" role="status" aria-live="polite">
       <Particles event={{cityId, outcome}} />
       <div className="encounter-art" aria-hidden="true">

@@ -250,38 +250,6 @@
 .handset .badge small { display: block; font-size: .8em }
 .tabletop .players { top: calc(max(var(--margin),env(safe-area-inset-top)) + 76px) }
 .tabletop .player[aria-current=true] { display: none }
-.control-deck {
-  position: absolute;
-  bottom: max(var(--margin), env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(38vw, 470px);
-  min-width: 304px;
-  border-radius: 68px;
-  border: 2px solid #ffdd8e;
-  background: var(--glass);
-  box-shadow: var(--edge);
-  text-align: center;
-  height: 104px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.control-deck .tool {
-  position: absolute;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 66px;
-  min-height: 66px;
-  border-radius: 50%;
-  font-size: 14px;
-}
-.control-deck .tool svg { width: 28px; height: 28px }
-.control-deck .camera-switch { left: 6% }
-.control-deck .my-card { right: 6% }
-.control-deck .route-controls { display: grid; place-items: center }
 .roll-now {
   border-radius: 50%;
   border: 3px solid #fff1af;
@@ -301,46 +269,6 @@
 .throwing { color: var(--gold); font: 25px Brush,serif }
 .en-route { max-width: 44%; color: var(--gold) }
 .control-deck .turn-limit { position: absolute; top:-34px; background: #145b7b; color: #fff5db; padding: 4px 10px; border-radius: 8px; white-space: nowrap }
-.aiming .control-deck { height: 210px; border-radius: 26px }
-.aiming .route-controls { width: 100%; gap: 5px; padding: 7px 14px 12px }
-.route-controls .route-picker, .route-controls .move-actions { width: 100%; margin: 0 }
-.route-picker > div { max-height: 50px; overflow: auto; scrollbar-width: thin }
-.route-picker button { height: 44px; font-weight: 700; font-family: inherit; font-size: 14px }
-.route-picker button[aria-pressed=true] { background: #f8d690; color: #103f36 }
-.stick {
-  position: relative;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  background: radial-gradient(#163e31,#001915 66%,#a57434 67%,#ffd985 70%);
-  border-radius: 50%;
-  width: 88px;
-  height: 88px;
-  padding: 0;
-  box-shadow: 0 2px 0 #fbecab66,inset 0 4px 6px #130700bd;
-}
-.stick > * { pointer-events: none }
-.stick span {
-  display: grid;
-  margin: auto;
-  place-items: center;
-  width: 56%;
-  height: 56%;
-  border-radius: 50%;
-  background: radial-gradient(#458571, #165441);
-  border: 2px solid #edbe70;
-  box-shadow: 0 0 0 2px #b08042,0 6px 7px #050e0e;
-}
-.stick span svg { width: 73% }
-.stick i {
-  position:absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #d5ae5f;
-  transform: translate(-50%,-50%);
-}
-.stick .lit { background: #fffbc0; box-shadow: 0 0 0 2px #da8514,0 0 9px 3px #ffbb3b }
 @media (max-width: 850px) {
   .handset .top-bar .tool { font-size: 0; gap: 0; padding: 0 }
   .handset .top-bar nav { gap: 4px }
@@ -358,16 +286,9 @@
   .handset .badge .piece { width: 36px; height: 36px }
   .handset .badge small { font-size: 11px }
   .handset .badge strong { font-size: 17px }
-  .tabletop { --bottom: max(env(safe-area-inset-bottom),12px); --deck: 146px }
-  .tabletop.aiming { --deck: 226px }
-  .tabletop .board-surface { bottom: calc(var(--deck) + var(--bottom) + 35px) }
-  .handset .control-deck {
-    width: min(95%,490px);
-    bottom: calc(var(--bottom) + 5px);
-  }
   .tabletop > [aria-label="车票"] {
     width: min(95%,490px);
-    bottom: calc(var(--deck) + var(--bottom));
+    bottom: 106px;
     left: 50%;
     transform: translateX(-50%);
     padding: 0;
@@ -394,10 +315,8 @@
   .tabletop .live .city .coin { font-size: 13px }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .tabletop .control-deck { left: auto; transform: none; right: 12px }
   .tabletop .players, .tabletop .ticket small, .tabletop h3 small { display: none }
   .tabletop > [aria-label="车票"] { width: 31vw }
-  .tabletop.aiming .board-surface { right: 315px }
   .tabletop .live .city { font-size: 13px }
 }
 @media (max-width: 360px) {
@@ -413,12 +332,6 @@
   .handset .tool[data-link="连接中断"] { border: 3px solid #fc7534 }
   .tabletop .live.wide .city { min-width: 44px; width: 44px; font-size: 11px }
 }
-@media (max-height: 650px) and (orientation:portrait) {
-  .tabletop.aiming { --deck:214px }
-  .aiming .control-deck { height:198px }
-  .aiming .stick { height:76px; width:76px }
-}
-
 .score-medal {
   display: inline-block;
   flex: none;
@@ -452,17 +365,6 @@
 .handoff .score-sheet .player { border-radius: 12px; border: 1px solid #bd9557; text-align: left }
 .handoff .score-sheet .piece { margin: 0 }
 .handoff .score-sheet small { display: block }
-.ticket-counter section { margin-top: 14px; border-radius: 10px; background: #123d38; padding: 12px; color: #ffedc2 }
-.ticket-counter section h3 { font-size: 16px; margin-bottom: 9px }
-.ticket-counter .ticket-tray { gap: 7px }
-.ticket-counter .ticket { height: 52px }
-.ticket-counter section .ticket { height: auto; min-height: 36px; font-size: 15px; gap: 2px }
-.ticket-counter section .ticket span { font-size: 16px }
-.ticket-counter section .ticket.empty { opacity: .52 }
-.ticket-counter .roll-picks { display: flex; gap: 10px; align-items: center; border-top: 1px dashed #dab670; margin-top: 12px; padding-top: 10px }
-.roll-picks b { font-size: 14px; padding: .3em .72em; border: 1px solid #ffe6a2; border-radius: 5px }
-.roll-picks .choosing { background: #ffe6a2; color: #923317 }
-.ticket-counter p { margin-block: 12px; font-weight: bold }
 @media (max-height: 570px) {
   .handoff .modal > .piece { display: none }
   .handoff .score-sheet .players { display: grid; grid-template-columns: 1fr 1fr }
@@ -554,8 +456,3 @@
 .viewport .waypoint { z-index: 2 }
 .connect .music-switch { background: #15483e; color: #fff7d6 }
 .watch-tools .music-switch[aria-pressed="false"] { color: #ffd690 }
-@media (max-width: 640px) {
-  .viewport.printed.wide[data-zoom="1"] .station:not(.here,.waypoint,.selected) .place {
-    display: none;
-  }
-}

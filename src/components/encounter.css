@@ -29,7 +29,7 @@
   border-radius: 1em;
   font-size: clamp(14px, min(4.4vw, 2.6dvh), 22px);
   box-shadow: 0 0 0 2px #ffdc84, 0 0 0 5px #704322, 0 .4em 0 #331d13, 0 1em 2.2em #071b20b8;
-  animation: print-arrives .65s cubic-bezier(.18,.85,.28,1.12) both;
+  animation: print-arrives .62s .82s cubic-bezier(.18,.85,.28,1.12) both;
 }
 .encounter-art {
   position: relative;
@@ -43,7 +43,7 @@
   position: absolute;
   inset: -1.3%;
   background-size: 300% 300%;
-  animation: story-light 1.2s both;
+  animation: story-light 1.2s .85s both;
 }
 .encounter-art span {
   position: absolute;
@@ -104,7 +104,7 @@
   outline: 2px solid var(--stamp);
   box-shadow: 0 3px 5px #91532155;
   font-size: 1.1em;
-  animation: story-stamp .38s .7s cubic-bezier(.2,.7,.3,1.27) both;
+  animation: story-stamp .38s 1.48s cubic-bezier(.2,.7,.3,1.27) both;
 }
 .skip-story { background: #123832e6; border: 1px solid #f2d599; color: #ffefbb; padding-inline: 1.2em; border-radius: 30px }
 .broadcast .encounter-stage { pointer-events: none }
@@ -162,3 +162,34 @@
   border-radius: 5px;
   margin-bottom: 6px;
 }
+
+.story-seal {
+  position: absolute; left:50%; top:46%; z-index:5; pointer-events:none;
+  width: 3.1em; height:3.1em; border-radius:50%;
+  display:grid; align-content:center; justify-items:center;
+  background:radial-gradient(circle at 45% 20%,#e85830,#882814);
+  color:#fff2c2; font: clamp(32px,8vmin,96px)/1.1 Brush,serif;
+  border: .07em double #fff0af;
+  box-shadow: inset 0 0 0 .12em #b13420,inset 0 0 0 .15em #fbd18f,0 .16em .1em #38160480,0 0 1.6em .2em #ffcf43b8;
+  animation: omen 1.12s both;
+}
+.story-seal small { font-size:.42em; margin-bottom:.16em; letter-spacing:.12em }
+[data-outcome=bad] .story-seal {
+  background: radial-gradient(circle at 40% 20%,#577493,#203550);
+  box-shadow: inset 0 0 0 .1em #294a68,inset 0 0 0 .14em #a9deed,0 0 1.3em .2em #99d0ff75;
+  color: #ecfaff; border-color:#c2ecff; animation-name: setback-seal;
+}
+.encounter-card .particles { --start:1.04s }
+.skip-story { position: relative }
+@keyframes omen {
+  from { transform:translate(-50%,-50%) scale(.1) rotate(-48deg); opacity:0 }
+  28%,70% { transform:translate(-50%,-50%) scale(1) rotate(-8deg); opacity:1 }
+  to { transform:translate(-50%,-50%) scale(1.38); opacity:0 }
+}
+@keyframes setback-seal {
+  from { transform:translate(-50%,-115%) rotate(28deg); opacity:0 }
+  24%,55% { transform:translate(-50%,-50%) rotate(-8deg); opacity:1 }
+  33%,64% { transform:translate(-45%,-50%) rotate(5deg); opacity:1 }
+  to { transform:translate(-50%,38%) rotate(-22deg); opacity:0 }
+}
+@media (prefers-reduced-motion: reduce) { .story-seal { display: none } }

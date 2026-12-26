@@ -7,6 +7,7 @@ import { adjacentCities } from '../game/movement';
 import { pathEdges } from '../game/graph';
 import { shorePath as outline } from './shore';
 import { track, type Table } from './travel';
+import { tappedCity } from './mapLabels';
 import { useAtlas } from './useAtlas';
 import { useBoardScene } from './useBoardScene';
 import type { CityId, GameState } from '../game/types';
@@ -111,14 +112,14 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
               const className = ['city', isStation(city.id) && 'station', canSelect && 'waypoint', here && 'here', canSelect && !manual && 'reachable', target === city.id && 'selected']
                 .filter(Boolean).join(' ');
               return (
-                <button type="button" key={city.id} className={className}
+                <button type="button" key={city.id} data-city={city.id} className={className}
                   style={{ left: city.x / 10 + '%', top: city.y / 6.6 + '%' }}
                   disabled={!onSelectCity || !canSelect} aria-label={city.name} aria-pressed={target === city.id}
-                  onClick={() => onSelectCity?.(city.id)}>
+                  onClick={e => onSelectCity?.(e.detail ? tappedCity(viewport.current!, city.id, e.clientX, e.clientY) : city.id)}>
                   <span className="plinth" />
                   <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>
-                  <span className="place">{city.name}</span>
-                  {points && <span className="coin">{points}</span>}
+                  <span className="place">{city.name}{overview && points && <span className="coin">{points}</span>}</span>
+                  {!overview && points && <span className="coin">{points}</span>}
                 </button>
               );
             })}

@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { cityById } from '../data/cities';
 import type { CityId } from '../game/types';
 import { ground, pitch } from './terrain';
-import { extent, whole, type Atlas } from './atlas';
+import { extent, panorama, whole, type Atlas } from './atlas';
 import type { Table } from './travel';
 
 export type Shot = { center: Vector3; height: number; angle: number; yaw: number; fov: number };
@@ -17,8 +17,9 @@ export type View = Table & {
 
 export function overview(aspect: number, atlas = whole): Shot {
   // Keep the whole board visible between the two rows of corner controls.
-  return { center: new Vector3(atlas.x, 18, atlas.y / pitch), height: extent(aspect) / atlas.zoom,
-    angle: .69, yaw: 0, fov: 4 };
+  const ratio = panorama(aspect);
+  return { center: new Vector3(atlas.x, 18, atlas.y / pitch), height: extent(aspect) / (atlas.zoom * ratio),
+    angle: Math.asin(Math.sin(.69) / ratio), yaw: 0, fov: 4 };
 }
 
 export function follow(view: View, aspect: number, walk?: {x:number; y:number; onTrack:number}): Shot {

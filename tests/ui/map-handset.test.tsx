@@ -41,5 +41,5 @@ it('zooms independently of the route and resets on leaving the overview', async 
   expect(screen.queryByRole('button',{name:'放大地图'})).toBeNull();
   await click('全图');
   expect(map).toHaveAttribute('data-zoom','1');
-  expect(screen.getByLabelText('方向键控制')).toHaveTextContent('北京 → 沈阳');
+  expect(screen.getByLabelText('路线选择')).toHaveTextContent('北京 → 沈阳');
 });

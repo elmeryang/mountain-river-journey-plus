@@ -21,6 +21,10 @@ const finish = (state: GameState) => act(state, {type:'FINISH_ENCOUNTER',serial:
 
 it('draws at paid stops only with predictable boundary values', () => {
   expect(Object.keys(ENCOUNTERS)).toHaveLength(9);
+  const bonuses = Object.values(ENCOUNTERS).map(c => c.good.effect);
+  expect(bonuses.filter(x => x === 'one')).toHaveLength(5);
+  expect(bonuses.filter(x => x === 'two')).toHaveLength(1);
+  expect(finish(land(['golmud','dunhuang'],0)).players[0].eventPoints).toBe(2);
   expect(drawEncounter('xian', () => .399)?.outcome).toBe('good');
   expect(drawEncounter('xian', () => .4)?.outcome).toBe('bad');
   expect(drawEncounter('xian', () => .65)).toBeNull();
@@ -62,8 +66,8 @@ it('a quiet landing or a pass-through does not use up an encounter', () => {
 it('wins immediately before a setback or after a bonus, never on points alone', () => {
   const path: CityId[] = ['beijing','harbin'];
   expect(land(path,.6,{destinationId:'harbin',eventPoints:9}).phase).toBe('settlement');
-  const state = land(path,0,{destinationId:'harbin',eventPoints:7});
-  expect(publicBoard(state).scores[0]).toBe(7);
+  const state = land(path,0,{destinationId:'harbin',eventPoints:8});
+  expect(publicBoard(state).scores[0]).toBe(8);
   const result = finish(state);
   expect(result.winnerIds).toEqual([0]);
   expect(result.settlement?.[0]).toMatchObject({eventPoints:9,destinationPoints:3,total:12});

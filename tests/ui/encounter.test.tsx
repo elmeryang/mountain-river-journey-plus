@@ -13,7 +13,7 @@ it('defers the card until arrival, auto-advances on mute, and cancels when skipp
     expect(screen.queryByRole('status')).toBeNull();
     rerender(<EncounterCard {...props} moving={false} />);
     expect(screen.getByRole('status')).toHaveTextContent('天津之眼夜游');
-    act(() => {vi.advanceTimersByTime(5900);});
+    act(() => {vi.advanceTimersByTime(7250);});
     expect(finish).toHaveBeenCalledWith(5);
     rerender(<EncounterCard {...props} serial={6} moving={false} />);
     fireEvent.click(screen.getByRole('button'));
@@ -28,6 +28,8 @@ it('shows every illustrated story with a subtitle and no controls on TV', () => 
     for (const outcome of ['good','bad'] as const) {
       const {unmount} = render(<EncounterCard event={{cityId,outcome}} serial={4} volume={0} moving={false} />);
       expect(screen.getByRole('status').querySelectorAll('.particles i')).toHaveLength(40);
+      expect(document.querySelector('.story-seal')).toHaveTextContent(outcome === 'good' ? '喜遇' : '波折');
+      expect(document.querySelector('.shower-' + outcome)).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent(ENCOUNTERS[cityId][outcome].line);
       expect(screen.queryByRole('button')).toBeNull();
       unmount();

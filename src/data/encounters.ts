@@ -4,7 +4,7 @@ import type { CityId, Rng } from '../game/types';
 export const ENCOUNTERS = {
   harbin: {
     tile: 0,
-    good: { title: '冰雕奇遇', line: '冰雕亮灯了，冰城的夜景真漂亮。加两分！', effect: 'two' },
+    good: { title: '冰雕奇遇', line: '冰雕亮灯了，冰城的夜景真漂亮。加一分！', effect: 'one' },
     bad: { title: '暴风雪', line: '前方有暴风雪，先退回上一站。', effect: 'back' },
   },
   xian: {
@@ -14,7 +14,7 @@ export const ENCOUNTERS = {
   },
   chengdu: {
     tile: 2,
-    good: { title: '熊猫见面会', line: '大熊猫跟你打招呼，安逸得很！加两分。', effect: 'two' },
+    good: { title: '熊猫见面会', line: '大熊猫跟你打招呼，安逸得很！加一分。', effect: 'one' },
     bad: { title: '火锅太辣', line: '这锅底有点辣，下回合只能掷一颗骰子。', effect: 'single' },
   },
   chongqing: {
@@ -39,7 +39,7 @@ export const ENCOUNTERS = {
   },
   lhasa: {
     tile: 7,
-    good: { title: '日照金山', line: '雪山变成金色了！加两分！', effect: 'two' },
+    good: { title: '日照金山', line: '雪山变成金色了！加一分！', effect: 'one' },
     bad: { title: '高原反应', line: '遇到高原反应，下一轮休息。', effect: 'rest' },
   },
   tianjin: {

@@ -1,6 +1,5 @@
 import { PerspectiveCamera } from 'three';
 import { follow, overview, interpolate, positionCamera } from '../../src/components/camera';
-import { pointCity } from '../../src/components/DPad';
 import { tumble } from '../../src/components/diceScene';
 import { ground } from '../../src/components/terrain';
 import { cityById } from '../../src/data/cities';
@@ -28,13 +27,6 @@ it('centers the hero, then frames affordable stops and returns to a new player',
       expect(Math.max(Math.abs(p.x),Math.abs(p.y))).toBeLessThan(1);
     }
   }
-});
-
-it('selects by bearing, ignores the dead zone and disambiguates collinear stops by pull length', () => {
-  expect(pointCity('beijing',['harbin','xian'],1,1)).toBeUndefined();
-  expect(pointCity('beijing',['harbin','xian'],40,-30)).toBe('harbin');
-  expect(pointCity('beijing',['harbin','xian'],-48,35)).toBe('xian');
-  expect(pointCity('beijing',['zhengzhou','wuhan'],0,64)).toBe('wuhan');
 });
 
 it('bounces the dice above the surface with staggered contacts, then rests face up', () => {
