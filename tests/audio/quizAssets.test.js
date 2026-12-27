@@ -16,6 +16,6 @@ it('packs every prompt, A/B/C and all three choices into one 64 kbps file per dr
     const bytes=statSync('public/quiz/'+file+'.mp3').size;
     expect(Math.abs(bytes-length*8)).toBeLessThan(1500);
   }
-  expect(files.size).toBe(480);
+  expect(files.size).toBe(560);
   expect(letters.size).toBe(1);
 });

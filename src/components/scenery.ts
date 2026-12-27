@@ -2,7 +2,7 @@ import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
   SRGBColorSpace,
 } from 'three';
-import { CITIES, isStation } from '../data/cities';
+import { CITIES, cityById, isStation } from '../data/cities';
 import { shore, shorePath } from './shore';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
@@ -481,7 +481,7 @@ export function carveTown(c:Towns,id:CityId,angle:number) {
   c.add('post',ivory,0,8,0,r-2,2,r-5);
   c.base.y+=9;
   c.heading=angle;
-  if (small) wayStation(c,id);
+  if (cityById(id).landmark === 'station') wayStation(c,id);
   else landmark(c,id);
   c.heading=0;
   c.base.y-=9;

@@ -13,7 +13,7 @@ it('guides the phone through collection and the winning score and lets it skip',
     act(() => { vi.advanceTimersByTime(4500); });
     expect(onStep).toHaveBeenCalledWith(1);
     view.rerender(host(1));
-    expect(screen.getByRole('dialog')).toHaveTextContent('1–4 分');
+    expect(screen.getByRole('dialog')).toHaveTextContent('1–5 分');
     fireEvent.click(screen.getByRole('button',{name:'下一步'}));
     expect(onStep).toHaveBeenLastCalledWith(2);
     view.rerender(host(2));

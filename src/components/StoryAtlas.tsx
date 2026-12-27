@@ -20,7 +20,7 @@ export function EventList({volume}:{volume:number}) {
   const visible=cities.filter(({id,name})=>{
     if (group!=='全部' && !!scoringCard(id)!==(group==='有卡城市')) return false;
     const {good,bad}=ENCOUNTERS[id];
-    return [name,id,good.title,bad.title,effects[good.effect],effects[bad.effect]].some(
+    return [name,id,id === 'taiwan' ? '台湾' : '',good.title,bad.title,effects[good.effect],effects[bad.effect]].some(
       text=>text.includes(query.trim().toLowerCase()));
   });
   function listen(key:string) {

@@ -123,25 +123,10 @@ export const ENCOUNTERS = {
     good: { title: '香梨丰收', line: '帮果农摘香梨，收到了一份谢礼。自选一张车票。', effect: 'ticket' },
     bad: { title: '果筐翻了', line: '梨子滚了一地，帮忙捡一捡。下回合只掷一颗骰子。', effect: 'single' },
   },
-  ruoqiang: {
-    tile: 24,
-    good: { title: '红枣路粮', line: '一袋若羌红枣，让你一路精神十足！免费走一站！', effect: 'adjacent' },
-    bad: { title: '戈壁风沙', line: '前面风沙太大，看不清路标。退回上一站。', effect: 'back' },
-  },
   zhangye: {
     tile: 25,
     good: { title: '七彩丹霞', line: '晚霞落在七彩丹霞上，拍到了双彩虹！加两分！', effect: 'two' },
     bad: { title: '山径湿滑', line: '雨后的丹霞步道有些滑，得慢慢走。下回合只能走一站。', effect: 'short' },
-  },
-  nagqu: {
-    tile: 26,
-    good: { title: '草原赛马', line: '赛马会上，你猜中了第一名！加一分！', effect: 'one' },
-    bad: { title: '牦牛过道', line: '一群牦牛慢悠悠地穿过公路。下回合只能走一站。', effect: 'short' },
-  },
-  yushu: {
-    tile: 27,
-    good: { title: '源头清泉', line: '在草甸上找到了清澈的泉眼。加一分！', effect: 'one' },
-    bad: { title: '山口飘雪', line: '山口下雪了，先回去等一等。退回上一站。', effect: 'back' },
   },
   chamdo: {
     tile: 28,
@@ -233,11 +218,6 @@ export const ENCOUNTERS = {
     good: { title: '草原驰骋', line: '牧民带你骑马，穿过大片草原！免费走一站！', effect: 'adjacent' },
     bad: { title: '马蹄沾泥', line: '雨后草地泥泞，停下来清理马蹄。下回合只掷一颗骰子。', effect: 'single' },
   },
-  xilinhot: {
-    tile: 46,
-    good: { title: '云下牧歌', line: '草原歌会上，大家为你鼓掌！加一分！', effect: 'one' },
-    bad: { title: '羊群挡路', line: '羊群占满了小路，先让它们过去。下回合只能走一站。', effect: 'short' },
-  },
   changchun: {
     tile: 47,
     good: { title: '老电车来了', line: '叮当，老电车来啦！自个儿选张车票吧！', effect: 'ticket' },
@@ -253,10 +233,35 @@ export const ENCOUNTERS = {
     good: { title: '船闸放行', line: '船闸刚好开启，顺利过坝！免费走一站！', effect: 'adjacent' },
     bad: { title: '排队过闸', line: '前面还有好几艘大船要过闸。下回合只掷一颗骰子。', effect: 'single' },
   },
+  shijiazhuang: {
+    tile: 24,
+    good: { title: '石桥飞虹', line: '在赵州桥上找齐了四个小桥洞！加一分！', effect: 'one' },
+    bad: { title: '桥头落票', line: '趴在桥栏上看鱼，车票飘进河里了。丢一张车票。', effect: 'discard' },
+  },
+  taiyuan: {
+    tile: 26,
+    good: { title: '双塔合影', line: '两座宝塔全拍进照片里啦！加一分！', effect: 'one' },
+    bad: { title: '面馆排队', line: '刀削面太香了，排队等一碗吧。下回合只能走一站。', effect: 'short' },
+  },
+  jinan: {
+    tile: 27,
+    good: { title: '三泉齐涌', line: '趵突泉的三个泉眼一起冒泡啦！加一分！', effect: 'one' },
+    bad: { title: '湖畔迷路', line: '大明湖边赏荷花，走错了路。退回上一站。', effect: 'back' },
+  },
+  hefei: {
+    tile: 46,
+    good: { title: '科学岛探秘', line: '科学岛的实验成功啦！自选一张车票。', effect: 'ticket' },
+    bad: { title: '湖风拦船', line: '巢湖上风浪太大，等风小一点。下回合只能走一站。', effect: 'short' },
+  },
+  xining: {
+    tile: 53,
+    good: { title: '白塔晴空', line: '白塔上空飘来一朵彩云，带来好运！免费走一站！', effect: 'adjacent' },
+    bad: { title: '山口降雪', line: '山口飘起了雪花，回去取件厚外套吧。退回上一站。', effect: 'back' },
+  },
   taiwan: {
     tile: 50,
-    good: { title: '日月潭晨光', line: '日月潭的晨雾散了，湖面像一面镜子。加一分！', effect: 'one' },
-    bad: { title: '山路起雾', line: '阿里山起雾了，慢慢走。下回合只能走一站。', effect: 'short' },
+    good: { title: '象山夜景', line: '登上象山，台北的万家灯火都在脚下。加一分！', effect: 'one' },
+    bad: { title: '夜市人潮', line: '夜市里人太多，慢慢走。下回合只能走一站。', effect: 'short' },
   },
   hongkong: {
     tile: 51,

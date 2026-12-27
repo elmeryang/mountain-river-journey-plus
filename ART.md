@@ -34,7 +34,7 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 
 ## 公开城市卡
 
-`public/art/postcards-0.webp` 至 `postcards-3.webp` 为 ImageGen 制作的原创城市插画。前两张图集按 3 × 3 排列，后两张按 2 × 2 排列并各取前三格。按行读取，与 `src/data/scoringCards.ts` 中的 24 张城市卡依次对应。第四张图集绘有台北一〇一、维港红帆和大三巴牌坊。桌面缩略图、开场示范和收卡特写共用这些插画。翻牌声 `public/collect.wav` 由 Sound 制作，时长 1.1 秒。
+`public/art/postcards-0.webp` 至 `postcards-4.webp` 为 ImageGen 制作的原创城市插画。前两张图集按 3 × 3 排列，后三张按 2 × 2 排列，第三、四张各取前三格，第五张使用全部四格。按行读取，与 `src/data/scoringCards.ts` 中的 28 张城市卡依次对应。第四张图集绘有台北一〇一、维港红帆和大三巴牌坊。第五张图集依次绘有喀什古城、伊宁花田、和田白玉河和日喀则的金顶。桌面缩略图、开场示范和收卡特写共用这些插画。翻牌声 `public/collect.wav` 由 Sound 制作，时长 1.1 秒。
 
 ## 备用棋盘
 
@@ -42,6 +42,6 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 
 ## 驿站和声音
 
-驿站使用青绿色小底座，按位置搭配灯塔、帐篷、高原白房或飘旗驿馆。位置和路线为 Plus 版自行设计。手机上可放大查看站名。
+驿站使用青绿色小底座，每个站点都有独立地标。石家庄、太原、济南、合肥和西宁分别采用赵州桥、双塔、趵突泉、科学岛的原子模型和白塔。位置和路线为 Plus 版自行设计。手机上可放大查看站名。
 
 `public/mountains.mp3` 为 Sound 原创的拨弦与笛声配乐，从生成的录音中按乐句交叉淡化成 40 秒循环。`public/spark.mp3` 和 `public/tumble.mp3` 为 Sound 制作的闪光与滚落音效。粒子用 CSS 绘制，随城市卡、好事或波折分别播放，系统开启减少动态效果时隐藏。

@@ -2,12 +2,14 @@ import { SCORING_CARDS, scoringCard } from '../data/scoringCards';
 import { cityById } from '../data/cities';
 import type { CityId } from '../game/types';
 
+// The two coastal sheets leave their last tile unused.
+const tiles = [9, 9, 3, 3, 4].flatMap((count, sheet) =>
+  Array.from({ length: count }, (_, tile) => ({ sheet, tile, size: sheet < 2 ? 3 : 2 })),
+);
+
 export function PostcardArt({ id }: { id: CityId }) {
   const n = SCORING_CARDS.findIndex(card => card.cityId === id);
-  // Two 3×3 sheets, followed by 2×2 sheets with three playable cards each.
-  const sheet = n < 18 ? Math.floor(n / 9) : 2 + Math.floor((n-18) / 3);
-  const size = sheet < 2 ? 3 : 2;
-  const tile = n < 18 ? n % 9 : (n-18) % 3;
+  const { sheet, tile, size } = tiles[n]!;
   const step = 100 / (size - 1);
   return <span className="postcard-art" aria-hidden="true">
     <span style={{

@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh,
   Matrix4, MeshStandardMaterial, Vector3 } from 'three';
 import { Carving } from './models';
-import { CITIES, isStation } from '../data/cities';
+import { CITIES } from '../data/cities';
 import { ground } from './terrain';
 
 const gold = 0xfbb836, scarlet = 0xb52e16, ecru = 0xffedc4, timber = 0x522418;
@@ -83,13 +83,14 @@ export class Towns extends Carving {
 }
 
 function ramparts(c: Towns) {
-  const path = [[505,245],[531,239],[558,246],[581,231],[596,216],[621,210],
+  const path = [[540,226],[553,231],[570,226],[600,220],[611,210],[621,210],
     [631,191],[652,197],[673,186],[692,190],[714,168],[736,162],[752,140]];
   for (let i = 0; i < path.length; i++) {
     const [x,y] = path[i]!;
     c.base = ground(x,y);
     const next = path[i+1];
-    if (next) {
+    // Leave a pass through the wall for the Zhangjiakou–Shijiazhuang track.
+    if (next && i !== 2) {
       const span = ground(next[0],next[1]).sub(c.base);
       const length = Math.hypot(span.x,span.z);
       c.heading = Math.atan2(-span.z,span.x);
@@ -100,7 +101,7 @@ function ramparts(c: Towns) {
         for (let j=1; j<length; j+=4.5) c.add('block',stone,j,10,side*3,2.4,2,1.6);
       }
     }
-    if (i%3 === 0 || i === 7) {
+    if (i%3 === 0 || i === 2 || i === 7) {
       c.heading = -.27;
       c.add('block',stone,0,7,0,13,16,12);
       c.add('block',ecru,0,14,0,14,1.2,13);
@@ -111,7 +112,7 @@ function ramparts(c: Towns) {
 }
 
 const crowded = (x: number, y: number, gap: number) =>
-  CITIES.some(city => isStation(city.id) && Math.hypot(city.x-x,city.y-y) < gap);
+  CITIES.some(city => Math.hypot(city.x-x,city.y-y) < gap);
 
 function court(c: Towns, x: number, y: number, tile: number, heading: number) {
   if (crowded(x,y,41)) return;
@@ -160,16 +161,15 @@ function harbor(c: Towns,x:number,y:number,heading:number) {
 
 export function districts(c: Towns) {
   ramparts(c);
-  court(c,604,237,gold,.18);
-  court(c,512,279,slate,-.37);
+  court(c,356,166,slate,-.37);
   court(c,403,317,jade,.28);
   court(c,264,150,0x2887a8,-.17);
   court(c,881,181,scarlet,.19);
   for (const [x,y,tile] of [
-    [313,196,0xb34f29],[418,246,scarlet],[232,231,0x3e8d9f],[287,311,slate],
-    [219,420,scarlet],[376,374,jade],[431,438,slate],[500,451,jade],
+    [313,196,0xb34f29],[418,246,scarlet],[232,231,0x3e8d9f],[242,321,slate],
+    [225,449,scarlet],[376,374,jade],[431,438,slate],[500,451,jade],
     [507,351,slate],[576,373,slate],[673,464,jade],
-    [651,327,slate],[492,533,scarlet],[557,546,jade],[753,214,gold],
+    [637,130,slate],[492,533,scarlet],[557,546,jade],[739,206,gold],
     [789,146,0x4a83a9],[828,74,0x3788aa],[577,502,jade],
   ]) {
     c.base = ground(x,y);
@@ -179,8 +179,8 @@ export function districts(c: Towns) {
     c.hall(6,0,5,7,tile,ecru);
     maple(c,x-9,y+5,x%3 === 0);
   }
-  for (const [x,y] of [[581,250],[613,222],[757,316],[731,217],[841,204],[879,133],[663,317],
-    [467,242],[406,434],[432,527],[512,384],[597,373],[679,435],[281,369],[169,235],[300,361]]) {
+  for (const [x,y] of [[581,250],[613,222],[757,316],[711,195],[841,204],[879,133],[653,161],
+    [467,242],[406,434],[432,527],[512,384],[597,373],[679,435],[272,369],[169,235],[298,354]]) {
     if (crowded(x,y,25)) continue;
     maple(c,x,y,true);
     maple(c,x+8,y+5,false);

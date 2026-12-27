@@ -3,7 +3,7 @@ import { PIECES } from '../data/pieces';
 import { scoringCard } from '../data/scoringCards';
 import { emptyShownFacts } from './facts';
 import { hopsFromBeijing } from './graph';
-import { shuffle } from './rng';
+import { pickOne, randInt, shuffle } from './rng';
 import type { CityId, GameState, PieceId, PlayerState, Rng } from './types';
 
 export const PLAYER_COUNT = 6;
@@ -107,6 +107,13 @@ export function dealScoringDeck(rng: Rng, players: PlayerState[], faceUp: CityId
 export function startGame(rng: Rng, pieces?: PieceId[]): GameState {
   const players = createPlayers(rng, pieces);
   const scoringOrder = dealScoringDeck(rng, players);
+  // Only rebalance the opening draw. Keep both the displaced card and the hidden goals intact.
+  if (scoringOrder.slice(0, 3).every(id => hopsFromBeijing(id) >= 4)) {
+    const nearby = scoringOrder.filter(id => hopsFromBeijing(id) <= 2);
+    const replacement = scoringOrder.indexOf(pickOne(rng, nearby));
+    const slot = randInt(rng, 3);
+    [scoringOrder[slot], scoringOrder[replacement]] = [scoringOrder[replacement]!, scoringOrder[slot]!];
+  }
   return {
     ...createInitialState(),
     phase: 'awaitRoll',

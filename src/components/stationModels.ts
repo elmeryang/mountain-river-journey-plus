@@ -22,6 +22,80 @@ export function wayStation(c: Towns, id: CityId) {
   };
 
   switch (id) {
+    case 'shijiazhuang': // Zhaozhou Bridge with open spandrels.
+      pool();
+      for (let i=-6;i<=6;i++) {
+        const x=i*1.85, y=9-.05*x*x;
+        add('block',cream,x,y,0,2.6,2.4,8,-Math.atan(.1*x));
+        add('block',slate,x,11-.012*x*x,0,2,1.8,8.4,-.024*x);
+        if (i%2===0) for (const z of [-3.6,3.6]) {
+          add('post',cream,x,12.8-.012*x*x,z,.65,3);
+          add('ball',white,x,14.3-.012*x*x,z,.85);
+        }
+      }
+      for (const s of [-1,1]) {
+        add('block',slate,s*10.8,3,0,3.3,6,9);
+        add('block',cream,s*8,8,0,1.6,4,8);
+        for (const z of [-3.6,3.6]) add('block',cream,s*5.7,13,z,12,1,1,-s*.14);
+      }
+      break;
+    case 'taiyuan': // Twin pagodas.
+      add('block',slate,0,1,0,22,2,11);
+      for (const s of [-1,1]) {
+        const x=5.8*s, z=-2*s;
+        for (let i=0;i<6;i++) {
+          const y=3.4+i*3.2, r=4.1-i*.39;
+          add('post',sand,x,y,z,r,3.2);
+          add('post',wood,x,y+1.3,z,r+1,.9);
+          add('block',ink,x,y-.2,z+r,1.3,1.9,.4);
+        }
+        add('peak',jade,x,22,z,3.4,4);
+        add('ball',gold,x,24,z,1.1);
+      }
+      break;
+    case 'jinan': // Three bubbling springs below a pavilion.
+      pool(0x158f98);
+      c.hall(-3,2,-5,12,jade,white);
+      for (const [x,z,h] of [[-7,4,7],[0,5,11],[7,3,8]]) {
+        add('ball',water,x,3,z,4.5,2.4,3.8);
+        add('ball',0x80ebff,x,2+h*.4,z,2.7,h*.57,2.6);
+        add('ball',white,x,h+1,z,2.2,1.5,2);
+        add('ball',white,x+1,h+4,z,1.1);
+      }
+      add('block',wood,9,8,-4,2,15,2);
+      for (const x of [5,9,12]) add('ball',grass,x,15,-4,2.4,5,3);
+      break;
+    case 'hefei': // A model atom on Science Island.
+      pool();
+      add('post',jade,0,2,0,9,3,7);
+      add('post',gold,0,4,0,6,1);
+      add('post',slate,0,8,0,1.5,8);
+      add('ball',0xff6426,0,14,0,4.6);
+      for (const tilt of [-.95,0,.95]) {
+        for (let i=0;i<24;i++) {
+          const a=i*Math.PI/12, u=11*Math.cos(a), v=4*Math.sin(a);
+          const x=u*Math.cos(tilt)-v*Math.sin(tilt);
+          const y=u*Math.sin(tilt)+v*Math.cos(tilt);
+          const r=tilt+Math.atan2(4*Math.cos(a),-11*Math.sin(a));
+          add('block',blue,x,14+y,3*tilt,3.1,1,1,r);
+          if (i===(tilt<0 ? 12 : 0)) add('ball',gold,x,14+y,3*tilt,2);
+        }
+      }
+      break;
+    case 'xining': // White stupas with gold finials.
+      add('block',red,0,2,0,22,4,11);
+      add('block',gold,0,4,0,23,1,12);
+      for (const x of [-7,0,7]) {
+        const s=x===0 ? 1 : .7, z=x===0 ? -2 : 2;
+        add('block',white,x,4+2*s,z,8*s,4*s,8*s);
+        add('post',red,x,4+4*s,z,4.5*s,1.5*s);
+        add('ball',white,x,4+8*s,z,4.6*s,5*s,4.6*s);
+        add('block',blue,x,4+8*s,z+4.4*s,2.5*s,3*s,.7);
+        add('peak',gold,x,4+15*s,z,3*s,9*s);
+        add('post',red,x,4+18*s,z,2.5*s,1);
+        add('ball',gold,x,4+20*s,z,1.4*s);
+      }
+      break;
     case 'hami': // A striped melon and a honey-coloured cut face.
       add('ball',0xecab32,-3,9,-2,9,9.5,7.5);
       for (const s of [-1,1]) {
@@ -41,15 +115,6 @@ export function wayStation(c: Towns, id: CityId) {
       add('ball',jade,5,20,0,5.8,1.6,3.2,.42);
       add('ball',0xe3762d,-5,8,4.3,3.6,3,1.7);
       break;
-    case 'ruoqiang': // A rammed-earth beacon on the edge of the desert.
-      add('roof',sand,-3,7,0,14,14,14);
-      add('block',wood,-3,14,0,10,1,10);
-      add('block',0xe4ad63,-3,16,0,9,3,9);
-      for (const x of [-6,-3,0]) add('block',cream,x,18,3.4,2,2,2);
-      for (const x of [-5,-1]) add('block',ink,x,16,4.6,1.5,1.8,.5);
-      for (const x of [4,7,10]) add('block',sand,x,4,3,2,13-x*.64,5);
-      add('block',wood,-3,4,7,3,7,1);
-      break;
     case 'zhangye': // Bands follow the tilted layers of the Danxia hills.
       for (const [x,z,h,r] of [[-6,-3,17,.3],[3,-3,23,-.26],[2,4,12,.19]]) {
         [red,sand,cream,0xc34938,gold,0x933a3a].forEach((color,i)=>{
@@ -57,28 +122,6 @@ export function wayStation(c: Towns, id: CityId) {
           const w=12-i*1.35;
           add('block',color,x-(y-h/2)*Math.sin(r),y,z,w,h/6+.8,w*.72,r);
         });
-      }
-      break;
-    case 'nagqu': // Yak with a saddle blanket, curved horns and a brass bell.
-      for (const x of [-6,4]) add('block',ink,x,3,-1,3,6,7);
-      add('ball',0x482524,-1,9,-2,10,7.8,6);
-      add('block',red,-3,15,-1,7,3,11);
-      add('block',gold,-3,13,4,7,1.5,1.5);
-      add('ball',ink,5,11,3,5.7,6,5);
-      for (const side of [-1,1]) {
-        add('block',cream,5+side*5,15,3,6,2.5,2.5,side*.3);
-        add('peak',cream,5+side*8,18,3,1.6,6);
-        add('block',white,5+side*2.7,12,7,.95,1.4,1);
-      }
-      add('ball',sand,5,9,7.5,3.5,2,1.9);
-      add('post',gold,5,4.5,6,1.7,2.5);
-      break;
-    case 'yushu':
-      snow(-3,-3,8,23);
-      snow(6,-2,6,15);
-      for (const s of [-1,0,1]) {
-        add('block',s===0 ? water : 0x177ca4,s*5,1,4,3.7,1.8,11,0,s*.43);
-        add('block',white,s*6,2,6,2.6,.45,1,0,s*.43);
       }
       break;
     case 'chamdo': // Twin valleys and a suspension footbridge.
@@ -263,17 +306,6 @@ export function wayStation(c: Towns, id: CityId) {
       add('ball',gold,0,17,0,2);
       add('block',red,0,5,9.7,6,8,1);
       add('block',wood,0,5,10.2,4,7,1);
-      break;
-    case 'xilinhot':
-      pool(grass);
-      for (const x of [-5,4]) add('block',wood,x,4,0,2.5,6,6);
-      for (const x of [-6,0,5]) add('ball',white,x,10,0,6,6,6);
-      add('ball',cream,0,14,-1,7,5,6);
-      add('ball',ink,6,12,4,4.5,5.5,4);
-      for (const s of [-1,1]) {
-        add('ball',wood,6+5*s,14,4,2.7,1.5,1.6,.4*s);
-        add('block',white,6+2*s,13,7.5,1.2,1.6,1);
-      }
       break;
     case 'changchun':
       for (const s of [-1,1]) {

@@ -6,10 +6,11 @@ import type { CityId } from '../game/types';
 // Each card recording ends in a spoken points award. Preview playback stops
 // in the pause before it. Never play an unmarked award track on inspection.
 export const previewSeconds: Partial<Record<CityId,number>> = {
-  changsha:3.40, chengdu:4.56, chongqing:4.94, dunhuang:3.58, fuzhou:4.06, golmud:3.86,
-  guangzhou:3.72, haikou:4.69, hangzhou:4.59, harbin:3.49, kunming:3.41, lanzhou:5.11,
+  changsha:3.40, chengdu:4.56, chongqing:4.94, dunhuang:3.97, fuzhou:4.06, golmud:4.06,
+  guangzhou:3.72, haikou:4.69, hangzhou:4.59, harbin:3.49, kunming:3.26, lanzhou:5.11,
   lhasa:5.51, nanjing:6.00, shanghai:4.52, shenyang:4.27, tianjin:5.16, urumqi:3.19,
-  wuhan:5.29, xian:5.17, zhengzhou:5.54, taiwan:4.68, hongkong:4.44, macau:6.23,
+  wuhan:5.29, xian:5.17, zhengzhou:5.54, taiwan:4.52, hongkong:4.44, macau:6.23,
+  kashgar:4.73, yining:6.24, hotan:5.28, shigatse:5.05,
 };
 
 let flip: Promise<AudioBuffer | null> | undefined;

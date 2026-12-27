@@ -9,7 +9,7 @@ import { startGame } from '../../src/game/setup';
 describe('reducer and match lifecycle', () => {
   it('starts six players in Beijing with destinations and scoring cards', () => {
     const state = startGame(mulberry32(11));
-    expect(new Set(SCORING_CARDS.map(c => c.points))).toEqual(new Set([1,2,3,4]));
+    expect(new Set(SCORING_CARDS.map(c => c.points))).toEqual(new Set([1,2,3,4,5]));
     const secrets = new Set(state.players.map(p => p.destinationId));
     for (const id of [...state.scoringFaceUp,...state.scoringDeck]) expect(secrets.has(id)).toBe(false);
     expect(state.players).toHaveLength(6);

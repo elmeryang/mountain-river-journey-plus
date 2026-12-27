@@ -76,7 +76,7 @@ it('awards newly dealt cards immediately to all waiting players, once per card, 
   expect(publicBoard(moved).scores).toEqual([1,0,0]);
   const n=reduceGame(moved,{type:'DISMISS_SCORING'},rng);
   const board=publicBoard(n);
-  expect(board).toMatchObject({scores:[1,4,4],currentPlayerIndex:1,prize:'kunming',waiting:[1,2]});
+  expect(board).toMatchObject({scores:[1,3,3],currentPlayerIndex:1,prize:'kunming',waiting:[1,2]});
   expect(isPublicBoardState(board)).toBe(true);
   expect(isPublicBoardState({...board,waiting:[1,0]})).toBe(false);
   expect(n.players[1].hand).toEqual([]);
@@ -90,7 +90,7 @@ it('awards newly dealt cards immediately to all waiting players, once per card, 
   const right=run(submitted,{type:'TIMEOUT',id:quiz.id,now:quiz.deadline},rng);
   expect(right.game!.quiz!.awards).toEqual([{playerId:1,points:2}]);
   const next=run(right,{type:'DISMISS_SCORING'},rng).game!;
-  expect(publicBoard(next)).toMatchObject({scores:[1,6,4],prize:null,currentPlayerIndex:1});
+  expect(publicBoard(next)).toMatchObject({scores:[1,5,3],prize:null,currentPlayerIndex:1});
   expect(next.players[1].scoringCards).toEqual(['kunming']);
 });
 
@@ -104,7 +104,7 @@ it('allows multiple waiting awards, and a stay does not mint more points',()=>{
   let state=moved;
   while(state.scoringOverlay) state=reduceGame(state,{type:'DISMISS_SCORING'},rng);
   const stayed=reduceGame({...state,phase:'awaitMove'},{type:'STAY'},rng);
-  expect(publicBoard(stayed).scores).toEqual([1,4,2]);
+  expect(publicBoard(stayed).scores).toEqual([1,3,2]);
   expect(stayed.scoringOverlay).toBeNull();
   const onCard=plan(['blue']);
   onCard.players[0].cityId='tianjin';

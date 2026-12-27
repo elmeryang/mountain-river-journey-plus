@@ -32,7 +32,7 @@ it('has 20 original prompts and three distinct choices per collectible city',()=
       prompts.add(q);
     }
   }
-  expect(prompts.size).toBe(480);
+  expect(prompts.size).toBe(560);
 });
 
 it('uses all 20 before repeating, without exposing the key or bank in snapshots',()=>{

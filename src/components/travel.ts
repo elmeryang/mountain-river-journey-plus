@@ -19,8 +19,12 @@ const bends: Partial<Record<CityId, Bends>> = {
   xiamen: { taiwan: [729, 516], hongkong: [645, 549] },
   guangzhou: { hongkong: [638, 566], macau: [603, 560], haikou: [572, 556] },
   macau: { hongkong: [658, 609] },
-  xian: { beijing: [578, 254] },
-  beijing: { harbin: [746, 158] },
+  xian: { beijing: [598, 296] },
+  zhengzhou: { wuhan: [603, 369], nanjing: [687, 309] },
+  wuhan: { nanjing: [706, 410] },
+  korla: { golmud: [264, 299] },
+  zhangjiakou: { shijiazhuang: [588, 229], hulunbuir: [603, 81] },
+  beijing: { harbin: [746, 158], shenyang: [732, 201] },
 };
 
 export function track(from: CityId, to: CityId) {
