@@ -301,8 +301,8 @@ export const CITIES: CityDef[] = [
   {
     id: 'fuzhou',
     name: '福州',
-    x: 714,
-    y: 499,
+    x: 715,
+    y: 481,
     elevation: 12,
     band: 'coast',
     landmark: 'sanfang',
@@ -316,8 +316,8 @@ export const CITIES: CityDef[] = [
   {
     id: 'guangzhou',
     name: '广州',
-    x: 628,
-    y: 536,
+    x: 606,
+    y: 523,
     elevation: 11,
     band: 'coast',
     landmark: 'cantontower',
@@ -331,8 +331,8 @@ export const CITIES: CityDef[] = [
   {
     id: 'haikou',
     name: '海口',
-    x: 585,
-    y: 602,
+    x: 571,
+    y: 604,
     elevation: 14,
     band: 'coast',
     landmark: 'arcade',
@@ -341,6 +341,30 @@ export const CITIES: CityDef[] = [
       { id: 'haikou-land', category: '地貌', text: '琼州海峡对望雷州半岛，骑楼老街吹着海风。' },
       { id: 'haikou-history', category: '历史', text: '骑楼南洋风格浓郁，记录了侨乡港口的往来。' },
       { id: 'haikou-dialect', category: '方言', text: '海南方言属闽语一支，听起来轻快又有海味。' },
+    ],
+  },
+  {
+    id: 'taiwan', name: '台湾', x: 762, y: 527, elevation: 10, band: 'coast', landmark: 'taipei101',
+    facts: [
+      { id: 'taiwan-land', category: '地貌', text: '在台湾的日月潭坐船，湖面的倒影会把远山连成一圈。' },
+      { id: 'taiwan-food', category: '美食', text: '夜市里的蚵仔煎把鲜蚵、鸡蛋和青菜煎在一起，再淋上甜咸的酱汁。' },
+      { id: 'taiwan-history', category: '历史', text: '台北一〇一大楼的外观像一节节向上生长的竹子。' },
+    ],
+  },
+  {
+    id: 'hongkong', name: '香港', x: 695, y: 596, elevation: 5, band: 'coast', landmark: 'victoria',
+    facts: [
+      { id: 'hongkong-land', category: '地貌', text: '天星小轮穿过维多利亚港，把香港岛和九龙半岛连在一起。' },
+      { id: 'hongkong-food', category: '美食', text: '菠萝包的酥皮烤出菠萝般的花纹，里面通常没有菠萝。' },
+      { id: 'hongkong-dialect', category: '方言', text: '香港的双层电车会响铃提醒行人，大家亲切地叫它“叮叮车”。' },
+    ],
+  },
+  {
+    id: 'macau', name: '澳门', x: 629, y: 588, elevation: 8, band: 'coast', landmark: 'stpaul',
+    facts: [
+      { id: 'macau-history', category: '历史', text: '沿着石阶走到大三巴牌坊前，抬头能看到石墙上细致的雕刻。' },
+      { id: 'macau-food', category: '美食', text: '刚出炉的葡式蛋挞外皮酥脆，蛋奶馅上点缀着焦糖色的斑点。' },
+      { id: 'macau-land', category: '地貌', text: '议事亭前地的黑白石子铺成波浪纹，走起来就像踩着海浪。' },
     ],
   },
   station('hami', '哈密', 283, 207, 760, '美食', '切开一只哈密瓜，果肉清甜，瓜瓤透着金黄。'),
@@ -361,7 +385,7 @@ export const CITIES: CityDef[] = [
   station('kashgar', '喀什', 65, 305, 1290, '美食', '走进老城，馕坑旁的烤包子刚出炉。'),
   station('hotan', '和田', 151, 296, 1370, '历史', '古时驼队沿着昆仑山北麓的绿洲向西而行。'),
   station('shigatse', '日喀则', 205, 417, 3840, '地貌', '雅鲁藏布江流过河谷，两岸铺开青稞田。'),
-  station('xiamen', '厦门', 685, 544, 15, '美食', '沙茶面里有浓浓的花生香，还能加上新鲜海味。'),
+  station('xiamen', '厦门', 690, 528, 15, '美食', '沙茶面里有浓浓的花生香，还能加上新鲜海味。'),
   station('zhangjiakou', '张家口', 587, 190, 720, '历史', '风从山口吹过，长城沿着山脊蜿蜒。'),
   station('hohhot', '呼和浩特', 507, 171, 1060, '美食', '清晨的茶馆里，烧麦配着一壶热奶茶。'),
   station('yinchuan', '银川', 468, 224, 1110, '地貌', '贺兰山脚下，黄河水流进一条条灌渠。'),

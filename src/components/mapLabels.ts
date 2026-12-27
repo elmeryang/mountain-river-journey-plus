@@ -2,9 +2,12 @@ import type { CityId } from '../game/types';
 
 type Label = { x: number; y: number; w: number; h: number };
 
+// Zooming the board 2× makes the lettering about 32% larger.
+export const labelScale = (zoom:number) => Math.min(4, Math.max(1, zoom)) ** .4;
+
 // In the overview, separate neighbouring nameplates along the shorter
 // overlap. Keep the map, rail junctions and the 3D scenery at their true sites.
-export function spaceLabels(boxes: Label[], width: number, height: number) {
+export function spaceLabels(boxes: Label[], width: number, height: number, keepInFrame = true) {
   for (let pass = 0; pass < 16; pass++) {
     let changed = false;
     for (let i = 0; i < boxes.length; i++) {
@@ -27,6 +30,7 @@ export function spaceLabels(boxes: Label[], width: number, height: number) {
           b.y -= by;
         }
       }
+      if (!keepInFrame) continue;
       a.x = Math.min(width - a.w/2 - 2, Math.max(a.w/2 + 2,a.x));
       a.y = Math.min(height - a.h/2 - 4, Math.max(a.h/2 + 2,a.y));
     }

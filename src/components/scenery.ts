@@ -373,6 +373,87 @@ function landmark(c: Towns, id: CityId) {
         for (const z of [-6,2,9]) add('ball',red,3*s,8,z,1.7,2.6,1.7);
       }
       break;
+    case 'taiwan': {
+      // Eight jade glass sections and a flared cornice on each tier.
+      const glass=0x208684, light=0x8cddd0;
+      add('block',jade,0,5,-2,13,10,12);
+      for (let i=0;i<8;i++) {
+        const y=11+i*4.2, w=11-i*.32;
+        add('block',glass,0,y,-2,w,4.2,w);
+        add('block',jade,0,y+1.55,-2,w+1.6,1,w+1.6);
+        add('block',light,0,y+2,-2,w+2,.4,w+2);
+        for (const s of [-1,1]) {
+          add('block',light,s*w*.35,y,-2+w*.5,.48,3.2,.4);
+          add('block',gold,s*(w*.5+.5),y+2.1,-2+w*.5,.8,1.2,.9,s*-.28);
+        }
+      }
+      add('block',jade,0,44,-2,5,5,5);
+      add('post',gold,0,49,-2,.72,7);
+      add('ball',gold,0,52.8,-2,1.12);
+      for (const s of [-1,1]) {
+        add('block',blue,s*10,4,-3,6,8,9);
+        add('block',gold,s*10,8,-3,6.5,1.4,9.5);
+        add('block',dark,s*9,5,6,1.8,10,2,s*-.2);
+        for (const [x,y,r] of [[8,10,4.5],[13,9,3.4],[11,13,3.3]]) {
+          add('ball',y>10?0xffa7a3:0xe45066,s*x,y,6,r,r*.8,r);
+        }
+      }
+      break;
+    }
+    case 'hongkong': {
+      // Victoria Harbour. A red-sailed junk in front of the skyline.
+      lake();
+      for (const [x,h,w,color] of [[-12,19,5,0x448fa9],[-5,31,7,blue],[3,16,5,jade],[10,26,7,0x3e91ab]]) {
+        add('block',color,x,h/2,-7,w,h,6);
+        add('block',ivory,x,h,-7,w,.8,6);
+        for (let y=4;y<h-1;y+=3) add('block',gold,x,y,-3.86,w-1,.65,.45);
+      }
+      for (const s of [-1,1]) {
+        add('post',white,-5+s*2.5,33,-7,.38,6);
+        for (const y of [9,19,27]) add('block',white,-5,y,-3.3,.72,10,1,s*.64);
+      }
+      add('ball',dark,0,4,6,15,3.8,4.6);
+      add('block',gold,0,6,6,28,1,7);
+      for (const [x,h,w] of [[-9,11,6],[0,19,10],[10,13,6]]) {
+        add('post',dark,x,7+h*.5,6,.59,h+2);
+        for(let i=0;i<4;i++) {
+          const width=w*(1-i*.115), y=7+(i+.5)*h/4;
+          add('block',i%2?red:0xeb4420,x-i*.25,y,7,width,h/4+.3,1.6,0,-.14);
+          add('block',0x8d2518,x-i*.25,y+h/8,7,width+.6,.55,1.9,0,-.14);
+        }
+      }
+      break;
+    }
+    case 'macau': {
+      // The freestanding stone façade, with three archways and a stepped gable.
+      const sandstone=0xe8b77d, trim=0xbc7944;
+      for(let i=0;i<5;i++) add('block',i%2?0xe5c299:ivory,0,i+.5,5-i,32-i,1,18-i*2);
+      for (const [level,w] of [30,29,21,12].entries()) {
+        const y=5+level*7;
+        add('block',sandstone,0,y+3,-3,w,7,4);
+        add('block',trim,0,y+6,-3,w+1,1.5,5.5);
+        add('block',ivory,0,y+7,-3,w+2,.94,6.5);
+        for (const side of [-1,1]) {
+          const x=side*(w/2-1);
+          add('post',ivory,x,y+3,0,1.05,6);
+          add('post',trim,x,y+6,0,1.3,.9);
+          add('ball',gold,x,y+8,-3,1.05);
+        }
+        for (const x of level<2 ? [-9,0,9] : [0]) {
+          add('block',dark,x,y+2,-.8,4,4,1);
+          add('ball',dark,x,y+3.8,-.8,2,1.85,.6);
+          for(const s of [-1,1]) add('post',ivory,x+2.9*s,y+2.9,0,.65,5.8);
+        }
+      }
+      for (const s of [-1,1]) {
+        add('block',trim,s*3.3,34,-3,8,1.5,6,-s*.43);
+        add('ball',jade,13*s,6,7,4.2,4,4);
+        for (let i=0;i<3;i++) add('ball',i===1?0xfb6d95:0xc51e58,s*(10+i*2.4),7+i%2*2,8,2.2);
+      }
+      add('block',dark,0,38,-3,.9,6,1);
+      add('block',dark,0,39,-3,4,1,1);
+      break;
+    }
     case 'haikou':
       for (const [x,h,color] of [[-11,21,0xf68b4b],[0,26,0xffc747],[11,19,0x46b8aa]]) {
         add('block',color,x,h/2,-3,11,h,12);
@@ -413,7 +494,8 @@ export function scenery() {
   for (const edge of EDGES) {
     const { point, count } = track(edge.from, edge.to);
     const bridge = edge.from === 'haikou' || edge.to === 'haikou' ||
-      edge.from === 'yantai' || edge.to === 'yantai';
+      edge.from === 'yantai' || edge.to === 'yantai' ||
+      edge.to === 'taiwan' || edge.to === 'hongkong' || edge.to === 'macau';
     for (let i = 1; i < count; i++) {
       const { x,y } = point(i/count);
       c.base = ground(x, y);
@@ -429,7 +511,7 @@ export function scenery() {
     c.base = ground(city.x, city.y);
     carveTown(c,city.id,city.x > 690 ? -.31 : .28);
   }
-  for (const [x,y] of [[895,436],[820,564],[725,607],[846,319]]) {
+  for (const [x,y] of [[895,436],[820,564],[824,640],[846,319]]) {
     c.base = ground(x,y-4);
     c.base.y = -5.8;
     c.heading = y > 440 ? -.24 : .32;

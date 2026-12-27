@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CITIES, cityById, isStation } from '../data/cities';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
@@ -6,7 +6,7 @@ import { scoringCard } from '../data/scoringCards';
 import { pathEdges } from '../game/graph';
 import { shorePath as outline } from './shore';
 import { track, type Table } from './travel';
-import { tappedCity } from './mapLabels';
+import { labelScale, tappedCity } from './mapLabels';
 import { useAtlas } from './useAtlas';
 import { useBoardScene } from './useBoardScene';
 import type { CityId, GameState } from '../game/types';
@@ -32,10 +32,11 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
   const focus = !overview && onSelectCity ? {...state, aim} : undefined;
   const { atlas, inspection, controls } = useAtlas(viewport, interactive && !moving, choosingGo, focus);
   const { canvas, attempt, ready, message, retry } = useBoardScene({
-    ...state, overview, atlas, inspection, aim, preview,
+    ...state, overview, atlas, inspection: inspection?.shot, aim, preview,
   });
   const [printed, setPrinted] = useState(false);
-  const wide = overview || inspection?.fov === 4 || (!ready && !!(atlas.x || atlas.y || atlas.zoom !== 1));
+  const zoom = ready && inspection ? inspection.zoom : atlas.zoom;
+  const wide = overview || inspection?.shot.fov === 4 || (!ready && !!(atlas.x || atlas.y || atlas.zoom !== 1));
   const target = preview?.at(-1);
   const selected = new Set(pathEdges(preview ?? []).map(edge => edge.id));
 
@@ -54,7 +55,9 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
 
   return (
     <>
-      <div ref={viewport} data-zoom={wide ? atlas.zoom : undefined} data-interactive={interactive} className={'viewport' + (ready ? ' live' : printed ? ' printed' : '') + (wide ? ' wide' : ' focused')} role="region" aria-label="山河地图">
+      <div ref={viewport} data-zoom={wide ? atlas.zoom : undefined} data-interactive={interactive}
+        style={{ '--label-scale': labelScale(zoom) } as CSSProperties}
+        className={'viewport' + (ready ? ' live' : printed ? ' printed' : '') + (wide ? ' wide' : ' focused')} role="region" aria-label="山河地图">
         <div className="map-board" style={wide && !ready ? {
           width: 'calc(min(102.67cqw, 140.85cqh) * ' + atlas.zoom + ')',
           transform: 'translate(' + (-50-atlas.x/10) + '%, ' + (-50-atlas.y/6.6) + '%)',
@@ -143,7 +146,7 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
               );
             })}
           </div>
-          <div className="legend"><b>分</b> 风物城</div>
+          <div className="legend"><b>分</b> 有卡城市</div>
         </div>
       </div>
       {message && <div className="map-recovery">

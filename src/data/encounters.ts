@@ -253,6 +253,21 @@ export const ENCOUNTERS = {
     good: { title: '船闸放行', line: '船闸刚好开启，顺利过坝！免费走一站！', effect: 'adjacent' },
     bad: { title: '排队过闸', line: '前面还有好几艘大船要过闸。下回合只掷一颗骰子。', effect: 'single' },
   },
+  taiwan: {
+    tile: 50,
+    good: { title: '日月潭晨光', line: '日月潭的晨雾散了，湖面像一面镜子。加一分！', effect: 'one' },
+    bad: { title: '山路起雾', line: '阿里山起雾了，慢慢走。下回合只能走一站。', effect: 'short' },
+  },
+  hongkong: {
+    tile: 51,
+    good: { title: '叮叮车进站', line: '叮叮车来了，送你一张自选车票！', effect: 'ticket' },
+    bad: { title: '渡轮停航', line: '海上风浪太大，渡轮停航了。退回上一站。', effect: 'back' },
+  },
+  macau: {
+    tile: 52,
+    good: { title: '蛋挞出炉', line: '赶上第一炉葡式蛋挞，外酥里嫩。加一分！', effect: 'one' },
+    bad: { title: '小巷绕路', line: '在小巷里多绕了一圈，下回合只能摇一颗骰子。', effect: 'single' },
+  },
 } as const satisfies Record<CityId, {
   tile: number;
   good: { title: string; line: string; effect: string };

@@ -60,6 +60,7 @@
   padding: .33em .6em;
   background: linear-gradient(90deg,transparent,#113c38ed 12% 88%,transparent);
 }
+.postcard-preview { width: 100% }
 .reveal-flip {
   width: 100%;
   position: relative;

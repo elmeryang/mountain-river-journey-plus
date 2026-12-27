@@ -38,8 +38,12 @@ describe('app UI flows', () => {
     expect(screen.queryByRole('button', {name:'线路提示'})).toBeNull();
     expect(screen.queryByText('自选')).toBeNull();
     expect(screen.queryByText('撤回')).toBeNull();
-    await user.keyboard('{ArrowRight}{Enter}');
-    expect(screen.getByLabelText('路线选择')).toBeInTheDocument();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByLabelText('路线选择')).toHaveTextContent('北京 →');
+    expect(screen.getByRole('button',{name:'确认前行'})).toBeEnabled();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByLabelText('路线选择')).toBeNull();
+    expect(screen.queryByRole('button',{name:'掷骰'})).toBeNull();
   });
 
   it('restores hints for the next player and lets one tap select a multi-stop destination', async () => {

@@ -4,15 +4,15 @@ import App from '../../src/App';
 
 it('previews art without collecting, and distinguishes the wallet from both GO choices', async () => {
   const user = userEvent.setup();
-  let value = .1;
+  let value = .091;
   render(<App rng={() => value} />);
   const click = (name: string) => user.click(screen.getByRole('button', {name}));
   await click('熊猫');
   await click('醒狮');
   await click('开始旅程');
   await click('跳过讲解');
-  await click('沈阳风物卡，2分，查看介绍');
-  expect(screen.getByRole('dialog', {name:'风物卡介绍'})).toHaveTextContent('八角大殿');
+  await click('沈阳城市卡，2分，查看介绍');
+  expect(screen.getByRole('dialog', {name:'城市卡介绍'})).toHaveTextContent('八角大殿');
   await click('放回桌面');
   expect(screen.getByLabelText('当前旅人')).toHaveTextContent('0 分');
   await click('掷骰');
@@ -42,10 +42,9 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   expect(screen.getByRole('dialog',{name:'得分卡'})).toHaveTextContent('当前积分 2 分');
   vi.useFakeTimers();
   try {
-    act(()=>screen.getByRole('button',{name:'收下风物卡'}).click());
-    expect(screen.getByRole('dialog',{name:'风物抢答'})).toHaveTextContent('沈阳');
+    act(()=>screen.getByRole('button',{name:'收下城市卡'}).click());
+    expect(screen.getByRole('dialog',{name:'城市抢答'})).toHaveTextContent('沈阳');
     expect(screen.queryByRole('button',{name:'熊猫选A'})).toBeNull();
-    act(()=>vi.advanceTimersByTime(3100));
     expect(screen.getByText('读题中')).toBeVisible();
     expect(screen.queryByRole('button',{name:'熊猫选A'})).toBeNull();
     act(()=>vi.advanceTimersByTime(16000));
@@ -57,4 +56,22 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   await click('接过手机');
   expect(screen.getByLabelText('当前旅人')).toHaveTextContent('醒狮');
   expect(screen.getByLabelText('城市见闻')).toHaveTextContent('熊猫在沈阳的见闻');
+});
+
+it('previews Zhengzhou without an award or a quiz while both travelers are in Beijing',async()=>{
+  const user=userEvent.setup();
+  render(<App rng={()=>.25} />);
+  const click=(name:string)=>user.click(screen.getByRole('button',{name}));
+  await click('熊猫');
+  await click('醒狮');
+  await click('开始旅程');
+  await click('跳过讲解');
+  await click('郑州城市卡，1分，查看介绍');
+  const preview=screen.getByRole('dialog',{name:'城市卡介绍'});
+  expect(preview).toHaveTextContent('预览 · 未计分');
+  expect(preview.querySelector('.reveal-flip,.reveal-points,.particles')).toBeNull();
+  await click('放回桌面');
+  expect(screen.getByLabelText('当前旅人')).toHaveTextContent('0 分');
+  expect(screen.getByRole('button',{name:'郑州城市卡，1分，查看介绍'})).toBeEnabled();
+  expect(screen.queryByRole('dialog',{name:'城市抢答'})).toBeNull();
 });

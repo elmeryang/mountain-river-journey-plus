@@ -5,7 +5,7 @@ import { ENCOUNTERS, effects, odds } from '../data/encounters';
 import './storyAtlas.css';
 
 const cities = [...CITIES].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
-const filters = ['全部', '风物城', '其他站点'] as const;
+const filters = ['全部', '有卡城市', '其他站点'] as const;
 
 export function EventList({volume}:{volume:number}) {
   const audio=useRef<HTMLAudioElement>(null);
@@ -18,7 +18,7 @@ export function EventList({volume}:{volume:number}) {
     return ()=>{ if (track && !track.paused) track.pause(); };
   },[]);
   const visible=cities.filter(({id,name})=>{
-    if (group!=='全部' && !!scoringCard(id)!==(group==='风物城')) return false;
+    if (group!=='全部' && !!scoringCard(id)!==(group==='有卡城市')) return false;
     const {good,bad}=ENCOUNTERS[id];
     return [name,id,good.title,bad.title,effects[good.effect],effects[bad.effect]].some(
       text=>text.includes(query.trim().toLowerCase()));
@@ -56,7 +56,7 @@ export function EventList({volume}:{volume:number}) {
         <div className="atlas-model">
           <img src={import.meta.env.BASE_URL+'art/cities/'+id+'.webp'} alt="" loading="lazy"/>
           <h3>{name}</h3>
-          <small>{points?'风物卡 '+points+' 分':id==='beijing'?'出发地':'驿站'}</small>
+          <small>{points?'城市卡 '+points+' 分':id==='beijing'?'出发地':'驿站'}</small>
         </div>
         <div className="atlas-pair">
           {(['good','bad'] as const).map(outcome=>{
@@ -79,14 +79,14 @@ export function StoryAtlas() {
     <header>
       <a href="./">‹ 返回游戏</a>
       <h1>山河奇遇录</h1>
-      <p>50 座城市，100 段旅途故事。点事件听配音。</p>
+      <p>{cities.length} 个站点，{cities.length*2} 段旅途故事。点事件听配音。</p>
       <div className="atlas-odds">
         <b>{odds.good}% 喜遇</b><b>{odds.bad}% 波折</b><b>{odds.quiet}% 平安</b>
       </div>
     </header>
     <div className="atlas-body">
       <p>每次用票走到终点都重新抽签，同一站可以多次触发。路过、原地停留、免费移动和被迫折返不抽奇遇。</p>
-      <p>只有停在当前亮出风物卡的城市才收卡。新翻出的卡正好是你所在的城市，也能得分。</p>
+      <p>只有停在当前亮出城市卡的城市才收卡。新翻出的卡正好是你所在的城市，也能得分。</p>
       <EventList volume={.85}/>
     </div>
   </main>;

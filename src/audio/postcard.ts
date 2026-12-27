@@ -3,6 +3,15 @@ import { prepareLine } from './encounter';
 import { rollSound } from './RollSound';
 import type { CityId } from '../game/types';
 
+// Each card recording ends in a spoken points award. Preview playback stops
+// in the pause before it. Never play an unmarked award track on inspection.
+export const previewSeconds: Partial<Record<CityId,number>> = {
+  changsha:3.40, chengdu:4.56, chongqing:4.94, dunhuang:3.58, fuzhou:4.06, golmud:3.86,
+  guangzhou:3.72, haikou:4.69, hangzhou:4.59, harbin:3.49, kunming:3.41, lanzhou:5.11,
+  lhasa:5.51, nanjing:6.00, shanghai:4.52, shenyang:4.27, tianjin:5.16, urumqi:3.19,
+  wuhan:5.29, xian:5.17, zhengzhou:5.54, taiwan:4.68, hongkong:4.44, macau:6.23,
+};
+
 let flip: Promise<AudioBuffer | null> | undefined;
 
 export function preparePostcard(city: CityId) {
@@ -20,7 +29,8 @@ export function preparePostcard(city: CityId) {
 export function readPostcard(city: CityId, volume: number, ended: () => void, earned = false) {
   const ctx = rollSound.output;
   if (!volume || !ctx?.decodeAudioData) return;
-  const voice = preparePostcard(city);
+  if (!earned && !previewSeconds[city]) return;
+  const voice = earned ? preparePostcard(city) : prepareLine('card-' + city);
   const sources: AudioBufferSourceNode[] = [];
   let active = true;
   const bus = ctx.createGain();
@@ -38,9 +48,10 @@ export function readPostcard(city: CityId, volume: number, ended: () => void, ea
     source.buffer = buffer;
     source.connect(bus);
     if (speech) source.onended = () => { if (active) ended(); };
-    source.start(Math.max(ctx.currentTime, start + (speech ? .63 : .08)));
+    if (!earned) source.start(ctx.currentTime, 0, previewSeconds[city]);
+    else source.start(Math.max(ctx.currentTime, start + (speech ? .63 : .08)));
   };
-  void play(flip, false).catch(() => {});
+  if (earned) void play(flip, false).catch(() => {});
   void play(voice, true).catch(() => {});
   return () => {
     active = false;

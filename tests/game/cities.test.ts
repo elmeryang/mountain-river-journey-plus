@@ -20,5 +20,5 @@ it('gives every stop its own sculpted silhouette within the tabletop scale',()=>
     shapes.add(signature);
     release(town);
   }
-  expect(shapes.size).toBe(50);
+  expect(shapes.size).toBe(53);
 });

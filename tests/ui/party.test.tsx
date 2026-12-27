@@ -1,3 +1,4 @@
+import { cityById } from '../../src/data/cities';
 import { act, fireEvent, render, renderHook, waitFor, within } from '@testing-library/react';
 import { partyInvite, usePartyHost, usePartyPhone } from '../../src/components/useParty';
 import { PartyPhone } from '../../src/components/PartyPhone';
@@ -75,7 +76,7 @@ vi.mock('peerjs',()=>{
 });
 
 it('connects two controllers, keeps cards private and accepts a quiz outside the turn',async()=>{
-  const random=vi.spyOn(Math,'random').mockReturnValue(.1);
+  const random=vi.spyOn(Math,'random').mockReturnValue(.091);
   const host=renderHook(usePartyHost);
   const invite=host.result.current.invite;
   expect(partyInvite('#play='+invite)).toBe(invite);
@@ -99,7 +100,15 @@ it('connects two controllers, keeps cards private and accepts a quiz outside the
     b.click('醒狮');
     await waitFor(()=>expect(a.button('开始旅程')).toBeEnabled());
     a.click('开始旅程');
-    await a.get.findByRole('button',{name:'掷骰'});
+    for (const [i,device] of [a,b].entries()) {
+      await device.get.findByText('秘密目的地');
+      expect(device.get.queryByRole('button',{name:'掷骰'})).toBeNull();
+      const goal=host.result.current.room.game!.players[i].destinationId;
+      expect(device.view.container.querySelector('.card-obverse strong')).toHaveTextContent(cityById(goal).name);
+      device.click('收起卡牌');
+    }
+    await a.get.findByRole('button',{name:'掷骰'},{timeout:2000});
+    await waitFor(()=>expect(b.get.queryByText('秘密目的地')).toBeNull());
     expect(b.get.queryByRole('button',{name:'掷骰'})).toBeNull();
     b.click('查看我的卡牌');
     b.click('翻开目的地');
@@ -107,15 +116,16 @@ it('connects two controllers, keeps cards private and accepts a quiz outside the
     b.click('收起卡牌');
     a.click('掷骰');
     await a.get.findByRole('button',{name:'确认前行'});
+    expect(a.get.queryByRole('button',{name:'掷骰'})).toBeNull();
     const clock=vi.spyOn(Date,'now').mockReturnValue(Date.now()+2200);
     a.click('沈阳');
     await waitFor(()=>expect(a.button('确认前行')).toBeEnabled());
     a.click('确认前行');
     await waitFor(()=>expect(host.result.current.board?.prize).toBe('shenyang'));
     act(()=>host.result.current.beginQuiz());
-    await b.get.findByRole('dialog',{name:'风物抢答'});
+    await b.get.findByRole('dialog',{name:'城市抢答'});
     const tv=render(<PublicScreen host={host.result.current}/>);
-    expect(within(tv.container).getByRole('dialog',{name:'风物抢答'})).toHaveTextContent('沈阳');
+    expect(within(tv.container).getByRole('dialog',{name:'城市抢答'})).toHaveTextContent('沈阳');
     expect(transport.receipts).toHaveLength(2);
     act(()=>transport.receipts.shift()!());
     expect(host.result.current.board?.quiz?.readAt).toBe(0);

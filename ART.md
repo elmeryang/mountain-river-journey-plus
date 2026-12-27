@@ -32,9 +32,9 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 
 棋盘和选角共用 `travelers.webp`。Three.js 按每个角色的外轮廓、面部和躯干体积建立双面浮雕网格，配独立的玉色鎏金底座。原画的彩绘细节用于正面贴图，镜头保持在正面一侧，走动时棋子沿路线跳跃、转身。
 
-## 公开风物卡
+## 公开城市卡
 
-`public/art/postcards-0.webp` 至 `postcards-2.webp` 为 ImageGen 制作的原创城市插画。前两张图集按 3 × 3、最后一张按 2 × 2 排列。按行读取，与 `src/data/scoringCards.ts` 中的 21 个城市依次对应，最后一格为未发牌的北京。桌面缩略图、开场示范和收卡特写共用这些插画。翻牌声 `public/collect.wav` 由 Sound 制作，时长 1.1 秒。
+`public/art/postcards-0.webp` 至 `postcards-3.webp` 为 ImageGen 制作的原创城市插画。前两张图集按 3 × 3 排列，后两张按 2 × 2 排列并各取前三格。按行读取，与 `src/data/scoringCards.ts` 中的 24 张城市卡依次对应。第四张图集绘有台北一〇一、维港红帆和大三巴牌坊。桌面缩略图、开场示范和收卡特写共用这些插画。翻牌声 `public/collect.wav` 由 Sound 制作，时长 1.1 秒。
 
 ## 备用棋盘
 
@@ -44,4 +44,4 @@ Create a single high-quality, edge to edge rectangular TERRAIN ALBEDO TEXTURE as
 
 驿站使用青绿色小底座，按位置搭配灯塔、帐篷、高原白房或飘旗驿馆。位置和路线为 Plus 版自行设计。手机上可放大查看站名。
 
-`public/mountains.mp3` 为 Sound 原创的拨弦与笛声配乐，从生成的录音中按乐句交叉淡化成 40 秒循环。`public/spark.mp3` 和 `public/tumble.mp3` 为 Sound 制作的闪光与滚落音效。粒子用 CSS 绘制，随风物卡、好事或波折分别播放，系统开启减少动态效果时隐藏。
+`public/mountains.mp3` 为 Sound 原创的拨弦与笛声配乐，从生成的录音中按乐句交叉淡化成 40 秒循环。`public/spark.mp3` 和 `public/tumble.mp3` 为 Sound 制作的闪光与滚落音效。粒子用 CSS 绘制，随城市卡、好事或波折分别播放，系统开启减少动态效果时隐藏。

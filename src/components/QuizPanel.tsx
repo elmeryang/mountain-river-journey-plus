@@ -59,8 +59,8 @@ export function QuizPanel({board, seat, answer, volume, offset = 0, onRead, enab
   const q = board.quiz!;
   const done = q.answer !== null;
   const seconds = useRemaining(done ? 0 : q.deadline,offset);
-  const count = useRemaining(q.startAt ? 0 : q.readAt,offset);
-  const phase = done ? 'result' : !q.readAt ? 'sync' : count>0 ? 'countdown' :
+  const waiting = useRemaining(q.startAt ? 0 : q.readAt,offset);
+  const phase = done ? 'result' : !q.readAt || waiting>0 ? 'sync' :
     !q.startAt || seconds>quizTime/1000 ? 'reading' : 'open';
   const reading=phase==='reading';
   const [speaking,setSpeaking]=useState(-1);
@@ -74,7 +74,7 @@ export function QuizPanel({board, seat, answer, volume, offset = 0, onRead, enab
     setSpeaking(-1);
     return readQuiz(script,volume,setSpeaking,()=>onRead(q.id));
   },[narrate,q.id,onRead,script,volume]);
-  const preparing = phase==='sync' || phase==='countdown';
+  const preparing = phase==='sync';
   const places = quizPlaces(board.players.length);
   const [pending,setPending]=useState('');
   const tried = seat!==undefined && q.attempted.includes(seat);
@@ -98,12 +98,12 @@ export function QuizPanel({board, seat, answer, volume, offset = 0, onRead, enab
   const disabled = tried || sending || phase!=='open' || seconds === 0;
   const rules=places===1 ? '最快答对得 2 分' :
     '第 1 名 +2 分 · '+(places===2?'第 2 名 +1 分':'第 2、3 名各 +1 分');
-  return <div className="quiz-curtain" role="dialog" aria-label="风物抢答">
+  return <div className="quiz-curtain" role="dialog" aria-label="城市抢答">
     {done && q.awards.length>0 && <Showers kind="good" />}
     <section className="quiz-sheet" data-phase={phase}>
       <header>
         <PostcardArt id={board.prize!} />
-        <div><b>{cityById(board.prize!).name} · 风物抢答</b>
+        <div><b>{cityById(board.prize!).name} · 城市抢答</b>
           <small>{answer && seat===undefined && phase==='open' ? '在自己角色旁点答案字母' : rules}</small>
         </div>
         {enableVoice && !q.startAt ?
@@ -111,10 +111,7 @@ export function QuizPanel({board, seat, answer, volume, offset = 0, onRead, enab
           <strong>{preparing ? board.players.length+' 人局' : reading ? '读题中' : done ? '揭晓' : seconds+' 秒'}</strong>}
       </header>
       {preparing ? <div className="quiz-ready" role="status">
-        <div className="quiz-dial">
-          <b className="quiz-count" key={count}>{phase==='sync'?'…':count}</b>
-        </div>
-        <h2>{phase==='sync'?'正在同步题目':'准备抢答'}</h2>
+        <h2>正在同步题目</h2>
         <p>先听题和选项 · 再抢答 15 秒</p>
       </div> : <>
       <h2>{q.question}</h2>

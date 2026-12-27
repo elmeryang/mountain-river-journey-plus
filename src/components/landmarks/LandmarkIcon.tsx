@@ -130,7 +130,7 @@ export function LandmarkIcon({ cityId, size = 48 }: { cityId: CityId; size?: num
   return (
     <svg className="landmark-icon" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"
       stroke="#423527" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-      {cityById(cityId).landmark==='station'
+      {!art[cityById(cityId).landmark]
         ? <image width="64" height="64" href={import.meta.env.BASE_URL+'art/cities/'+cityId+'.webp'}/>
         : art[cityById(cityId).landmark]}
     </svg>

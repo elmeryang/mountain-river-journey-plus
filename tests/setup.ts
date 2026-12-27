@@ -15,7 +15,7 @@ class FakeNode {
 
 class FakeOscillator extends FakeNode {
   type = 'sine';
-  frequency = { value: 0, setValueAtTime() {} };
+  frequency = new FakeAudioParam();
   start() {}
   stop() {}
 }

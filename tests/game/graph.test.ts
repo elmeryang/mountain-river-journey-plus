@@ -11,8 +11,8 @@ import {
 } from '../../src/game/graph';
 
 describe('map graph', () => {
-  it('has 50 stops, connected, no dead ends', () => {
-    expect(CITIES).toHaveLength(50);
+  it('has 53 stops, connected, no dead ends', () => {
+    expect(CITIES).toHaveLength(53);
     expect(shortestHops('beijing', 'tianjin')).toBe(1);
     expect(isConnectedGraph()).toBe(true);
     expect(allCitiesHaveMinDegree(2)).toBe(true);
@@ -21,7 +21,7 @@ describe('map graph', () => {
 
   it('charges a separate ticket for each relay and deals only full city cards', () => {
     expect(CITIES.filter(c => isStation(c.id))).toHaveLength(28);
-    expect(destinationPool()).toHaveLength(21);
+    expect(destinationPool()).toHaveLength(24);
     expect(destinationPool().some(isStation)).toBe(false);
     expect(hopsFromBeijing('urumqi')).toBeGreaterThanOrEqual(6);
     expect(hopsFromBeijing('lhasa')).toBeGreaterThanOrEqual(5);

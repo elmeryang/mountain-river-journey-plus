@@ -55,7 +55,7 @@ it('isolates secret cards and reconnects the same seat without reopening admissi
 });
 
 it('authorizes a roll and route once, then accepts simultaneous answers by connection',()=>{
-  let r=start(two(),rng);
+  let r=start(two(),()=>.091);
   expect(send(r,second,'ROLL_DICE')).toBe(r);
   expect(send(r,first,'RESTART')).toBe(r);
   expect(send(r,first,'CONFIRM')).toBe(r);

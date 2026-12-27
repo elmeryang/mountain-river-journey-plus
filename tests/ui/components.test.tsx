@@ -58,7 +58,7 @@ describe('presentational game panels', () => {
         onClose={onClose}
       />,
     );
-    await user.click(screen.getByRole('button', { name: '收下风物卡' }));
+    await user.click(screen.getByRole('button', { name: '收下城市卡' }));
     expect(onClose).toHaveBeenCalled();
 
     const started = startGame(mulberry32(4));

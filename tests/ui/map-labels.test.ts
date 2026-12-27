@@ -1,4 +1,4 @@
-import { spaceLabels, tappedCity } from '../../src/components/mapLabels';
+import { labelScale, spaceLabels, tappedCity } from '../../src/components/mapLabels';
 
 it('separates clustered atlas labels without pushing text outside the map', () => {
   const boxes = [{x:9,y:10,w:34,h:14}, {x:32,y:9,w:30,h:14}, {x:42,y:18,w:30,h:14}];
@@ -29,4 +29,15 @@ it('resolves overlapping touch areas by name then distance and ignores disabled 
   expect(tappedCity(viewport,'tianjin',36,34)).toBe('beijing');
   viewport.querySelector('button')!.disabled = true;
   expect(tappedCity(viewport,'tianjin',36,34)).toBe('tianjin');
+});
+
+it('enlarges labels more gently than the map without pulling distant stations into view',()=>{
+  expect(labelScale(.7)).toBe(1);
+  expect(labelScale(2)).toBeCloseTo(1.32);
+  expect(labelScale(4)).toBeCloseTo(1.74);
+  expect(labelScale(6)).toBe(labelScale(4));
+  const boxes = [{x:-90,y:10,w:46,h:18}, {x:32,y:10,w:46,h:18}, {x:72,y:10,w:46,h:18}];
+  spaceLabels(boxes, 150, 100, false);
+  expect(boxes[0]!.x).toBe(-90);
+  expect(boxes[2]!.x-boxes[1]!.x).toBeGreaterThanOrEqual(46);
 });

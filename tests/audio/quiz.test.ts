@@ -18,6 +18,10 @@ it('keeps each label in place when shuffling all three answers',()=>{
     const positions=[0,1,2+2*a,3,2+2*b,5,2+2*c];
     expect(shuffled.parts.map(p=>p.offset)).toEqual(positions.map(i=>original[i].offset));
     expect(shuffled.duration).toBe(script.duration);
+    for(const i of [1,3,5]) {
+      const letter=shuffled.parts[i];
+      expect(shuffled.parts[i+1].at-letter.at-letter.ms).toBe(95);
+    }
     expect(shuffled.parts.every((p,i,list)=>!i || list[i-1].at+list[i-1].ms<p.at)).toBe(true);
   }
   expect(quizScript({question,options:['新选项',...options.slice(1)]})).toBeUndefined();

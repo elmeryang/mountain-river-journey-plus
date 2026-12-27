@@ -9,7 +9,7 @@
 .handset .top-bar button, .control-deck button { pointer-events: auto }
 .handset .tabletop .city:disabled { pointer-events: none }
 .tabletop .control-deck { position: absolute; inset: 0; color: #fff4d4 }
-.control-deck .tool, .control-deck .roll-now {
+.control-deck .tool {
   position: absolute;
   bottom: var(--bottom);
   display: flex;
@@ -27,15 +27,6 @@
 .control-deck .tool svg { width: 24px; height: 24px }
 .control-deck .camera-switch { left: var(--left) }
 .control-deck .my-card { left: calc(var(--left) + 70px) }
-.control-deck .roll-now {
-  right: var(--right);
-  bottom: calc(var(--bottom) + 8px);
-  width: clamp(78px, 12vmin, 114px);
-  height: clamp(78px, 12vmin, 114px);
-  font-size: clamp(22px, 3.4vmin, 30px);
-  margin: 0;
-}
-.control-deck .roll-now svg { width: 55% }
 .handset .tabletop > [aria-label="车票"] { bottom: calc(var(--bottom) + 80px) }
 .handset .tabletop .postcards { bottom: calc(var(--bottom) + 140px) }
 .route-controls .throwing, .control-deck .en-route, .control-deck .turn-limit,
@@ -145,7 +136,7 @@
   .tabletop .live .city { font-size:12px }
   .tabletop .viewport.wide .city { font-size:11px; width: 44px }
   .tabletop .viewport.wide .city .place { padding: 1px 3px; line-height: 1.07 }
-  .tabletop .viewport.wide .city .coin { font-size:11px }
+  .tabletop .viewport.wide .city .coin { font-size:1.1em }
   .route-controls .move-actions { padding:3px; gap:4px; border-radius: 13px }
   .move-actions button { font-size:14px; padding-inline: 7px; border-radius: 10px }
   .handset .tabletop .map-zoom { top: 40%; left: var(--left); right:auto }
@@ -258,4 +249,11 @@ html:fullscreen .app-shell.handset { height:100% }
 @media (orientation:portrait) and (max-height:700px) {
   .handset .tabletop:has(.route-switch) > [aria-label="车票"] { bottom:calc(var(--bottom) + 117px) }
   .tabletop.aiming:has(.route-switch) .board-surface { bottom:22px }
+}
+
+@media (max-width: 600px) and (orientation:portrait) {
+  .handset .tabletop > [aria-label="车票"] .empty-wallet {
+    width:fit-content; margin:auto; padding:0 12px; border-radius:10px;
+    background:var(--glass); box-shadow:var(--edge);
+  }
 }

@@ -64,7 +64,7 @@ describe('movement events facts scoring settlement', () => {
 
   it('collects the endpoint card and leaves the intermediate city in play', () => {
     const result = collectScoringCardsAlongPath(
-      player(),
+      player({cityId:'wuhan'}),
       ['beijing', 'zhengzhou', 'wuhan'],
       ['zhengzhou', 'wuhan', 'xian'],
       ['nanjing'],

@@ -1,3 +1,4 @@
+import { CubicBezierCurve, Vector2 } from 'three';
 import { cityById } from '../data/cities';
 import { findEdge } from '../data/edges';
 import type { PublicBoardState } from '../game/publicBoard';
@@ -6,15 +7,38 @@ import type { CityId, Journey } from '../game/types';
 export type Table = Pick<PublicBoardState, 'players' | 'currentPlayerIndex' | 'scoringFaceUp'> &
   { journey?: Journey | null; encounter?: PublicBoardState['encounter'] };
 
+// Route the original sea crossing outside the new harbour stops. Spacing
+// by arc length keeps the stepping stones even on the tight eastern bend.
+const port = (id:CityId) => new Vector2(cityById(id).x,cityById(id).y);
+const crossing = new CubicBezierCurve(port('haikou'),new Vector2(670,690),new Vector2(795,622),port('xiamen'));
+
+// Use the edge's declared direction for both outbound and return travel.
+type Bends = Partial<Record<CityId, [number, number]>>;
+const bends: Partial<Record<CityId, Bends>> = {
+  fuzhou: { taiwan: [760, 472] },
+  xiamen: { taiwan: [729, 516], hongkong: [645, 549] },
+  guangzhou: { hongkong: [638, 566], macau: [603, 560], haikou: [572, 556] },
+  macau: { hongkong: [658, 609] },
+  xian: { beijing: [578, 254] },
+  beijing: { harbin: [746, 158] },
+};
+
 export function track(from: CityId, to: CityId) {
   const a = cityById(from);
   const b = cityById(to);
   const edge = findEdge(from, to);
+  if (edge?.from==='haikou' && edge.to==='xiamen') {
+    const forward=from==='haikou';
+    const [p,q]=forward ? [crossing.v1,crossing.v2] : [crossing.v2,crossing.v1];
+    return {
+      count:Math.round(crossing.getLength()/13),
+      d:`M${a.x} ${a.y} C${p.x} ${p.y} ${q.x} ${q.y} ${b.x} ${b.y}`,
+      point:(t:number)=>crossing.getPointAt(forward ? t : 1-t),
+    };
+  }
   const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-  const [cx, cy] = edge?.from === 'haikou' ? [706, 614]
-    : edge?.from === 'xian' && edge.to === 'beijing' ? [578, 254]
-    : edge?.from === 'beijing' && edge.to === 'harbin' ? [746, 158]
-    : [x + 6, y - 6];
+  const bend = edge && bends[edge.from]?.[edge.to];
+  const [cx, cy] = bend ?? [x + 6, y - 6];
   return {
     count: Math.round(Math.hypot(b.x-a.x, b.y-a.y) / 13),
     d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`,

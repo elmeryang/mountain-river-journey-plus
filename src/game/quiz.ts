@@ -1,3 +1,4 @@
+import { islands } from '../data/quizIslands';
 import { north } from '../data/quizNorth';
 import { coast } from '../data/quizCoast';
 import { west } from '../data/quizWest';
@@ -5,9 +6,8 @@ import { pickOne, shuffle } from './rng';
 import { hasWon, settleGame } from './settlement';
 import type { CityId, GameState, Rng } from './types';
 
-export const questions: Partial<Record<CityId, readonly string[]>> = { ...north, ...west, ...coast };
+export const questions: Partial<Record<CityId, readonly string[]>> = { ...north, ...west, ...coast, ...islands };
 export const quizTime = 15000;
-export const countdownMs = 3000;
 export const maxLatencyCredit = 250;
 export function quizPlaces(count:number) {
   return Math.min(3, count - 1);
@@ -36,6 +36,7 @@ export type QuizAction =
 
 // Broadcast the start slightly ahead so every phone can unlock on its
 // synchronized clock. No part of the answer window runs during narration.
+const revealLeadMs = 250;
 const openLeadMs = 400;
 
 export function openQuiz(state:GameState, rng:Rng, now:number, sync=false): GameState {
@@ -48,7 +49,7 @@ export function openQuiz(state:GameState, rng:Rng, now:number, sync=false): Game
   const [question, ...answers] = bank[index].split('|');
   const options = shuffle(rng,answers);
   const quiz:Quiz = { id:city+'-'+state.journey?.serial+'-'+now, question, options,
-    readAt:sync ? 0 : now+countdownMs, startAt:0, deadline:0, attempted:[], hits:[], awards:[],
+    readAt:sync ? 0 : Math.max(1,now), startAt:0, deadline:0, attempted:[], hits:[], awards:[],
     answer:null, correct:options.indexOf(answers[0]) };
   return {...state, quiz, asked:{...state.asked,[city]:[...seen,index]}};
 }
@@ -77,7 +78,8 @@ export function resolveQuiz(state:GameState, action:Exclude<QuizAction,{type:'BE
   const q = state.quiz;
   if (!q || q.id !== action.id || q.answer !== null || !Number.isFinite(action.now)) return state;
   if (action.type==='SCHEDULE_QUIZ') {
-    return q.readAt ? state : {...state,quiz:{...q,readAt:action.now+countdownMs}};
+    // Allow the synchronized reveal packet one network hop, without a countdown.
+    return q.readAt ? state : {...state,quiz:{...q,readAt:action.now+revealLeadMs}};
   }
   if (action.type==='END_READING') {
     if (!q.readAt || q.startAt || action.now<q.readAt) return state;

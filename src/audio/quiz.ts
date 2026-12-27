@@ -17,7 +17,7 @@ export function quizScript({question,options}:Pick<QuizView,'question'|'options'
     const offset=track.ms.slice(0,index).reduce((a,b)=>a+b,0);
     const ms=track.ms[index];
     const part={offset,ms,at:elapsed};
-    elapsed+=ms+(i===0 ? 210 : i%2 ? 55 : i===6 ? 0 : 155);
+    elapsed+=ms+(i===0 ? 210 : i%2 ? 95 : i===6 ? 0 : 155);
     return part;
   });
   return {file:track.file,parts,duration:elapsed};
@@ -32,7 +32,7 @@ export function prepareQuiz(script:Script) {
   if (!script || !ctx?.decodeAudioData) return;
   const {file}=script;
   if (last?.file===file && last.ctx===ctx) return last.buffer;
-  const buffer=fetch(import.meta.env.BASE_URL+'quiz/'+file+'.mp3')
+  const buffer=fetch(import.meta.env.BASE_URL+'quiz/'+file+'.mp3?v=vivian1')
     .then(response=>response.arrayBuffer())
     .then(bytes=>ctx.decodeAudioData(bytes))
     .catch(()=>{

@@ -98,6 +98,8 @@ it('retains confirmed detours without revealing a tentative destination', () => 
   expect(() => startGame(rng, ['crane'])).toThrow();
   expect(() => startGame(rng, ['lion','lion'])).toThrow();
   Object.assign(state.players[0]!, { cityId: 'golmud', hand: ['red'], destinationId: 'shanghai' });
+  // Exercise the detour in isolation, without a pending scoring-card reveal.
+  state.scoringFaceUp=['taiwan','hongkong','macau'];
   const result = reduceGame({ ...state, phase: 'awaitMove', selectedPath: ['golmud','dunhuang'] },
     { type: 'CONFIRM' }, () => .5);
   expect(result.journey?.path).toEqual(['golmud','dunhuang']);

@@ -1,6 +1,6 @@
 import type { CityId, ScoringCardDef } from '../game/types';
 
-// Artwork order within the three sheets in public/art. The corresponding
+// Artwork order within the sheets in public/art. The corresponding
 // voice/card-<city>.mp3 reads the scene and its award.
 export const SCORING_CARDS: ScoringCardDef[] = [
   { cityId: 'tianjin', points: 1, title: '海河夜游', blurb: '天津，坐上摩天轮，海河的灯火尽收眼底。' },
@@ -24,6 +24,9 @@ export const SCORING_CARDS: ScoringCardDef[] = [
   { cityId: 'fuzhou', points: 3, title: '榕荫古巷', blurb: '福州，老榕树撑开绿伞，给三坊七巷送来清凉。' },
   { cityId: 'guangzhou', points: 2, title: '一盅两件', blurb: '广州，茶楼里蒸笼一开，晶莹的虾饺上桌啦！' },
   { cityId: 'haikou', points: 4, title: '椰风海韵', blurb: '海口，椰子树在海风里摇，浪花追着脚丫跑！' },
+  { cityId: 'taiwan', points: 4, title: '云中竹节', blurb: '台湾，夕阳照亮台北一零一大楼，像竹子一样节节高。' },
+  { cityId: 'hongkong', points: 3, title: '维港扬帆', blurb: '香港，红帆船驶过维多利亚港，两岸的灯火倒映在水中。' },
+  { cityId: 'macau', points: 3, title: '花映大三巴', blurb: '澳门，沿着石阶看大三巴牌坊，三角梅开得正好。' },
 ];
 
 export const SCORING_BY_CITY = new Map(SCORING_CARDS.map(card => [card.cityId, card]));

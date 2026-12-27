@@ -41,7 +41,7 @@ export function collectScoringCardsAlongPath(
 
   // Intermediate stops cost tickets but never claim a card or start a quiz.
   const id = path.at(-1);
-  if (id && nextFaceUp.includes(id) && scoringCard(id)) {
+  if (id && player.cityId===id && nextFaceUp.includes(id) && scoringCard(id)) {
     award(id,[player.id],path.length===1);
     refill();
   }

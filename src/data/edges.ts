@@ -80,6 +80,12 @@ export const EDGES: EdgeDef[] = [
   edge('xian', 'hanzhong', 'purple'),
   edge('hanzhong', 'chengdu', 'yellow'),
   edge('xiamen', 'guangzhou', 'black'),
+  edge('fuzhou', 'taiwan', 'blue'),
+  edge('xiamen', 'taiwan', 'red'),
+  edge('xiamen', 'hongkong', 'yellow'),
+  edge('guangzhou', 'hongkong', 'purple'),
+  edge('guangzhou', 'macau', 'blue'),
+  edge('macau', 'hongkong', 'green'),
 ];
 
 export function otherEnd(edgeDef: EdgeDef, cityId: CityId): CityId {

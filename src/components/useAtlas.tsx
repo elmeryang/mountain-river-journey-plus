@@ -17,7 +17,7 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
   const [ticketView, setTicketView] = useState(whole);
   const [view, setView] = choosingGo ? [ticketView, setTicketView] as const : regular;
   const dragged = useRef(false);
-  const [inspection, setInspection] = useState<Shot>();
+  const [inspection, setInspection] = useState<{shot: Shot; zoom: number}>();
   const latest = useRef(focus);
   const focusKey = focus && [focus.turnSerial, focus.currentPlayerIndex, focus.players[focus.currentPlayerIndex]?.cityId, focus.aim?.join()].join('/');
   useEffect(() => { latest.current = focus; }, [focus]);
@@ -41,7 +41,10 @@ export function useAtlas(viewport: RefObject<HTMLDivElement | null>, enabled: bo
       if (!w || !h) return;
       if (latest.current && el.classList.contains('live')) {
         const base = follow(latest.current, w/h);
-        setInspection(old => inspectMap(base, old ?? base, w, h, ratio, from, to));
+        setInspection(old => {
+          const shot = inspectMap(base, old?.shot ?? base, w, h, ratio, from, to);
+          return { shot, zoom: base.height / shot.height };
+        });
       } else {
         setView(current => adjustAtlas(current,w,h,ratio,from,to));
       }

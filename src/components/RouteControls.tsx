@@ -40,9 +40,10 @@ function Alternatives({path,player,dispatch}:{path:CityId[];player:PlayerState;d
 export function RouteControls({ state, dispatch, rolling, player }: Props) {
   const path = state.selectedPath;
   const free = state.phase === 'freeMove';
+  if (!rolling && state.phase !== 'awaitMove' && !free) return null;
   return (
     <section className="route-controls" aria-label="路线选择">
-      {rolling ? <b className="throwing">掷骰中…</b> : state.phase === 'awaitMove' || free ? (
+      {rolling ? <b className="throwing">掷骰中…</b> : (
         <>
           <span className="route-announcement" aria-live="polite">
             {path && <>{path.map(id => cityById(id).name).join(' → ')} · {path.length-1} 站
@@ -59,16 +60,6 @@ export function RouteControls({ state, dispatch, rolling, player }: Props) {
             </button>
           </div>
         </>
-      ) : state.phase === 'awaitRoll' && (
-        <button className="roll-now primary" aria-label="掷骰" onClick={() => dispatch({type:'ROLL_DICE'})}>
-          <svg viewBox="0 0 80 50" fill="#ffefc3" aria-hidden="true">
-            <g transform="rotate(-15 24 27)"><rect x="7" y="10" width="34" height="34" rx="7"/>
-              <g fill="#b63420"><circle cx="16" cy="19" r="4"/><circle cx="32" cy="35" r="4"/><circle cx="24" cy="27" r="4"/></g>
-            </g>
-            <g transform="rotate(13 59 23)"><rect x="43" y="6" width="32" height="32" rx="6"/><circle cx="59" cy="22" r="8" fill="#be391c"/></g>
-          </svg>
-          掷骰
-        </button>
       )}
     </section>
   );

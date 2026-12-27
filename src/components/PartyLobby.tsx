@@ -1,3 +1,4 @@
+import { rollSound } from '../audio/RollSound';
 import { QRCodeSVG } from 'qrcode.react';
 import { PIECES, pieceById } from '../data/pieces';
 import { readyToStart } from '../game/party';
@@ -81,7 +82,7 @@ export function PhoneLobby({phone}:{phone:Phone}) {
       <div>{PIECES.map(piece=>{
         const taken=packet.seats.some((s,i)=>i!==packet.me && s.piece===piece.id);
         return <button key={piece.id} aria-label={piece.name} disabled={taken} aria-pressed={piece.id===picked}
-          onClick={()=>phone.send({type:'pick',piece:piece.id})}>
+          onClick={()=>{void rollSound.arm();phone.send({type:'pick',piece:piece.id});}}>
           <PieceIcon pieceId={piece.id} size="100%"/><span>{piece.name}</span>
           {taken ? <b>已选</b> : picked===piece.id && <b>我</b>}
         </button>;

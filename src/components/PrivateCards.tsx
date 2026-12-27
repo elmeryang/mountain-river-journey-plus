@@ -1,4 +1,5 @@
-import { useEffect, useState, useId } from 'react';
+import { useEffect, useState, useId, useRef, type RefObject } from 'react';
+import { rollSound } from '../audio/RollSound';
 import { cityById } from '../data/cities';
 import { pieceById } from '../data/pieces';
 import { scoringPoints } from '../game/scoring';
@@ -6,7 +7,6 @@ import './privateCards.css';
 import { WIN_SCORE, pointsAtDestination } from '../game/settlement';
 import type { PlayerState } from '../game/types';
 import { Dialog } from './Guide';
-import { LandmarkIcon } from './landmarks/LandmarkIcon';
 import { TicketTray } from './TicketTray';
 
 function GiltFrame() {
@@ -24,11 +24,11 @@ function GiltFrame() {
   </svg>;
 }
 
-function DestinationCard({player}: {player:PlayerState}) {
+function DestinationCard({player,dealt}: {player:PlayerState;dealt:boolean}) {
   const cityId = player.destinationId;
   const value = pointsAtDestination(player);
   const remaining = WIN_SCORE - scoringPoints(player) - value;
-  const [revealed, reveal] = useState(false);
+  const [revealed, reveal] = useState(dealt);
   const description = useId();
   return <button type="button" className="destination-card" aria-pressed={revealed}
     aria-label={revealed ? '翻回牌背' : '翻开目的地'} aria-describedby={revealed ? description : undefined}
@@ -54,7 +54,7 @@ function DestinationCard({player}: {player:PlayerState}) {
         <GiltFrame />
         {revealed && <>
           <span className="card-heading">秘密目的地</span>
-          <LandmarkIcon cityId={cityId} size={116} />
+          <img className="destination-model" alt="" src={import.meta.env.BASE_URL+'art/cities/'+cityId+'.webp'} />
           <strong>{cityById(cityId).name}</strong>
           <span className="card-caption">到站 ＋{value} 分</span>
           <span className="personal-goal">{remaining > 0
@@ -65,9 +65,38 @@ function DestinationCard({player}: {player:PlayerState}) {
   </button>;
 }
 
-export function PrivateCards({ player, close }: { player: PlayerState; close: () => void }) {
+export function PrivateCards({ player, close, dealt=false, handButton }: {
+  player: PlayerState; close: () => void; dealt?: boolean; handButton?: RefObject<HTMLButtonElement|null>;
+}) {
+  const body=useRef<HTMLDivElement>(null);
+  function stow(event?:{preventDefault():void}) {
+    event?.preventDefault();
+    if (dealt) void rollSound.arm();
+    const card=body.current?.querySelector<HTMLElement>('.destination-card');
+    const target=handButton?.current;
+    if (!card?.animate || !target || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      close();
+      return;
+    }
+    if (body.current?.classList.contains('stowing')) return;
+    const a=card.getBoundingClientRect(), b=target.getBoundingClientRect();
+    const dx=b.left+b.width/2-a.left-a.width/2;
+    const dy=b.top+b.height/2-a.top-a.height/2;
+    body.current?.classList.add('stowing');
+    const flight=card.animate([
+      {transform:'none'},
+      {transform:'translateY(-8px) rotate(4deg) scale(1.02)',offset:.16},
+      {transform:`translate(${dx}px,${dy}px) rotate(-12deg) scale(.08)`},
+    ],{duration:520,easing:'cubic-bezier(.38,0,.22,1)',fill:'forwards'});
+    flight.onfinish=()=>{
+      if (!body.current) return;
+      target.animate?.([{scale:'1.2',boxShadow:'0 0 18px 7px #ffe291'},{scale:'1'}],{duration:430});
+      close();
+    };
+    flight.oncancel=()=>{ if(body.current) close(); };
+  }
   useEffect(() => {
-    const timeout = window.setTimeout(close, 20000);
+    const timeout = window.setTimeout(stow, 20000);
     window.addEventListener('blur', close);
     window.addEventListener('pagehide', close);
     document.addEventListener('visibilitychange', close);
@@ -80,17 +109,22 @@ export function PrivateCards({ player, close }: { player: PlayerState; close: ()
   }, [close]);
 
   return (
-    <Dialog title={player.name + ' · ' + pieceById(player.pieceId).name} close={close}>
-      <div className="private-cards">
-        <DestinationCard key={player.id} player={player} />
+    <Dialog title={player.name + ' · ' + pieceById(player.pieceId).name} close={stow}>
+      <div ref={body} className="private-cards">
+        <DestinationCard key={player.id} player={player} dealt={dealt} />
         <div className="travel-wallet">
-        <TicketTray hand={player.hand} />
-        <h3>我的风物卡 <small>{scoringPoints(player) - player.eventPoints - (player.quizPoints ?? 0)} 分</small></h3>
-        {!!player.quizPoints && <p>风物抢答另加 {player.quizPoints} 分</p>}
-        {player.eventPoints > 0 && <p>城市奇遇另加 {player.eventPoints} 分</p>}
-        <p>{player.scoringCards.map(id => cityById(id).name).join(' · ') || '尚未收集'}</p>
-        <button className="primary" onClick={close}>收起卡牌</button>
-        <small>20 秒后自动收起 · 请勿镜像手机</small>
+          {dealt ? <div className="deal-message">
+            <h3>记住你的目的地</h3>
+            <p>只有你能看到这张牌。<br/>随时点左下角的「手牌」再翻看。</p>
+          </div> : <>
+            <TicketTray hand={player.hand} />
+            <h3>我的城市卡 <small>{scoringPoints(player) - player.eventPoints - (player.quizPoints ?? 0)} 分</small></h3>
+            {!!player.quizPoints && <p>城市抢答另加 {player.quizPoints} 分</p>}
+            {player.eventPoints > 0 && <p>城市奇遇另加 {player.eventPoints} 分</p>}
+            <p>{player.scoringCards.map(id => cityById(id).name).join(' · ') || '尚未收集'}</p>
+          </>}
+          <button className="primary" onClick={stow}>收起卡牌</button>
+          <small>20 秒后自动收起 · 请勿镜像手机</small>
         </div>
       </div>
     </Dialog>

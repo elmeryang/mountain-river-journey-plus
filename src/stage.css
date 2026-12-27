@@ -250,22 +250,6 @@
 .handset .badge small { display: block; font-size: .8em }
 .tabletop .players { top: calc(max(var(--margin),env(safe-area-inset-top)) + 76px) }
 .tabletop .player[aria-current=true] { display: none }
-.roll-now {
-  border-radius: 50%;
-  border: 3px solid #fff1af;
-  box-shadow: inset 0 0 0 3px #a3270b,inset 0 0 0 5px #f9a35f,0 6px 0 #781a0d,0 9px 0 #f1b251,0 14px 20px #2817048f;
-  height: 120px;
-  width: 120px;
-  font: 700 30px/1 var(--ui-face);
-  display: grid;
-  place-content: center;
-  gap: 2px;
-  background: radial-gradient(circle at 42% 20%,#fc843d,#c3371e 60%,#9d1a0e);
-  padding: 0;
-  margin-top: -9px;
-}
-.roll-now svg { width: 65px; filter: drop-shadow(0 2px 0 #8f2e17) }
-.roll-now:active { box-shadow: inset 0 0 0 3px #b72d13,0 3px 0 #8d2812; translate:0 4px }
 .throwing { color: var(--gold); font: 700 25px var(--ui-face) }
 .en-route { max-width: 44%; color: var(--gold) }
 .control-deck .turn-limit { position: absolute; top:-34px; background: #145b7b; color: #fff5db; padding: 4px 10px; border-radius: 8px; white-space: nowrap }
@@ -452,15 +436,17 @@
    Smaller lettering leaves the 44px touch targets unchanged. */
 .viewport .world .city .place {
   font-family: var(--ui-face);
-  font-weight:650; font-size:clamp(10px,1vw,24px); line-height:1.14;
+  --label-size:clamp(10px,1vw,24px);
+  font-weight:650; font-size:calc(var(--label-size) * var(--label-scale,1)); line-height:1.14;
   padding:.09em .32em; letter-spacing:normal;
 }
-.viewport.focused .world .city .place { font-size:clamp(11px,1.21vw,28px) }
+.viewport.focused .world .city .place { --label-size:clamp(11px,1.21vw,28px) }
 .viewport .city .place .coin { font-size:.95em }
+.viewport.focused .world .city > .coin { font-size:calc(1em * var(--label-scale,1)) }
 .viewport.focused .city.here .coin { left:calc(50% + 1.5em) }
 @media(max-height:600px) and (orientation:landscape) {
-  .viewport .world .city .place { font-size:10px }
-  .viewport.focused .world .city .place { font-size:11px }
+  .viewport .world .city .place { --label-size:10px }
+  .viewport.focused .world .city .place { --label-size:11px }
 }
 
 /* Projected directly above the active piece. Keep names and touch targets clear. */

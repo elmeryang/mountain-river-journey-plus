@@ -1,14 +1,14 @@
 import { SCORING_CARDS } from '../../src/data/scoringCards';
 import { isPublicBoardState, publicBoard } from '../../src/game/publicBoard';
 import { PIECE_IDS } from '../../src/data/pieces';
-import { countdownMs, openQuiz, questions, quizTime, validQuiz, visibleQuiz } from '../../src/game/quiz';
+import { openQuiz, questions, quizTime, validQuiz, visibleQuiz } from '../../src/game/quiz';
 import { reduceGame, startGame } from '../../src/game/reducer';
 import { scorePlayer, WIN_SCORE } from '../../src/game/settlement';
 import type { GameState } from '../../src/game/types';
 
 const rng = () => .1;
 const play = () => {
-  let g = startGame(rng,['panda','lion']);
+  let g = startGame(()=>.091,['panda','lion']);
   g = reduceGame(g,{type:'ROLL_DICE'},rng);
   g = reduceGame(g,{type:'SELECT_CITY',cityId:'shenyang'},rng);
   g = reduceGame(g,{type:'CONFIRM'},rng);
@@ -32,12 +32,12 @@ it('has 20 original prompts and three distinct choices per collectible city',()=
       prompts.add(q);
     }
   }
-  expect(prompts.size).toBe(420);
+  expect(prompts.size).toBe(480);
 });
 
 it('uses all 20 before repeating, without exposing the key or bank in snapshots',()=>{
   const first=play();
-  expect(first.quiz!.readAt).toBe(500+countdownMs);
+  expect(first.quiz!.readAt).toBe(500);
   expect(first.quiz!.deadline).toBe(first.quiz!.startAt+quizTime);
   expect(first.quiz!.options[first.quiz!.correct]).toBe(questions.shenyang![2].split('|')[1]);
   expect(openQuiz(first,rng,500)).toBe(first);
@@ -86,7 +86,7 @@ it('closes on deadline or after everyone misses and ignores late or stale answer
   }
 });
 
-it('waits for a schedule before starting the countdown, disallows early taps and duplicate schedules',()=>{
+it('synchronizes once without a countdown, disallows early taps and duplicate schedules',()=>{
   const g=openQuiz({...play(),quiz:undefined},rng,20,true);
   const {id,correct}=g.quiz!;
   expect(isPublicBoardState(publicBoard(g))).toBe(true);
@@ -94,11 +94,11 @@ it('waits for a schedule before starting the countdown, disallows early taps and
   const action={type:'SCHEDULE_QUIZ',id,now:1900} as const;
   expect(reduceGame(g,{...action,id:'stale'},rng)).toBe(g);
   const ready=reduceGame(g,action,rng);
-  expect(ready.quiz).toMatchObject({readAt:4900,startAt:0,deadline:0});
+  expect(ready.quiz).toMatchObject({readAt:2150,startAt:0,deadline:0});
   expect(reduceGame(ready,{...action,now:2200},rng)).toBe(ready);
   const finish={type:'END_READING',id,now:13500} as const;
   expect(reduceGame(g,finish,rng)).toBe(g);
-  expect(reduceGame(ready,{...finish,now:4899},rng)).toBe(ready);
+  expect(reduceGame(ready,{...finish,now:2149},rng)).toBe(ready);
   expect(reduceGame(ready,{...finish,id:'stale'},rng)).toBe(ready);
   expect(answer(ready,0,correct,13000)).toBe(ready);
   expect(reduceGame(ready,{type:'TIMEOUT',id,now:99000},rng)).toBe(ready);

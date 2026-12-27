@@ -206,14 +206,14 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     const centered = view.overview
       ? (view.atlas?.zoom ?? 1) === 1 && !view.atlas?.x && !view.atlas?.y
       : view.inspection && !next.center.x && !next.center.z;
-    const layout = centered && !step && next.fov < 4.01
+    const layout = !step && next.fov < 4.01
       ? plates.map((plate,i) => {
         const c = CITIES[i]!;
         const anchor = project(c.x, c.y);
         const h = plate.offsetHeight;
         return { x: anchor.x, y: anchor.y + 3 + h/2, w: plate.offsetWidth, h };
       }) : null;
-    if (layout) spaceLabels(layout, width, height);
+    if (layout) spaceLabels(layout, width, height, !!centered);
     labels.forEach((label,i) => {
       const city = CITIES[i]!;
       const here = city.id === current.cityId;
@@ -226,7 +226,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
         p.y = (1-foot.y)*height/2;
       }
       const important = here || view.aim?.includes(city.id) || view.preview?.includes(city.id);
-      // The full atlas must show all 50 names, including way stations.
+      // The full atlas must show all names, including way stations.
       const visible = !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
         (important || view.overview || !step || view.scoringFaceUp.includes(city.id));
       label.style.visibility = visible ? 'visible' : 'hidden';

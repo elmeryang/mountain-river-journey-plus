@@ -66,7 +66,7 @@ export function useProjection(snapshot: PublicBoardState) {
       {invite && <p role="status">{label} {link.status === 'failed' &&
         <>正在自动重连，请保留电视和手机上的原页面。<button onClick={link.reconnect}>重新连接</button></>}</p>}
       <p>多人各用一部手机，请先在 iPad 打开<a href="?screen=public" target="_blank" rel="noopener">多人大厅</a>，再各自扫码。</p>
-      <p>传机模式用一台手机扫大屏二维码，轮流选角。大屏公开当前车票、骰子、位置与风物卡。秘密目的地只在手机查看，请勿镜像手机。</p>
+      <p>传机模式用一台手机扫大屏二维码，轮流选角。大屏公开当前车票、骰子、位置与城市卡。秘密目的地只在手机查看，请勿镜像手机。</p>
       {'BroadcastChannel' in window && (
         <button onClick={() => {
           const id = room || crypto.randomUUID();
