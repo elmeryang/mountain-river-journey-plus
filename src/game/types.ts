@@ -52,9 +52,7 @@ export type CityId =
   | 'korla'
   | 'zhangye'
   | 'chamdo'
-  | 'nyingchi'
   | 'lijiang'
-  | 'xichang'
   | 'guiyang'
   | 'nanning'
   | 'nanchang'
@@ -69,9 +67,7 @@ export type CityId =
   | 'yinchuan'
   | 'qiqihar'
   | 'hulunbuir'
-  | 'changchun'
-  | 'hanzhong'
-  | 'yichang';
+  | 'changchun';
 
 export interface TicketDef {
   color: TicketColor;

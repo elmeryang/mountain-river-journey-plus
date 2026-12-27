@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { WIN_SCORE } from '../game/settlement';
 import { scoringCard } from '../data/scoringCards';
-import { TICKETS, TICKET_COLORS } from '../data/tickets';
+import { TicketCube } from './TurnDie';
 import { PostcardArt } from './PublicCards';
 import { PieceIcon } from './PieceIcon';
 import './intro.css';
@@ -9,20 +9,12 @@ import './intro.css';
 // Illustrations use a sample route and never consult a private hand.
 function Roll() {
   return <>
-    <div className="intro-die">
-      {TICKET_COLORS.map((color, i) => {
-        const face = TICKETS[color];
-        const turn = i < 4 ? 'rotateY(' + 90*i + 'deg)' : 'rotateX(' + (i === 4 ? 90 : -90) + 'deg)';
-        return <i key={color} style={{transform: turn + ' translateZ(.5em)'}}>
-          <b style={{backgroundColor: face.hex, color: face.ink}}>{face.label}</b>
-        </i>;
-      })}
-    </div>
+    <div className="intro-die"><TicketCube index={0}/><TicketCube index={1}/></div>
     <svg className="intro-arrow" viewBox="0 0 92 32" fill="none" stroke="currentColor"
       strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 16h78M66 5l19 11-19 11" />
     </svg>
-    <b className="intro-ticket">红票</b>
+    <div className="intro-pair"><b className="intro-ticket">红票</b><b className="intro-ticket">蓝票</b></div>
   </>;
 }
 
@@ -44,7 +36,7 @@ function Total() {
 
 const lessons = [
   { duration: 4500, mark: '壹', title: '掷彩骰，拿车票', art: Roll,
-    lines: ['点落下的骰子，按颜色拿票。GO 任选，车票不计分。', '点亮起的终点，一次能走多站，每段一张同色票。'] },
+    lines: ['点任一颗，两颗一起掷。按颜色拿票，GO 任选，车票不计分。', '点亮起的终点，一次能走多站，每段一张同色票。'] },
   { duration: 4500, mark: '贰', title: '停在标分城市，收卡得分', art: Collect,
     lines: ['停在标有分值的城市才能收卡，路过不算。', '每张 1–5 分。听完题目和选项再抢答，最快答对得 2 分，其他上榜者各得 1 分。'] },
   { duration: 6000, mark: '叁', title: '到站满 ' + WIN_SCORE + ' 分即胜', art: Total,

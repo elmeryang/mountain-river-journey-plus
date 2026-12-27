@@ -7,9 +7,8 @@ import type { CityId,GameAction } from '../game/types';
 import { rollSound } from '../audio/RollSound';
 import { usePartyPhone } from './useParty';
 import { PhoneLobby, type Phone } from './PartyLobby';
-import { useJourney } from './useJourney';
+import { useJourney, useSettled } from './useJourney';
 import { useGameScreen } from './useGameScreen';
-import { TurnDie } from './TurnDie';
 import { useRoll, DiceRoller } from './DiceRoller';
 import { Dialog, VictoryRule } from './Guide';
 import { PlayerHud } from './PlayerHud';
@@ -58,6 +57,7 @@ function Controller({phone,deal}:{phone:Phone;deal:boolean}) {
   const [wideTurn,setWideTurn]=useState<number|null>(null);
   const moving=useJourney(board.journey);
   const rolling=useRoll(board.dice,board.turnSerial);
+  const hand=useSettled(own.hand,rolling);
   const mine=me===board.currentPlayerIndex;
   const wide=wideTurn===board.turnSerial;
   const active=mine && !moving && !board.prize && !board.encounter;
@@ -92,12 +92,13 @@ function Controller({phone,deal}:{phone:Phone;deal:boolean}) {
         <MapBoard state={board} moving={moving} overview={overview}
           choosingGo={picking||chooseGo} aim={active&&aiming?board.aim:[]} preview={board.preview}
           onSelectCity={cityId=>send({type:'SELECT_CITY',cityId})}/>
-        {active && phase==='awaitRoll' && panel!=='destination' && <TurnDie key={board.turnSerial}
-          onRoll={()=>send({type:'ROLL_DICE'})} volume={.65}/>}
-        <DiceRoller dice={board.dice} turn={board.turnSerial} moving={moving} volume={0}/>
+        <DiceRoller dice={board.dice} turn={board.turnSerial} moving={moving} volume={0}
+          ready={active && phase==='awaitRoll' && panel!=='destination' ? {
+            onRoll:()=>send({type:'ROLL_DICE'}), volume:.65, single:own.restriction==='single',
+          } : undefined}/>
       </div>
       <PublicCards cities={board.scoringFaceUp} onInspect={moving || board.encounter || board.prize ? undefined : id=>{ void rollSound.arm();show(id); }}/>
-      {!picking && <TicketTray hand={own.hand} title="我的车票"/>}
+      {!picking && <TicketTray hand={hand} title="我的车票"/>}
       <aside className="control-deck">
         {screen.button}
         {!picking && <>

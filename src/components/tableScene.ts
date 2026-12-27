@@ -85,12 +85,13 @@ export function cast(table: Table, sheet: Sculptures) {
       const sharing = !hero && heroCity === player.cityId;
       // Keep each companion on its side of the active traveler while zooming.
       const slot = group.indexOf(player);
-      const row = Math.floor(slot/2);
-      const offset = sharing ? (slot%2 ? 1 : -1) * (35 + zoom + row*(26 + 3*zoom))
-        : (slot - (group.length-1)/2) * 26;
-      const back = sharing ? 17 - 10*zoom + (row ? 16 : 0) : 0;
+      const columns = sharing ? 2 : Math.max(1,Math.min(3,group.length));
+      const row = Math.floor(slot/columns);
+      const offset = hero ? 0 : sharing ? (slot%2 ? 1 : -1) * (25 + 7*zoom - 3*row)
+        : (slot%columns - (columns-1)/2) * 20;
+      const back = hero ? 0 : (sharing ? 6 : 0) + row*(13 + 5*zoom);
       const motion = hero ? step : undefined;
-      const x = motion?.x ?? city.x + (hero ? 0 : offset);
+      const x = motion?.x ?? city.x + offset;
       const y = motion?.y ?? city.y - back;
       const piece = pieces[i]!;
       piece.emphasize(hero);
@@ -99,11 +100,12 @@ export function cast(table: Table, sheet: Sculptures) {
       // Higher overview shots lift the pieces so the roofs never occlude them.
       piece.root.position.y += (hero ? 48 : 45)*(1-zoom) + (hero ? 5.6 : 4)*zoom;
       piece.root.position.z += (37 + zoom*(hero ? 6 : 2)) * (1 - (motion?.onTrack ?? 0));
-      piece.root.scale.setScalar(hero ? 1.11 : group.length > 1 ? .75 : .86);
+      piece.root.scale.setScalar(hero ? .84 + .27*zoom : group.length > 1 ? .55 + .08*zoom : .69 + .09*zoom);
       piece.root.rotation.z = 0;
       piece.root.rotation.y = hero ? 0 : offset * -.001;
       piece.pose(motion?.stride ?? 0, motion?.lift ?? 0, motion?.turn ?? 0, hero ? idle : 0);
       if (hero) {
+        spotlight.scale.setScalar(.82 + .18*zoom);
         spotlight.position.copy(piece.root.position);
         spotlight.position.y -= (motion?.lift ?? 0)*.75;
         piece.root.position.y += 1.95;
@@ -189,12 +191,12 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     const hero=figures.place(view, step, near, idle, reduced.matches ? 0 : performance.now());
     // Project the moving piece, not its eventual destination. Use screen
     // units for the marker so zooming out never makes it unreadably small.
+    const head=hero.position.clone();
+    head.y+=hero.scale.y*51;
+    head.z+=4;
+    head.project(camera);
+    const x=(1+head.x)*width/2, y=(1-head.y)*height/2;
     if (locator) {
-      const head=hero.position.clone();
-      head.y+=hero.scale.y*51;
-      head.z+=4;
-      head.project(camera);
-      const x=(1+head.x)*width/2, y=(1-head.y)*height/2;
       locator.style.left=x+'px';
       locator.style.top=y+'px';
       locator.style.visibility=Math.abs(head.z)<=1 && x>=0 && x<=width && y>4 && y<height ? 'visible':'hidden';
@@ -206,33 +208,43 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     const centered = view.overview
       ? (view.atlas?.zoom ?? 1) === 1 && !view.atlas?.x && !view.atlas?.y
       : view.inspection && !next.center.x && !next.center.z;
-    const layout = !step && next.fov < 4.01
-      ? plates.map((plate,i) => {
-        const c = CITIES[i]!;
-        const anchor = project(c.x, c.y);
-        const h = plate.offsetHeight;
-        return { x: anchor.x, y: anchor.y + 3 + h/2, w: plate.offsetWidth, h };
-      }) : null;
-    if (layout) spaceLabels(layout, width, height, !!centered);
-    labels.forEach((label,i) => {
-      const city = CITIES[i]!;
-      const here = city.id === current.cityId;
-      const p = project(city.x,city.y);
-      if (here && !step && near) {
+    const anchors = CITIES.map(city => project(city.x,city.y));
+    const layout = !step ? plates.map((plate,i) => {
+      const p = anchors[i]!;
+      const here = CITIES[i]!.id === current.cityId;
+      const h = plate.offsetHeight;
+      // In the close-up, project the name just in front of the player's feet.
+      if (here && near) {
+        const city = CITIES[i]!;
         const foot = ground(city.x,city.y);
         foot.z += 58*near;
         foot.project(camera);
-        p.x = (1+foot.x)*width/2;
-        p.y = (1-foot.y)*height/2;
+        return { x:(1+foot.x)*width/2, y:(1-foot.y)*height/2 + h/2, w:plate.offsetWidth, h };
       }
+      return { x:p.x, y:p.y + 3 + h/2, w:plate.offsetWidth, h };
+    }) : null;
+    if (layout) {
+      const foot = hero.position.clone().project(camera);
+      const marker = locator?.offsetWidth ?? 0;
+      const bottom = (1-foot.y)*height/2 + 4;
+      const top = y - marker;
+      const w = Math.max(marker, 36*hero.scale.x*height/next.height);
+      spaceLabels(layout, width, height, !!centered, {x,y:(top+bottom)/2,w,h:bottom-top});
+    }
+    labels.forEach((label,i) => {
+      const city = CITIES[i]!;
+      const here = city.id === current.cityId;
+      const p = anchors[i]!;
       const important = here || view.aim?.includes(city.id) || view.preview?.includes(city.id);
       // The full atlas must show all names, including way stations.
       const visible = !p.behind && p.x > -20 && p.x < width+20 && p.y > 0 && p.y < height-10 &&
         (important || view.overview || !step || view.scoringFaceUp.includes(city.id));
       label.style.visibility = visible ? 'visible' : 'hidden';
       const box = layout?.[i];
-      label.style.left = (box ? box.x : p.x) + 'px';
-      label.style.top = (box ? box.y - 3 - box.h/2 : p.y) + 'px';
+      label.style.left = p.x + 'px';
+      label.style.top = p.y + 'px';
+      const inset = here && !view.overview ? -4 : 3;
+      plates[i]!.style.translate = box ? (box.x-p.x)+'px '+(box.y-p.y-inset-box.h/2)+'px' : '';
     });
   }
   function tick(now: number) {
@@ -311,6 +323,7 @@ export function tableScene(canvas: HTMLCanvasElement, image: HTMLImageElement, g
     // A 2D board uses percentage coordinates, not the last camera projection.
     labels.forEach((label, i) => {
       label.style.visibility = '';
+      plates[i]!.style.translate = '';
       label.style.left = CITIES[i]!.x / 10 + '%';
       label.style.top = CITIES[i]!.y / 6.6 + '%';
     });

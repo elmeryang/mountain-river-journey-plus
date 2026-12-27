@@ -133,20 +133,10 @@ export const ENCOUNTERS = {
     good: { title: '峡谷便桥', line: '新桥通车，少绕一座山！免费走一站！', effect: 'adjacent' },
     bad: { title: '河谷落石', line: '峡谷里有落石，等路面清理干净。下回合只掷一颗骰子。', effect: 'single' },
   },
-  nyingchi: {
-    tile: 29,
-    good: { title: '桃林花雨', line: '一阵风吹过，桃花落了满肩。加一分！', effect: 'one' },
-    bad: { title: '云雾遮峰', line: '河谷里云雾弥漫，得放慢脚步。下回合只能走一站。', effect: 'short' },
-  },
   lijiang: {
     tile: 30,
     good: { title: '水车许愿', line: '古城水车转了整整一圈，愿望成真！加一分！', effect: 'one' },
     bad: { title: '石桥失票', line: '过石桥时，一张车票掉进了水渠。', effect: 'discard' },
-  },
-  xichang: {
-    tile: 31,
-    good: { title: '火箭升空', line: '倒数结束，亲眼见证火箭冲上云霄！加两分！', effect: 'two' },
-    bad: { title: '湖边逆风', line: '邛海边顶风划船，费劲得很！下回合只摇一颗骰子。', effect: 'single' },
   },
   guiyang: {
     tile: 32,
@@ -222,16 +212,6 @@ export const ENCOUNTERS = {
     tile: 47,
     good: { title: '老电车来了', line: '叮当，老电车来啦！自个儿选张车票吧！', effect: 'ticket' },
     bad: { title: '坐反方向', line: '光顾着瞅窗外，车坐反了！退回上一站。', effect: 'back' },
-  },
-  hanzhong: {
-    tile: 48,
-    good: { title: '金色花海', line: '汉江边的油菜花开成了金色海洋。加一分！', effect: 'one' },
-    bad: { title: '花粉喷嚏', line: '一连打了三个喷嚏，一张车票飞走了！', effect: 'discard' },
-  },
-  yichang: {
-    tile: 49,
-    good: { title: '船闸放行', line: '船闸刚好开启，顺利过坝！免费走一站！', effect: 'adjacent' },
-    bad: { title: '排队过闸', line: '前面还有好几艘大船要过闸。下回合只掷一颗骰子。', effect: 'single' },
   },
   shijiazhuang: {
     tile: 24,

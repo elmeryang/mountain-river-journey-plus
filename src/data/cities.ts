@@ -377,9 +377,7 @@ export const CITIES: CityDef[] = [
   smallTown('korla', '库尔勒', 186, 242, 930, '美食', '库尔勒香梨皮薄多汁，咬开时有清脆的响声。'),
   smallTown('zhangye', '张掖', 400, 258, 1480, '地貌', '山坡上的红黄岩层一层叠一层，像打翻了调色盘。'),
   smallTown('chamdo', '昌都', 367, 410, 3240, '地貌', '山谷里两条河水相汇，奔向澜沧江。'),
-  smallTown('nyingchi', '林芝', 317, 466, 3000, '地貌', '春日的桃花开在雪山脚下。'),
   smallTown('lijiang', '丽江', 388, 480, 2400, '历史', '沿着水渠走过石桥，能看到古城层层叠叠的瓦屋顶。'),
-  smallTown('xichang', '西昌', 452, 448, 1510, '地貌', '湖边芦苇轻摇，邛海映着远山。'),
   smallTown('guiyang', '贵阳', 526, 475, 1100, '美食', '酸汤鱼的汤底酸香开胃，蘸水里还加了折耳根。'),
   smallTown('nanning', '南宁', 540, 538, 80, '美食', '老友粉里有酸笋和豆豉，一碗端上来又酸又辣。'),
   smallTown('nanchang', '南昌', 657, 464, 25, '历史', '登上滕王阁，赣江的水光尽收眼底。'),
@@ -395,9 +393,15 @@ export const CITIES: CityDef[] = [
   smallTown('qiqihar', '齐齐哈尔', 788, 115, 145, '地貌', '扎龙湿地的芦苇丛里，丹顶鹤展开双翅。'),
   smallTown('hulunbuir', '呼伦贝尔', 712, 64, 620, '地貌', '河道在草原上来回弯曲，像一条银色丝带。'),
   smallTown('changchun', '长春', 850, 207, 220, '历史', '绿皮有轨电车沿着街道慢慢驶过。'),
-  smallTown('hanzhong', '汉中', 498, 364, 510, '地貌', '汉江从盆地中流过，春天两岸铺满油菜花。'),
-  smallTown('yichang', '宜昌', 589, 401, 60, '地貌', '长江冲出西陵峡，江面渐渐开阔。'),
 ];
+
+// Provincial capitals and autonomous-region seats. Card status is independent.
+export const CAPITALS = new Set<CityId>([
+  'shijiazhuang', 'taiyuan', 'shenyang', 'changchun', 'harbin', 'nanjing',
+  'hangzhou', 'hefei', 'fuzhou', 'nanchang', 'jinan', 'zhengzhou', 'wuhan',
+  'changsha', 'guangzhou', 'haikou', 'chengdu', 'guiyang', 'kunming', 'xian',
+  'lanzhou', 'xining', 'taiwan', 'hohhot', 'nanning', 'lhasa', 'yinchuan', 'urumqi',
+]);
 
 export const CITY_IDS: CityId[] = CITIES.map((city) => city.id);
 

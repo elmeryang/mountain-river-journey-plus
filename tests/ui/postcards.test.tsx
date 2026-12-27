@@ -24,7 +24,16 @@ it('previews art without collecting, and distinguishes the wallet from both GO c
   expect(screen.getByRole('dialog', {name:'城市卡介绍'})).toHaveTextContent('八角大殿');
   await click('放回桌面');
   expect(screen.getByLabelText('当前旅人')).toHaveTextContent('0 分');
-  await click('掷骰');
+  const board=screen.getByLabelText('山河地图');
+  expect(board.querySelectorAll('.city')).toHaveLength(50);
+  expect(board.querySelectorAll('.city.capital')).toHaveLength(28);
+  expect(within(board).getByRole('button',{name:'广州'})).toHaveClass('capital');
+  expect(within(board).getByRole('button',{name:'厦门'})).not.toHaveClass('capital');
+  const dice=screen.getByRole('button',{name:'掷骰'}).querySelectorAll('.turn-die-body');
+  expect(dice).toHaveLength(2);
+  await user.click(dice[1]!);
+  expect(screen.queryByRole('button',{name:'掷骰'})).toBeNull();
+  expect(screen.getByLabelText('骰子')).toHaveTextContent('红票红票');
   await click('留票停留');
   await click('接过手机');
   await click('掷骰');

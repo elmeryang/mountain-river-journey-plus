@@ -1,54 +1,81 @@
 button.turn-die {
-  position:absolute; left:68%; top:59%; transform:translate(-50%,-50%);
-  width:clamp(92px,36vmin,212px); aspect-ratio:1; padding:0; margin:0;
-  background:none; border:none; box-shadow:none; border-radius:30%; z-index:5;
+  --die:clamp(70px,min(16vw,27vmin),202px);
+  position:absolute; left:73%; top:60%; transform:translate(-50%,-50%);
+  display:flex; gap:calc(var(--die)*.09); width:max-content; height:var(--die); padding:0; margin:0;
+  background:none; border:none; box-shadow:none; border-radius:25%; z-index:5;
   pointer-events:auto; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
 }
-.turn-die > span { display:block; position:relative; width:100%; height:100%; pointer-events:none }
-.turn-die::before, .turn-die::after {
+.turn-die-body {
+  position:relative; display:grid; place-items:center; width:var(--die); height:var(--die);
+  font-size:calc(var(--die)*.69);
+}
+.turn-die-body::after {
   content:''; position:absolute; pointer-events:none; border-radius:50%;
-  left:-12%; width:128%; top:64%; height:40%;
-}
-.turn-die::before {
-  background:radial-gradient(ellipse,#3b1c0ec9 10%,#3814117d 36%,transparent 70%);
-  animation:die-shadow .76s both;
-}
-.turn-die::after {
-  z-index:-1; opacity:0; border:3px solid #ffeda7; box-shadow:0 0 12px #ffa218,inset 0 0 12px #ffaf28;
+  left:-8%; width:116%; top:64%; height:35%; z-index:-1; opacity:0;
+  border:3px solid #ffeda7; box-shadow:0 0 12px #ffa218,inset 0 0 12px #ffaf28;
   animation:die-landing .44s .38s ease-out;
 }
-.turn-die-body {
-  width:100%; height:100%; display:block; transform-origin:50% 95%;
-  filter:drop-shadow(0 2px 1px #54271066) drop-shadow(0 0 5px #fff6b6);
-  animation:die-drop .76s linear both;
-}
-.turn-die-tap {
-  position:absolute; width:32%; right:3%; bottom:-6%;
+.turn-die-hand {
+  position:absolute; width:calc(var(--die)*.38); right:4%; bottom:-12%; pointer-events:none;
   filter:drop-shadow(1px 2px 1px #2d160c80); transform:rotate(-24deg);
   animation:die-hint .24s .76s ease-out backwards, die-tap 1.9s 1s ease-in-out infinite;
 }
-@keyframes die-drop {
-  0% { transform:translateY(-100dvh) rotate(-46deg); animation-timing-function:ease-in }
-  50% { transform:translateY(0) rotate(3deg) scale(1.04,.95); animation-timing-function:ease-out }
-  63% { transform:translateY(-20%) rotate(-5deg); animation-timing-function:ease-in }
-  76% { transform:translateY(0) rotate(1deg); animation-timing-function:ease-out }
-  85% { transform:translateY(-5%) rotate(-1deg); animation-timing-function:ease-in }
-  100% { transform:none }
-}
-@keyframes die-shadow {
-  0% { transform:scale(.55); opacity:0 }
-  50%,76%,100% { transform:none; opacity:1 }
-  63% { transform:scale(.86); opacity:.68 }
-}
-@keyframes die-landing { from { transform:scale(.55); opacity:1 } to { transform:scale(1.5); opacity:0 } }
+.turn-die-tap { display:block; width:100% }
+.dice-flight { z-index:4 }
+.dice-flight[data-rendered] + .turn-die .ticket-cube { visibility:hidden }
+@keyframes die-landing { from { transform:scale(.55); opacity:1 } to { transform:scale(1.4); opacity:0 } }
 @keyframes die-hint { from { opacity:0; transform:translate(20%,30%) rotate(-24deg) } }
 @keyframes die-tap { 15%,42% { transform:translate(-12%,-14%) rotate(-24deg) scale(.85) } 28%,60% { transform:rotate(-24deg) } }
-@media (orientation:portrait) { button.turn-die { left:69%; top:63%; width:clamp(100px,36vmin,196px) } }
-@media (orientation:landscape) and (max-width:600px) { button.turn-die { top:62%; left:65%; width:32vmin } }
+@media (orientation:portrait) {
+  button.turn-die { --die:clamp(78px,28vmin,186px); left:55%; top:68% }
+}
 .tabletop:has(.viewport.wide) button.turn-die {
-  left:auto; top:auto; right:var(--right); bottom:calc(var(--bottom) + 8px); transform:none;
-  width:clamp(66px,17vmin,108px);
+  left:auto; top:auto; right:var(--right); bottom:calc(var(--bottom) + 11px); transform:none;
+  --die:clamp(53px,14vmin,92px);
+}
+
+/* A CSS cube for the lesson, and for devices without WebGL. */
+.ticket-cube {
+  position:relative; display:block; width:1em; height:1em; transform-style:preserve-3d;
+  transform:rotateX(-28deg) rotateY(-30deg); pointer-events:none;
+}
+.ticket-cube i {
+  position:absolute; inset:0; display:grid; place-items:center; border-radius:.1em;
+  background:linear-gradient(#fffdf6,#ffe0a5); box-shadow:inset 0 0 .04em #95511f;
+  backface-visibility:hidden;
+}
+.ticket-cube b {
+  display:grid; place-items:center; width:1.72em; aspect-ratio:1; border-radius:50%;
+  box-shadow:0 0 0 .07em #ffe1a2,0 0 0 .12em #b06e2a;
+  font:800 .42em/1 var(--ui-face);
+}
+.ticket-cube i:nth-child(1) { transform:rotateY(90deg) translateZ(.5em) }
+.ticket-cube i:nth-child(2) { transform:rotateY(-90deg) translateZ(.5em) }
+.ticket-cube i:nth-child(3) { transform:rotateX(90deg) translateZ(.5em) }
+.ticket-cube i:nth-child(4) { transform:rotateX(-90deg) translateZ(.5em) }
+.ticket-cube i:nth-child(5) { transform:translateZ(.5em) }
+.ticket-cube i:nth-child(6) { transform:rotateY(180deg) translateZ(.5em) }
+.turn-die-body .ticket-cube { animation:ticket-drop .76s both }
+.turn-die-body:nth-child(2) .ticket-cube { transform:rotateX(-28deg) rotateY(30deg) }
+.dice-backup {
+  position:absolute; inset:0; display:flex; justify-content:center; align-items:center;
+  font-size:17vmin; gap:.7em; pointer-events:none; z-index:4;
+}
+.dice-backup .ticket-cube { animation:ticket-roll 1.85s both }
+@keyframes ticket-drop {
+  0% { transform:translateY(-100dvh) rotateX(150deg) rotateY(175deg); animation-timing-function:ease-in }
+  50% { transform:translateY(0) rotateX(-28deg) rotateY(-24deg) }
+  66% { transform:translateY(-24%) rotateX(-17deg) rotateY(-20deg) }
+}
+@keyframes ticket-roll {
+  0% { transform:translateY(.8em) rotateX(-28deg) rotateY(-30deg) }
+  18% { transform:translateY(-1.4em) rotateX(280deg) rotateY(190deg) }
+  42% { transform:translateY(.25em) rotateX(560deg) rotateY(360deg) }
+  65%,88% { transform:rotateX(700deg) rotateY(345deg) }
+  100% { transform:rotateX(700deg) rotateY(345deg) scale(0) }
 }
 @media (prefers-reduced-motion:reduce) {
-  .turn-die::before,.turn-die::after,.turn-die-body,.turn-die-tap { animation:none }
+  .turn-die-body::after,.turn-die-body .ticket-cube,.turn-die-hand { animation:none }
+  .dice-backup { display:none }
+  .board-surface .rolled { animation:none }
 }

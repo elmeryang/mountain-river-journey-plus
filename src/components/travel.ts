@@ -15,6 +15,9 @@ const crossing = new CubicBezierCurve(port('haikou'),new Vector2(670,690),new Ve
 // Use the edge's declared direction for both outbound and return travel.
 type Bends = Partial<Record<CityId, [number, number]>>;
 const bends: Partial<Record<CityId, Bends>> = {
+  chengdu: { lijiang: [461, 464] },
+  lhasa: { lijiang: [316, 480] },
+  chongqing: { wuhan: [580, 390] },
   fuzhou: { taiwan: [760, 472] },
   xiamen: { taiwan: [729, 516], hongkong: [645, 549] },
   guangzhou: { hongkong: [638, 566], macau: [603, 560], haikou: [572, 556] },

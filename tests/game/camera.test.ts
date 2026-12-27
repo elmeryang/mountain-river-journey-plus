@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import { follow, overview, interpolate, positionCamera } from '../../src/components/camera';
-import { tumble } from '../../src/components/diceScene';
+import { tumble,drop,impactMs,waitingFaces,faceOrder } from '../../src/components/diceScene';
 import { ground } from '../../src/components/terrain';
 import { cityById } from '../../src/data/cities';
 import { startGame } from '../../src/game/setup';
@@ -26,6 +26,27 @@ it('centers the hero, then frames affordable stops and returns to a new player',
       const p = ground(c.x,c.y).project(camera);
       expect(Math.max(Math.abs(p.x),Math.abs(p.y))).toBeLessThan(1);
     }
+  }
+});
+
+it('drops both colour dice together, then launches both from their resting pose', () => {
+  for (const side of [-1,1]) {
+    expect(drop(0,side).falling).toBe(1);
+    expect(drop(impactMs,side)).toMatchObject({falling:0,hop:0});
+    expect(drop(impactMs+70,side).hop).toBeGreaterThan(0);
+    const rest=drop(760,side);
+    expect(tumble(0,side).height).toBe(0);
+    for(const axis of ['pitch','yaw','bank'] as const) {
+      expect(Math.cos(tumble(0,side)[axis])).toBeCloseTo(Math.cos(rest[axis]));
+      expect(tumble(45,side)[axis]).not.toBe(tumble(0,side)[axis]);
+    }
+    expect(tumble(45,side).height).toBeGreaterThan(0);
+  }
+  expect(waitingFaces.map(order=>order[4])).toEqual(['red','blue']);
+  for(const face of new Set(waitingFaces.flat())) {
+    const order=faceOrder(face);
+    expect(order[4]).toBe(face);
+    expect(new Set(order).size).toBe(6);
   }
 });
 

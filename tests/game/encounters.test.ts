@@ -30,7 +30,7 @@ it('draws at paid stops only with predictable boundary values', () => {
   }
   const bonuses = Object.values(ENCOUNTERS).map(c => c.good.effect);
   expect(bonuses.filter(x => x === 'one').length).toBeGreaterThan(4 * bonuses.filter(x=>x==='two').length);
-  expect(bonuses.filter(x => x === 'two')).toHaveLength(5);
+  expect(bonuses.filter(x => x === 'two')).toHaveLength(4);
   expect(finish(land(['golmud','dunhuang'],0)).players[0].eventPoints).toBe(2);
   expect(drawEncounter('xian', () => .349)?.outcome).toBe('good');
   expect(drawEncounter('xian', () => .35)?.outcome).toBe('bad');

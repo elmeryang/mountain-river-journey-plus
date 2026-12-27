@@ -1,7 +1,6 @@
 import { QuizPanel, useQuizClock } from './components/QuizPanel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AudioControls } from './components/AudioControls';
-import { TurnDie } from './components/TurnDie';
 import { RouteControls } from './components/RouteControls';
 import { rollSound } from './audio/RollSound';
 import { useGameScreen } from './components/useGameScreen';
@@ -205,9 +204,10 @@ export default function App({ rng = fallbackRng }: { rng?: Rng }) {
             <MapBoard state={snapshot} overview={wide || picking} choosingGo={!!picking} moving={moving}
               aim={rolling || moving ? [] : snapshot.aim} preview={moving ? [] : snapshot.preview}
               onSelectCity={cityId => dispatch({type:'SELECT_CITY',cityId})} />
-            {state.phase==='awaitRoll' && introStep===null && !moving && !passing && !state.scoringOverlay && <TurnDie key={state.turnSerial}
-              volume={muted ? 0 : volume} onRoll={()=>dispatch({type:'ROLL_DICE'})}/>}
-            <DiceRoller dice={state.dice} turn={state.turnSerial} moving={moving} volume={muted ? 0 : volume} />
+            <DiceRoller dice={state.dice} turn={state.turnSerial} moving={moving} volume={muted ? 0 : volume}
+              ready={state.phase==='awaitRoll' && introStep===null && !moving && !passing && !state.scoringOverlay ? {
+                volume:muted ? 0 : volume, single:current.restriction==='single', onRoll:()=>dispatch({type:'ROLL_DICE'}),
+              } : undefined} />
             {state.infoPopup && state.journey && !blocked && !wide && !state.dice &&
               <InfoPopup popup={state.infoPopup} onClose={closeFact}
                 traveler={pieceById(state.players[state.journey.playerId]!.pieceId).name} />}

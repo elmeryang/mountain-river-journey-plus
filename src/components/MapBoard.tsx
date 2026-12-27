@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { CITIES, cityById, isStation } from '../data/cities';
+import { CAPITALS, CITIES, cityById, isStation } from '../data/cities';
 import { EDGES } from '../data/edges';
 import { TICKETS } from '../data/tickets';
 import { scoringCard } from '../data/scoringCards';
@@ -119,7 +119,7 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
               const canSelect = aim?.includes(city.id);
               const points = state.scoringFaceUp.includes(city.id) && scoringCard(city.id)?.points;
               const here = player.cityId === city.id;
-              const className = ['city', isStation(city.id) && 'station', canSelect && 'waypoint', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
+              const className = ['city', CAPITALS.has(city.id) && 'capital', isStation(city.id) && 'station', canSelect && 'waypoint', here && 'here', canSelect && 'reachable', target === city.id && 'selected']
                 .filter(Boolean).join(' ');
               return (
                 <button type="button" key={city.id} data-city={city.id} className={className}
@@ -128,8 +128,7 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
                   onClick={e => onSelectCity?.(e.detail ? tappedCity(viewport.current!, city.id, e.clientX, e.clientY) : city.id)}>
                   <span className="plinth" />
                   {!ready && !printed && (message || !isStation(city.id)) && <span className="model"><LandmarkIcon cityId={city.id} size={58} /></span>}
-                  <span className="place">{city.name}{wide && points && <span className="coin">{points}</span>}</span>
-                  {!wide && points && <span className="coin">{points}</span>}
+                  <span className="place">{city.name}{points && <span className="coin">{points}</span>}</span>
                 </button>
               );
             })}
@@ -137,10 +136,11 @@ export function MapBoard({ state, moving, overview = false, choosingGo = false, 
               const city = cityById(p.cityId);
               const group = state.players.filter(other => other.cityId === city.id);
               const active = player.id === p.id;
-              const offset = (group.indexOf(p) - (group.length - 1) / 2) * 24;
+              const slot = group.indexOf(p);
+              const offset = (slot % 3 - (Math.min(3,group.length)-1)/2) * 20;
               return (
                 <span key={p.id} className={active ? 'pawn active' : 'pawn'}
-                  style={{ left: (city.x + offset) / 10 + '%', top: Math.max(65, city.y - 40) / 6.6 + '%' }}>
+                  style={{ left: (city.x + offset) / 10 + '%', top: Math.max(45, city.y - 16 - Math.floor(slot/3)*18) / 6.6 + '%' }}>
                   <PieceIcon pieceId={p.pieceId} size="100%" />
                 </span>
               );

@@ -77,6 +77,26 @@ it('constructs and animates the six figures on the relief, including shared stat
   for (const obj of [figures.root, terrain, cliff]) release(obj);
 });
 
+it('groups all six travellers tightly around a southern stop without shrinking the close-up hero', () => {
+  const game=startGame(mulberry32(20), ['panda','lion','bronze','koi','terracotta','crane']);
+  game.players.forEach(p=>{p.cityId='guangzhou';});
+  const figures=cast(game,sheet);
+  const hero=figures.place(game,undefined,0);
+  const wide=hero.scale.x;
+  for (const zoom of [0,1]) {
+    figures.place(game,undefined,zoom);
+    const companions=figures.root.children.slice(2);
+    expect(companions).toHaveLength(5);
+    expect(new Set(companions.map(p=>p.position.z)).size).toBeGreaterThan(1);
+    for(const other of companions) {
+      expect(Math.abs(other.position.x-hero.position.x)).toBeLessThan(33);
+      expect(other.scale.x).toBeLessThan(hero.scale.x);
+    }
+  }
+  expect(hero.scale.x).toBeGreaterThan(wide);
+  release(figures.root);
+});
+
 it('keeps companions on the same side and walks over the middle of a long route', () => {
   const initial = startGame(mulberry32(20), ['panda','lion']);
   const figures = cast(initial, sheet);

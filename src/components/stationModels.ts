@@ -10,10 +10,6 @@ const water = 0x29bace, grass = 0x7eb643, sand = 0xe39243, slate = 0x657576;
 export function wayStation(c: Towns, id: CityId) {
   const add = c.add.bind(c);
   const pool = (color = water) => add('post',color,0,.8,0,12,1.6,9);
-  const snow = (x:number,z:number,r:number,h:number) => {
-    add('peak',blue,x,h/2,z,r,h);
-    add('peak',white,x,h*.8,z,r*.45,h*.42);
-  };
   const hoop = (x:number,y:number,z:number,r:number,width:number,color:number) => {
     for (let i=0; i<16; i++) {
       const a=i*Math.PI/8;
@@ -136,31 +132,12 @@ export function wayStation(c: Towns, id: CityId) {
       add('block',wood,0,7,2,25,2,6);
       add('block',gold,0,7,5,25,1,1);
       break;
-    case 'nyingchi':
-      snow(5,-3,7,21);
-      add('block',wood,-4,7,1,3,14,3,-.18);
-      add('block',wood,-5,11,1,13,2,2,-.5);
-      for (const [x,y,z,r] of [[-8,14,0,5],[-3,17,1,5],[1,13,3,5],[-5,13,5,4]]) {
-        add('ball',y>13 ? 0xffa8bc : 0xe74e83,x,y,z,r,r*.8,r);
-      }
-      break;
     case 'lijiang':
       pool();
       c.hall(5,1,-4,10,blue,white);
       hoop(-3,10,3,8.6,2,wood);
       for (let i=0; i<6; i++) add('block',sand,-3,10,3,17,1.2,1.5,i*Math.PI/6);
       add('post',gold,-3,10,4,2.2,3,2.2,Math.PI/2,Math.PI/2);
-      break;
-    case 'xichang':
-      add('block',slate,0,1,0,19,2,10);
-      add('post',white,0,10,0,3.8,18);
-      add('post',red,0,15,0,4,3);
-      add('peak',red,0,22,0,4,7);
-      for (const s of [-1,1]) {
-        add('post',blue,s*5,7,0,2,12);
-        add('peak',cream,s*5,15,0,2.2,5);
-        add('block',red,s*7,5,0,3,7,2,s*.36);
-      }
       break;
     case 'guiyang': // Jiaxiu Tower above the water.
       pool();
@@ -321,26 +298,6 @@ export function wayStation(c: Towns, id: CityId) {
       for (let i=-2;i<=2;i++) add('block',blue,i*4,12,5.3,3,4,.8);
       add('block',blue,10.8,12,0,.6,4,8);
       add('block',gold,10.8,7,0,.6,2.7,2.7);
-      break;
-    case 'hanzhong':
-      c.hall(-3,4,-4,12,slate,white);
-      add('block',jade,-3,2,-4,15,4,9);
-      for (let i=0;i<3;i++) {
-        add('block',grass,0,3-i,i*3.2+1,20,5-i,4,0,.12);
-        add('block',i===1 ? gold : 0xffe230,0,5-i*1.4,i*3.2+1,20,2,3.4,0,.12);
-      }
-      add('peak',jade,8,9,-3,4,19);
-      break;
-    case 'yichang':
-      pool();
-      for (const x of [-10,-6,-2,2,6,10]) {
-        add('block',slate,x,9,0,3.8,16,6);
-        add('block',cream,x,12,3,1.4,13,2);
-        add('block',white,x,5.5,3.2,2.6,8,1.2);
-        add('block',water,x,1.8,5,3,1.2,6);
-      }
-      add('block',red,0,18,0,24,2,6.5);
-      add('block',gold,-4,20,0,9,2,4);
       break;
   }
 }

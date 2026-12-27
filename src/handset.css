@@ -98,7 +98,7 @@
   box-shadow: 0 0 0 2px #00d999,0 0 8px 2px #89ffbe;
 }
 .live.wide .city.selected .place { background:#c93615; box-shadow:0 0 0 2px #ffb625,0 2px 8px #38170990 }
-.wide .place .coin {
+.viewport .place .coin {
   margin-left:.18em; width:1.22em; height:1.22em; box-shadow:none; vertical-align:top;
 }
 @media (orientation:landscape) and (max-height:600px) {

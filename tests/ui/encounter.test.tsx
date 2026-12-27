@@ -47,7 +47,7 @@ it('auditions generated voice tracks from the guide without entering a match', a
   const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   try {
     const { container } = render(<Guide volume={.7} onVolume={vi.fn()} />);
-    fireEvent.click(screen.getByText('54 城奇遇 · 试听配音'));
+    fireEvent.click(screen.getByText('50 城奇遇 · 试听配音'));
     const button = await screen.findByRole('button',{name:'天津之眼夜游'});
     fireEvent.click(button);
     expect(play).toHaveBeenCalledOnce();

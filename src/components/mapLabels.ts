@@ -5,9 +5,8 @@ type Label = { x: number; y: number; w: number; h: number };
 // Zooming the board 2× makes the lettering about 32% larger.
 export const labelScale = (zoom:number) => Math.min(4, Math.max(1, zoom)) ** .4;
 
-// In the overview, separate neighbouring nameplates along the shorter
-// overlap. Keep the map, rail junctions and the 3D scenery at their true sites.
-export function spaceLabels(boxes: Label[], width: number, height: number, keepInFrame = true) {
+// Move only the nameplates. Keep the stations, touch targets and player fixed.
+export function spaceLabels(boxes: Label[], width: number, height: number, keepInFrame = true, player?: Label) {
   for (let pass = 0; pass < 16; pass++) {
     let changed = false;
     for (let i = 0; i < boxes.length; i++) {
@@ -28,6 +27,16 @@ export function spaceLabels(boxes: Label[], width: number, height: number, keepI
           const by = Math.sign(dy || 1) * y / 2;
           a.y += by;
           b.y -= by;
+        }
+      }
+      if (player) {
+        const dx = a.x - player.x, dy = a.y - player.y;
+        const x = (player.w+a.w)/2 + 2 - Math.abs(dx);
+        const y = (player.h+a.h)/2 + 2 - Math.abs(dy);
+        if (x > .1 && y > .1) {
+          if (x < y) a.x += Math.sign(dx || 1)*x;
+          else a.y += Math.sign(dy || 1)*y;
+          changed = true;
         }
       }
       if (!keepInFrame) continue;
